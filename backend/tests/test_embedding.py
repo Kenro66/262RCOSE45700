@@ -238,3 +238,64 @@ def test_total_deadline_does_not_start_cpu_after_budget_exhaustion(monkeypatch):
         with pytest.raises(EmbeddingError,match='remaining'):embed_texts(['a'])
         cpu.assert_not_called()
     finally:released.set()
+
+
+def test_completed_embedding_result_after_deadline_is_rejected(monkeypatch):
+    from app.adapters import embedding as e
+    clock = [10.0]
+    future = Mock()
+    def completed(**kwargs):
+        assert kwargs['timeout'] == 1.0
+        clock[0] = 11.0
+        return [[1.] * 1024]
+    future.result.side_effect = completed
+    executor = Mock()
+    executor.submit.return_value = future
+    monkeypatch.setattr(e, 'ThreadPoolExecutor', Mock(return_value=executor))
+    monkeypatch.setattr(e.time, 'monotonic', lambda: clock[0])
+    with pytest.raises(e.RemoteEmbeddingUnavailable, match='late results discarded'):
+        e._bounded_embedding(lambda: None, 1.0)
+    future.result.assert_called_once()
+    executor.shutdown.assert_called_once_with(wait=False, cancel_futures=True)
+
+
+@pytest.mark.parametrize('invalid', [
+    {'EMBEDDING_PROVIDER_COMPATIBILITY_CONFIRMED': 'yes'},
+    {'EMBEDDING_INDEX_PROVIDER': 'unknown'},
+])
+def test_invalid_provenance_never_starts_either_provider(monkeypatch, invalid):
+    from app.adapters import embedding as e
+    monkeypatch.setattr(e, 'settings', lambda: {'EMBEDDING_BACKEND': 'cpu', **invalid})
+    remote = Mock()
+    cpu = Mock()
+    monkeypatch.setattr(e, '_remote_embed_texts', remote)
+    monkeypatch.setattr(e, '_cpu_embed_texts', cpu)
+    with pytest.raises(EmbeddingError, match='Invalid embedding provenance configuration'):
+        embed_texts(['synthetic'])
+    remote.assert_not_called()
+    cpu.assert_not_called()
+
+
+@pytest.mark.parametrize('after_first_attempt', [False, True])
+def test_expired_total_budget_prevents_initial_or_retry_dispatch(monkeypatch, after_first_attempt):
+    from app.adapters import embedding as e
+    clock = [10.0]
+    times = iter([10.0, 12.0])
+    monkeypatch.setattr(e.time, 'monotonic', lambda: clock[0] if after_first_attempt else next(times))
+    monkeypatch.setattr(e, 'settings', lambda: {
+        'EMBEDDING_BACKEND': 'furiosa', 'EMBEDDING_PROVIDER_COMPATIBILITY_CONFIRMED': 'true',
+        'EMBEDDING_TOTAL_TIMEOUT_SECONDS': '1', 'EMBEDDING_NPU_RETRIES': '1'})
+    def first_attempt(*args):
+        clock[0] = 12.0
+        raise e.RemoteEmbeddingUnavailable('first attempt exhausted budget')
+    bounded = Mock(side_effect=first_attempt)
+    cpu = Mock()
+    remote = Mock()
+    monkeypatch.setattr(e, '_bounded_embedding', bounded)
+    monkeypatch.setattr(e, '_cpu_embed_texts', cpu)
+    monkeypatch.setattr(e, '_remote_embed_texts', remote)
+    with pytest.raises(EmbeddingError, match='Embedding total deadline exhausted'):
+        embed_texts(['synthetic'])
+    assert bounded.call_count == (1 if after_first_attempt else 0)
+    cpu.assert_not_called()
+    remote.assert_not_called()
