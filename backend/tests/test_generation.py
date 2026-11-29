@@ -287,3 +287,90 @@ def test_generation_preserves_response_model_or_actual_request(monkeypatch,retur
     monkeypatch.setattr(generation,'settings',lambda:{'GENERATION_MODEL':'requested','GENERATION_BASE_URL':'https://synthetic.invalid/v1'})
     monkeypatch.setattr(generation.httpx,'Client',lambda **kw:client(transport=httpx.MockTransport(lambda request:httpx.Response(200,json={'model':returned,'choices':[{'message':{'content':'text'}}]})),**kw))
     assert generation.generate('test').model_name==expected
+
+@pytest.mark.parametrize('status',[200,429,503,400,401,403])
+def test_model_fallback_http_policy_and_schema(monkeypatch,status):
+    import httpx
+    from app.adapters import generation
+    raw={'GENERATION_MODEL':'primary','GENERATION_BASE_URL':'https://primary.invalid/v1','GENERATION_API_KEY':'primary-key','GENERATION_FALLBACK_ENABLED':'true','GENERATION_FALLBACK_MODEL':'school','GENERATION_FALLBACK_BASE_URL':'https://school.invalid/v1','GENERATION_FALLBACK_API_KEY':'school-key'}
+    calls=[];client=httpx.Client;schema={'type':'json_schema'}
+    def respond(request):
+        body=json.loads(request.content);calls.append(request)
+        assert body['response_format']==schema
+        expected='primary-key' if len(calls)==1 else 'school-key'
+        assert request.headers['authorization']=='Bearer '+expected
+        code=status if len(calls)==1 else 200
+        return httpx.Response(code,json={'model':'actual-'+body['model'],'choices':[{'message':{'content':'text'}}]})
+    monkeypatch.setattr(generation,'settings',lambda:raw)
+    monkeypatch.setattr(generation.httpx,'Client',lambda **kw:client(transport=httpx.MockTransport(respond),**kw))
+    if status in (400,401,403):
+        with pytest.raises(GenerationError):generation.generate('test',response_format=schema)
+        assert len(calls)==1
+    else:
+        result=generation.generate('test',response_format=schema)
+        assert result.model_name==('actual-primary' if status==200 else 'actual-school')
+        assert len(calls)==(1 if status==200 else 2)
+
+@pytest.mark.parametrize('kind',['timeout','connection','double','cancel','deadline','disabled','school'])
+def test_fallback_limits_and_provider_failures(monkeypatch,kind):
+    import time,httpx
+    from app.adapters import generation as g
+    raw={'GENERATION_MODEL':'primary','GENERATION_BASE_URL':'https://primary.invalid/v1','GENERATION_FALLBACK_ENABLED':'false' if kind=='disabled' else 'true','GENERATION_FALLBACK_MODEL':'school','GENERATION_FALLBACK_BASE_URL':'https://school.invalid/v1'}
+    if kind=='school':raw.update(GENERATION_MODEL='school',GENERATION_FALLBACK_ENABLED='false')
+    calls=[];client=httpx.Client;stopped=[False]
+    def respond(request):
+        calls.append(request)
+        if kind=='cancel':stopped[0]=True
+        if len(calls)==1 and kind!='school':
+            if kind=='connection':raise httpx.ConnectError('synthetic',request=request)
+            raise httpx.ReadTimeout('synthetic',request=request)
+        if kind=='double':return httpx.Response(503)
+        return httpx.Response(200,json={'model':'school','choices':[{'message':{'content':'answer'}}]})
+    monkeypatch.setattr(g,'settings',lambda:raw)
+    monkeypatch.setattr(g.httpx,'Client',lambda **kw:client(transport=httpx.MockTransport(respond),**kw))
+    with g.generation_execution_limits(deadline=time.monotonic()-1 if kind=='deadline' else None,cancelled=lambda:stopped[0]):
+        if kind in ('double','cancel','deadline','disabled'):
+            with pytest.raises(GenerationError) as caught:g.generate_text('test')
+            assert len(calls)==(0 if kind=='deadline' else 2 if kind=='double' else 1)
+            if kind=='double':assert caught.value.primary_error and caught.value.fallback_error
+        else:
+            with g.capture_generation_models() as records:assert g.generate_text('test')=='answer'
+            assert records==['school'] and len(calls)==(1 if kind=='school' else 2)
+
+@pytest.mark.parametrize('cancel',[False,True])
+def test_wall_deadline_or_cancel_discards_late_primary_without_fallback(monkeypatch,cancel):
+    import threading,time
+    from app.adapters import generation as g
+    entered=threading.Event();release=threading.Event();stopped=threading.Event();calls=[]
+    raw={'GENERATION_MODEL':'primary','GENERATION_BASE_URL':'https://primary.invalid/v1','GENERATION_FALLBACK_ENABLED':'true','GENERATION_FALLBACK_MODEL':'school','GENERATION_FALLBACK_BASE_URL':'https://school.invalid/v1','GENERATION_TOTAL_TIMEOUT_SECONDS':'0.1'}
+    def slow(*a,**kw):
+        calls.append(kw);entered.set();release.wait(2)
+        return g.GenerationResult('late',[],'primary')
+    monkeypatch.setattr(g,'settings',lambda:raw);monkeypatch.setattr(g,'_generate_once',slow)
+    timer=threading.Timer(.03,stopped.set) if cancel else None
+    if timer:timer.start()
+    try:
+        with g.capture_generation_models() as records,g.generation_execution_limits(cancelled=stopped.is_set):
+            start=time.monotonic()
+            with pytest.raises(GenerationError) as caught:g.generate_text('test')
+            assert caught.value.error_type==(g.GenerationErrorType.CANCELLED if cancel else g.GenerationErrorType.DEADLINE)
+            assert time.monotonic()-start<.7 and records==[] and len(calls)==1
+    finally:
+        release.set()
+        if timer:timer.join()
+
+@pytest.mark.asyncio
+async def test_single_stop_signal_reaches_generation_and_is_request_isolated():
+    import asyncio
+    from app.adapters.generation import _execution_limits,generation_execution_limits
+    from app.chat.persistent.cancellation import call_until_stopped,AgentStopped
+    stopped=asyncio.Event();entered=asyncio.Event();release=asyncio.Event()
+    async def work():
+        _,check=_execution_limits.get();assert check and not check()
+        entered.set();await release.wait();assert check()
+    task=asyncio.create_task(call_until_stopped(work,stopped))
+    await entered.wait();stopped.set();release.set()
+    with pytest.raises(AgentStopped):await task
+    assert _execution_limits.get()==(None,None)
+    with generation_execution_limits(deadline=10):
+        with generation_execution_limits(deadline=20):assert _execution_limits.get()[0]==10
