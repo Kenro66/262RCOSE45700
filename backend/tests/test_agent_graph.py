@@ -1288,7 +1288,8 @@ def test_independent_direction_is_partial_and_never_guesses_country(question, di
     from app.qa.agent.conditions import explicit_question_scope, confirmed_conditions
     assert explicit_question_scope(question) == {"direction": direction}
     raw = {"is_professional_crew": "否"}
-    assert confirmed_conditions(question, raw) == {**raw, "direction": direction}
+    category = {"traveler_status": "一般旅客"} if question == A06_QUESTION else {}
+    assert confirmed_conditions(question, raw) == {**raw, "direction": direction, **category}
     assert raw == {"is_professional_crew": "否"}
 
 
@@ -1325,7 +1326,8 @@ async def test_a06_exact_model_repeated_direction_is_filtered_but_country_remain
     result = await agent_answer(A06_QUESTION, "a06-partial", **deps)
     assert result.response.status == ChatStatus.NEEDS_CLARIFICATION
     assert [q.field for q in result.response.clarification.questions] == ["destination_country"]
-    assert llm.calls[0]["conditions"] == {} and llm.calls[0]["confirmed_conditions"] == {"direction": "INBOUND"}
+    assert llm.calls[0]["conditions"] == {} and llm.calls[0]["confirmed_conditions"] == {
+        "direction": "INBOUND", "traveler_status": "一般旅客"}
     assert result.state.conditions == {} and result.state.clarification_count == 1 and result.state.retrieval_count == 0
     deps["retrieve_fn"].assert_not_awaited()
 

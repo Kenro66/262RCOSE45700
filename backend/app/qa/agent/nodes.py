@@ -25,7 +25,7 @@ from ..evidence_completion import SupplementalEvidence
 from ..orchestrator import Completion, DocumentLookup, Generator, Retrieval
 from ..prompts import build_messages, detect_language
 from ..retriever import RetrievalError
-from .conditions import (CORE_FIELDS, ConditionConflict, comparison_policy_countries, confirmed_conditions, has_value,
+from .conditions import (CORE_FIELDS, ConditionConflict, comparison_policy_countries, complete_scope_questions, confirmed_conditions, has_value,
                          outside_supported_policy, retrieval_policy_scope, validate_new_questions)
 from .state import (AgentState, AnswerDecision, Clarification, ConditionsDecision, ConflictDecision,
                     EvidenceDecision, GraphState, RewriteDecision)
@@ -310,6 +310,13 @@ class Nodes:
                 "If the question explicitly concerns another country, do not reinterpret it as CN/KR or force a CN/KR choice; "
                 "let the normal policy scope/evidence decision handle unsupported policies. "
                 "Keep age and quantity values as strings, not JSON numbers.")
+            messages[0]["content"] += (
+                " Plan all truly necessary missing facts together in this single clarification round. "
+                "Use the full confirmed_conditions view, including partial scope and traveler category. "
+                "A category named in a general policy question is the requested rule scope, not a request "
+                "to prove the user's eligibility. Adult does not supply a numeric age. For an individual "
+                "eligibility decision, ask for unresolved facts that change legal applicability; do not "
+                "drop them merely because only one clarification round is available.")
         if task == "generate_answer":
             # 复用现有多语言引用、定义和例外规则。
             # 保持任务数据结构，使同一个注入生成器可以处理所有节点。
@@ -406,6 +413,7 @@ class Nodes:
                                      state, ConditionsDecision)
         # 即使替身或模型再次要求，也不能重复追问已知条件。
         missing = [q for q in decision.missing_conditions if not has_value(known.get(q.field))]
+        missing = complete_scope_questions(missing, known, state["question"])
         if not missing:
             return {"missing_conditions": []}
         if state["clarification_count"] >= 1:
