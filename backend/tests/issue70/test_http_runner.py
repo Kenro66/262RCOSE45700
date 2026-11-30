@@ -16,13 +16,17 @@ pytestmark = pytest.mark.asyncio
 
 
 def submission(qid, country="CN", session="sessionA"):
-    # New Agent outputs use canonical fields; Store's legacy fixtures stay unchanged.
-    return saved_submission(qid, country, session, field="destination_country")
+    # The scope planner now collects both missing fields in the first round.
+    # Store's historical country-only fixtures retain their separate contract.
+    payload = saved_submission(qid, country, session, field="destination_country")
+    payload["conditions"]["direction"] = "INBOUND"
+    return payload
 
 
 async def test_first_question_and_followup_use_real_agent(web):
     first = await ask(web)
     assert first["status"] == "NEEDS_CLARIFICATION" and first["clarification"]["questions"]
+    assert {q["field"] for q in first["clarification"]["questions"]} == {"destination_country", "direction"}
     result = await web.client.post("/api/chat", json=submission(first["question_id"]))
     assert result.status_code == 200 and result.json()["status"] == "INSUFFICIENT_EVIDENCE"
     assert len(web.control.retrievals) == 1
@@ -51,7 +55,8 @@ async def test_http_p001_explicit_preface_message_only_reaches_retrieval_without
     assert len(web.control.retrievals) == 1 and web.control.retrievals[0] == message
     first_input = web.control.generations[0]
     assert first_input["question"] == message and first_input["conditions"] == {}
-    assert first_input["confirmed_conditions"] == {"destination_country": "KR", "direction": "INBOUND"}
+    assert first_input["confirmed_conditions"] == {
+        "destination_country": "KR", "direction": "INBOUND", "traveler_status": "一般旅客"}
     async with web.db.factory() as session:
         stored = await session.get(ChatQuestion, body["question_id"])
         assert stored.question == message and stored.state["conditions"] == {}
@@ -115,6 +120,25 @@ async def test_wrong_condition_rejected_before_model_call(web):
     assert not web.control.retrievals
 
 
+@pytest.mark.parametrize("conditions", [
+    {"destination_country": "CN"},
+    {"direction": "INBOUND"},
+    {"destination_country": "CN", "direction": "INBOUND", "age": "30"},
+])
+async def test_followup_requires_exactly_the_fields_actually_requested(web, conditions):
+    first = await ask(web)
+    calls = len(web.control.generations)
+    payload = submission(first["question_id"])
+    payload["conditions"] = conditions
+    result = await web.client.post("/api/chat", json=payload)
+    assert result.status_code == 422 and result.json()["error_code"] == "INVALID_CONDITIONS"
+    assert len(web.control.generations) == calls and not web.control.retrievals
+    async with web.db.factory() as session:
+        state = (await session.get(ChatQuestion, first["question_id"])).state
+        assert state["conditions"] == {}
+        assert state["clarification_count"] == 1 and state["retrieval_count"] == 0
+
+
 async def test_pending_and_completed_execution_query(web):
     first = await ask(web)
     base = question_url(first["question_id"])
@@ -153,7 +177,7 @@ async def test_cancel_waits_then_allows_same_question_with_edited_conditions(web
     async with web.db.factory() as session:
         state = (await session.get(ChatQuestion, qid)).state
         assert state["retrieval_count"] == 2 and state["clarification_count"] == 1
-        assert state["conditions"] == {"destination_country": "KR"}
+        assert state["conditions"] == {"destination_country": "KR", "direction": "INBOUND"}
 
 
 async def test_cancelled_original_post_is_control_response_without_c5_status(web):

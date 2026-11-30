@@ -42,6 +42,10 @@ from test_agent_graph import MockLLM, condition_question, dependencies, document
     ("韩国海关工作人员到中国旅游，携带物品有什么规定？", {}),
     ("한국 세관 직원이 중국으로 여행합니다. 면세 규정은?", {}),
     ("북한국 세관 규정은?", {}),
+    # Multiple policy targets and a policy/entry mismatch must abstain; neither
+    # may be collapsed into a single country merely to eliminate a question.
+    ("中国政策和韩国政策是什么？", {}),
+    ("韩国海关规定：进入中国内地时应该申报吗？", {}),
 ])
 def test_partial_facts_and_ambiguity(question, expected):
     raw = {}
