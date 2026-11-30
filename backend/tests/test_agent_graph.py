@@ -304,23 +304,16 @@ async def test_incoming_canonical_and_saved_legacy_conflict_is_not_overwritten()
 
 
 @pytest.mark.asyncio
-async def test_third_country_in_question_keeps_scope_for_normal_unsupported_evidence_result():
-    base = MockLLM()
-    seen = []
-    def generate(messages):
-        data = json.loads(messages[-1]["content"])
-        seen.append((data, messages[0]["content"]))
-        answer = json.loads(base(messages))
-        if data["task"] == "check_evidence":
-            answer["verdict"] = "UNSUPPORTED"
-        return json.dumps(answer)
+async def test_explicit_third_country_policy_refuses_without_model_or_retrieval():
+    llm = MockLLM()
+    deps = dependencies(llm)
     question = "日本入境的香水政策是什么？"
-    result = await agent_answer(question, "third-country", **dependencies(generate))
+    result = await agent_answer(question, "third-country", **deps)
     assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
     assert result.state.question == question and result.state.conditions == {}
-    assert result.state.retrieval_count == 1 and result.state.clarification_count == 0
-    assert "do not reinterpret it as CN/KR" in seen[0][1]
-    assert all(data["question"] == question for data, _ in seen)
+    assert result.state.retrieval_count == 0 and result.state.clarification_count == 0
+    assert not llm.calls
+    deps["retrieve_fn"].assert_not_awaited()
 
 
 @pytest.mark.asyncio

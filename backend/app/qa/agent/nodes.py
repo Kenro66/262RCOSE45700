@@ -27,6 +27,7 @@ from ..prompts import build_messages, detect_language
 from ..retriever import RetrievalError
 from .conditions import (CORE_FIELDS, ConditionConflict, comparison_policy_countries, complete_scope_questions, confirmed_conditions, has_value,
                          outside_supported_policy, retrieval_policy_scope, validate_new_questions)
+from .policy_scope import policy_country_question, policy_scope_action
 from .state import (AgentState, AnswerDecision, Clarification, ConditionsDecision, ConflictDecision,
                     EvidenceDecision, GraphState, RewriteDecision)
 
@@ -409,6 +410,14 @@ class Nodes:
             return {"missing_conditions": [], "status": ChatStatus.INSUFFICIENT_EVIDENCE}
         if outside_supported_policy(known):
             return {"missing_conditions": [], "status": ChatStatus.INSUFFICIENT_EVIDENCE}
+        scope_action = policy_scope_action(state["question"], known)
+        if scope_action == "refuse":
+            return {"missing_conditions": [], "status": ChatStatus.INSUFFICIENT_EVIDENCE}
+        if scope_action == "clarify":
+            missing = [policy_country_question(state["question"])]
+            if state["clarification_count"] >= 1:
+                return {"missing_conditions": missing, "status": ChatStatus.INSUFFICIENT_EVIDENCE}
+            return {"missing_conditions": missing}
         decision = await self.decide("check_applicability" if after_retrieval else "check_conditions",
                                      state, ConditionsDecision)
         # 即使替身或模型再次要求，也不能重复追问已知条件。
