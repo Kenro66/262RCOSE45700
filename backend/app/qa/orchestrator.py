@@ -82,7 +82,9 @@ async def answer(question: str, session_id: str | None = None, *, retrieve_fn: R
         raise AnswerError("Inject an asynchronous retrieve_fn; no backend default is configured")
     if not callable(get_documents_fn):
         raise AnswerError("Inject an asynchronous get_documents_fn; no backend default is configured")
-    generator = generate_text if generate_fn is None else generate_fn
+    from .generation import single_generator
+
+    generator = single_generator(settings(), generate_text) if generate_fn is None else generate_fn
     if not callable(generator):
         raise AnswerError("generate_fn must be callable")
     initial_hits = validate_hits(await cast(Retrieval, retrieve_fn)(question))

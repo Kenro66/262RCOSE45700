@@ -115,8 +115,10 @@ class ExecutionGuard:
             from app.adapters.generation import generate_text
             from app.adapters.config import settings
             from app.qa.agent.generation import agent_generator
-            # Workflow fallback uses the unchanged Single provider, not the Agent profile.
-            generator = agent_generator(settings(), generate_text) if source == "AGENT" else generate_text
+            from app.qa.generation import single_generator
+            # Single fallback has its own two-field schema, never an Agent task envelope.
+            generator = (agent_generator(settings(), generate_text) if source == "AGENT"
+                         else single_generator(settings(), generate_text))
             return await self.call(generator, messages)
 
         async def complete(hits):
