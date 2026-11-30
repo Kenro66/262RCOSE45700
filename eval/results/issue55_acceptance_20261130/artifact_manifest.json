@@ -1,0 +1,43 @@
+{
+  "purpose": "docs-only Issue55 manual review",
+  "human_acceptance": "PENDING",
+  "source_artifact_sha256": {
+    "outputs/issue55-acceptance-20261130/human-review-packet.json": "9c93b726b6ddf1e09c55c7ce5f175c6d1b06e3fae97574de4957970f5564211a",
+    "outputs/issue55-acceptance-20261130/run-20261130T022345Z/manifest.json": "d86c7d17f358ecbf7a2c658cd13854a8208423c1360a091108717a14a7ebc94e",
+    "outputs/issue55-acceptance-20261130/run-20261130T022345Z/events.jsonl": "2f05d3419688a892d1a2c7746051bd8b4bce99ef6aa3c9e7f719035259f08f61",
+    "outputs/issue55-acceptance-20261130/run-20261130T022457Z/manifest.json": "36813565317c9030f458daa3e1c0064df1a08149eccc7f60dae7286a20448073",
+    "outputs/issue55-acceptance-20261130/run-20261130T022457Z/events.jsonl": "a97eb5c21597c92e80d210bd13eeb46b9da62dce9f64e9c53f5e86edd402db56",
+    "outputs/issue55-q005-ab-20261130/diagnostic-comparison.json": "53c68841c687f0e617f95b051145d5ab08a45945f3d1498893045157a7df6fc2",
+    "outputs/issue55-q005-ab-20261130/diagnostic-20261130T022920Z/manifest.json": "13d15fb9f5439336700fb3e3adccb8983fb5e7ebdff632222b24c1724c77dfaf",
+    "outputs/issue55-scope-20261130/result.json": "ee7990f69a155d0fdba88200c21e30221112abde442cdaa85d8693e482eee24e",
+    "outputs/issue55-scope-20261130/fixed-20261130T024011Z/manifest.json": "e5ec8f647cfb0adb68417a9304cdcd2b07f9e69dd160f5a4a7b87da5889e22ee"
+  },
+  "published_sha256": {
+    "acceptance/Q004_REPEAT_1.json": "0aac18f5a6cb63085069bbb1a5b50232e1d5bb0247971d15b4de92d3f8e94452",
+    "acceptance/Q004_REPEAT_2.json": "7f17c78c55943f032bde82003ffa0c47602e0595bfd9e7e499b9402018972207",
+    "acceptance/Q004_REPEAT_3.json": "186ad4c4489c3ac3204ab17157967be03d1e84f355113876477d7222dca35f83",
+    "acceptance/Q005_CONFIRM_2.json": "c2997ccd9ce735aebc7d976a8ba94e289b8b2690400588fc1e49c1b50bd291ac",
+    "acceptance/Q005_CONFIRM_3.json": "dfd09baabb27c5cf3ba659ffd0fbe868fe2395a39f3ab5fadfae4a105efa7b59",
+    "acceptance/REGRESSION_Q001.json": "536a71c5b4ec02f5853336ddb08dbb24ce9bfbb039607a53e9bfdf8491201c50",
+    "acceptance/REGRESSION_Q002.json": "3a73c45450ccab4344aefb269ff357d9cadf81786d2712c1b503283149a7898a",
+    "acceptance/REGRESSION_Q003.json": "95c938e31e756188a6f5f3a3cea1772929a0e21db5a87eed20fa0b511f9df20f",
+    "acceptance/REGRESSION_Q004.json": "da544e43e84008ac25bcdcf4fa1a7cbdd2e90662898abe20fc459a924695bf15",
+    "acceptance/REGRESSION_Q005.json": "5e159560a8ea7b20c36f91a3599eb98bd2ac8aeb7ef28ba6571351bae4a94cda",
+    "acceptance/REGRESSION_Q006.json": "5a966526d42a27c7a8ebe94f724152783012cfdb5dde66ab302a36690399bd2a",
+    "acceptance/REGRESSION_Q007.json": "e7f9a501c97cbadf2d48c37e0daf1e59ee6f7a5be37ec1fa8d756e3503cc6cce",
+    "acceptance/REGRESSION_Q008.json": "d461539c7f0d172c5ffcf46e201f5b692d643832faf6d73c2a495874050ec08c",
+    "acceptance/REGRESSION_Q009.json": "d95d7bbca92cc3abc6a76cca17bcbd4b72383e9daa5d95aac8db379a581c4bcd",
+    "acceptance/REGRESSION_Q010.json": "e08709a55d7384e3c24545358c9be70dcc5cdff1423d843616a9f8a55442b813",
+    "configuration.json": "7394aea7c91b7955ba0a1f31fe94a374dc8c775bea8939dd977f2455158fbaec",
+    "diagnostics/old_prompt_1.json": "2b888c38bca393c9e5117bc895324923d41c61ca4daa9ec905114c53b8f66b28",
+    "diagnostics/old_prompt_2.json": "98bfc7aa1fcb543b2154b5b90fa4dfd4a569e653a5c733fc2d3cb85d93273aa2",
+    "diagnostics/old_prompt_3.json": "2cfdd2bae525234c5fca1823cf508409ad997bdeb2ae5f4ddaf32b8bab2c4b8c",
+    "diagnostics/scope_rule_1.json": "62fd219241cac6ce351c1ff6870d88a4ccd38305075f37d5b5803b611f45ac40",
+    "diagnostics/scope_rule_2.json": "146a3c6c2b31f7a4975febdbeaa72ea7e58c373671e27d86f93106fe8814e752",
+    "diagnostics/scope_rule_3.json": "10efb99655f5e42c53c57c1f3db12abde1475fa5f06c73d6059b21151b258bef",
+    "human_review.json": "e00dcd19d4c167cad3d86812dd2ffd60aca6229b6a256bf18f9f8e604fb37c69",
+    "README.md": "1b9c9fb91f3ba6e8efcbfb20d15504662885901f18e84ca16e2a9f11cac6630e"
+  },
+  "selection": "15 complete HTTP records + 6 diagnostic records; no raw directory upload",
+  "redaction": "credential values absent; personal absolute workspace paths replaced; full answers/citation quotes preserved"
+}

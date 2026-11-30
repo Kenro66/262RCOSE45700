@@ -1,0 +1,513 @@
+{
+  "candidate": "main 48851d8 + unmerged PR94 dac4ae8 + Issue55 uncommitted prompt overlay",
+  "candidate_is_composite_not_a_commit": true,
+  "source_and_environment": [
+    {
+      "candidate": "main 48851d8 + unmerged PR94 dac4ae8 + Issue55 uncommitted prompt overlay",
+      "source_sha256": {
+        "work\\single-generation-json-schema-20261129\\backend\\app\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\config.py": "14f88284c62dd3788fda03c8222b676a1407a8de1149ae42f997886563ff712f",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\embedding.py": "845aa96d6ba6709f4d3a524e69b0800f1bcedc070341e3200ff383dd4fd4f095",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\generation.py": "c253ccdb04f1ed2fffc5f0d2ea27bc3e15fef2b5b13f220cc470c6db3d69a615",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\api\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\api\\chat.py": "487c0df8859182f76433897025cdfd335bea6a6c938a7e322026d3284da164ea",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\api\\documents.py": "7e1667a893b5e8ba1f90a9b716f14b68148517ca59bc0348f9649b5ec3d9a4e3",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\__init__.py": "9d7f9d55526f9c1115f667a6d8b448e429390a176445ee7b0602c18c0432c167",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\config.py": "4f477dd3192ffa8b4173603c8c47e0a21582d160637cfe43e848c5a125cb36b8",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\api.py": "abc94ee8b65f2db9b40433914530f543d5c7e62bfbc3d4ba0aee9614682e4cc6",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\cancellation.py": "441db860e227201d3c7cc85316c75cf4c577a6cb610f525022729199e7ec97cb",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\context.py": "78a9d79b7f2da942b80b394bad2c70491a81ac863d83d1e584a3ce9ee5b3e191",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\errors.py": "743d82a5b7662c377babb94b4b31dcb1be937272eb7bceacb7961e88770650c9",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\evidence.py": "deb31d67bc20c43d6eb575cc6186a51f822ec3a422f6eca77cb2b840518f35e9",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\fallback.py": "7cb7182b59b7d78108bcd1a7f814c13de59b7fe15c22f02e09b48109ef3fa288",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\managed.py": "4e2fdaf28c77afe7570b1bdade93332674cfd3198094b9be881306fdd7e2a909",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\models.py": "d31e047e334daf49dddf6e643caf28419ef8ea426ee839920314afe71971179a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\runner.py": "3550a7af47991459677c2bb0426d34103ac5e4031e98e511740ebd644add527a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\schemas.py": "37b02877a98d3c4250770810e28ef8167df9602b996c1c9cbf1c9490ea90d155",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\single_adapter.py": "ddc2547e5c0604a410de59a4911efe82325ce367b68242e7da959f97852fb4d0",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\store.py": "6e7b88a4982af2b655a86cd14406674f69f0ab778e685aa449a2bc099a31c02f",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\runtime.py": "b504c41bffc03d761e746f3ed8b4e8a6aa0134153cd24ba50997f5529b165a7a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\service.py": "df1c98c71681b698ccfae435bcdea45ae002f90c02d815bb0758a045df3de666",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\contracts.py": "c91e74b5217a57f72a362bfffebd5db49969fdfdaa81803cc58ce2c6e7f7ef19",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\database.py": "1bd394de1661df6a6910748b8126d3fefc584023b6da3e29dc42880be8fde958",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\metadata.py": "5803cfe9adc9e02a6e0c6f45c57f9f5b99cdbc7c80cc024e9cb567fe8632d71c",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\pipeline.py": "54696e9eedb98de3381ad315087110209d37f6b751073e2cdbf064e7e592b7d6",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\service.py": "ba7bbbe0a0a5a58df6c98435534ec8966f2fb7a87a79b2587cf4e9a5e8161379",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\chunker.py": "5a536aa8c9e37f8cb535d7c12f79c522ab2abdcee5b8d432d4b62a728b2761bf",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\parser.py": "3875f187f4850a4531f481d9fe9c10744c9ec4bd8e98065c923f24aa9509d8cf",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\main.py": "e0c93f0bbb7636743f6ddab46bafb524b3c6300dd3145fedd55bb313c8dfe373",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\__init__.py": "6f02ecb2edb9e1b4498a98040e4e3c31a62697e90b85723703cd9aedc4bc2a9d",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\conditions.py": "dab7b93c7fc774cdee7dd45c92ea8d2832e8855d24cb4ad19df99fec900908e1",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\generation.py": "ecaabd74a8cb5e34909618c371c439559f0c88e694cfa059751b2862ecfa24b2",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\graph.py": "551e114841bf2147e5168a7c93685817c79923f4ed3bdc63728f8abb32e1fec1",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\nodes.py": "5406e1580308c2ee568292ce0f67ff502a93e38df852791625735ef7edecfa6a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\runtime.py": "2a001ba75c10f691b131ba419e66e8338a42322df84bc713a097d9a2d03580c6",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\service.py": "01a16dc8b5b4e8a7525fa7d39b3b2f562e22ca4ee8e353ab95ac23c9d6015ec3",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\state.py": "91b92b76c3dd09b4d20c2233da9b0e7567c4e9f5523a0db7301f6070516b1a87",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\citation.py": "902b96fe846e8c2b1572d82695925876f9c3c819b2f5dc404af40a9973f91090",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\evidence_completion.py": "bd5c3d44e876d63ea74f2093ff3dce95626d82268cb7382dc500dd9b9c3f4c16",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\generation.py": "76636cb8f2bec2bf1772d588ab085dd540225441a728f65823cb9b44648ec4be",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\orchestrator.py": "69594d83e9d5bb43da926a932b07bf6475ecf4860bc792bdb7082e6bb8b1295f",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\prompts.py": "18f327c16a087a7d772d3eb63d41d2b35c137a903d7012536f99205911aca975",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\retriever.py": "9c8b7700f648100ee0d3045117e8617f3cbe2601a2628e2fc7cd9730cc031901",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\models.py": "525691e676016f42df711a71ce89667477bccdf2980e79f4cb2088ab877b412c",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\repo.py": "bb40135682fa5005092d70257fd50febd8e5f8dee833c5218793d39b2944b044",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\schemas.py": "ae04ea7ab22d709a538d3f3376bf577d2cd1db4018b3e7c62833e29cfd9d1353",
+        "work\\agent-model-name-20261123\\backend\\app\\qa\\prompts.py": "657b261e48f74d20b2bc951887b01de80f38d9189220563c3466a25a52e9c6d6",
+        "work\\issue50-embedding-fallback-20261129\\backend\\app\\adapters\\embedding.py": "5c1941c98c86dd5f311bf96529511f68fbde08c4b5c5640ef72aa2b02d3a0981",
+        "outputs\\issue55-acceptance-20261130\\run_acceptance.py": "81f6f9af8c91a0e6bdf56275c065c4929395d0ce0ac7777c6419bbc4e2b5ccd2"
+      },
+      "dataset_sha256": "ffcb88499ab4a1946929445bae0769e943e852349b095f0775ab0505c17c6645",
+      "pdf_sha256": {
+        "《进境物品关税、增值税、消费税征收办法》.pdf": "563492da88094ceeb10dcef7ccbd93eee8aea4aec740ee502bcfaad65cf68ad4",
+        "中华人民共和国海关进出境行李物品监管办法.pdf": "94d9381f108abaa6882a963546e16976c8b64a89612fb8335249058afbce1e06",
+        "여행자 및 승무원 휴대품 통관에 관한 고시.pdf": "4426ea7b713be1a3202238b9fcc171c5aee88992b752e44fc90a5ae81625639b"
+      },
+      "policy_before": {
+        "fingerprint": {
+          "database": "furiosa_policy_test",
+          "readonly": "on",
+          "chunks": 192,
+          "checksum": "5f6a5c1a91cd272e3d48e3c72c9f3114"
+        },
+        "documents": [
+          {
+            "document_id": "DOC001",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "page_count": 7
+          },
+          {
+            "document_id": "DOC002",
+            "filename": "中华人民共和国海关进出境行李物品监管办法.pdf",
+            "status": "READY",
+            "page_count": 10
+          },
+          {
+            "document_id": "DOC003",
+            "filename": "여행자 및 승무원 휴대품 통관에 관한 고시.pdf",
+            "status": "READY",
+            "page_count": 21
+          }
+        ]
+      },
+      "model_config": {
+        "GENERATION_PROFILE": "furiosa_gemma",
+        "GENERATION_MODEL": "furiosa-ai/gemma-4-31B-it-FP8-block",
+        "GENERATION_BASE_URL": "https://endpoint.access.furiosa.dev/v1",
+        "GENERATION_MAX_TOKENS": "2048",
+        "GENERATION_TEMPERATURE": "0.6",
+        "GENERATION_TIMEOUT_SECONDS": "60"
+      },
+      "top_k": 5,
+      "evidence_completion": true,
+      "generation_schema": {
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "single_answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                },
+                "insufficient_evidence": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "answer",
+                "insufficient_evidence"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "embedding": {
+        "endpoint": "http://eval.nxt.furiosa.ai:37030/v1/embeddings",
+        "model": "furiosa-ai/bge-m3",
+        "dimension": 1024,
+        "binding": "[WORKSPACE]\\work\\issue50-embedding-fallback-20261129\\backend\\app\\adapters\\embedding.py",
+        "remote_only_no_retry": true
+      },
+      "plan": [
+        "Q004_REPEAT_1",
+        "Q004_REPEAT_2",
+        "Q004_REPEAT_3",
+        "REGRESSION_Q001",
+        "REGRESSION_Q002",
+        "REGRESSION_Q003",
+        "REGRESSION_Q004",
+        "REGRESSION_Q005",
+        "REGRESSION_Q006",
+        "REGRESSION_Q007",
+        "REGRESSION_Q008",
+        "REGRESSION_Q009",
+        "REGRESSION_Q010"
+      ],
+      "not_formal": true,
+      "historical_smoke_untouched": true
+    },
+    {
+      "candidate": "main 48851d8 + unmerged PR94 dac4ae8 + Issue55 uncommitted prompt overlay",
+      "source_sha256": {
+        "work\\single-generation-json-schema-20261129\\backend\\app\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\config.py": "14f88284c62dd3788fda03c8222b676a1407a8de1149ae42f997886563ff712f",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\embedding.py": "845aa96d6ba6709f4d3a524e69b0800f1bcedc070341e3200ff383dd4fd4f095",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\generation.py": "c253ccdb04f1ed2fffc5f0d2ea27bc3e15fef2b5b13f220cc470c6db3d69a615",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\api\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\api\\chat.py": "487c0df8859182f76433897025cdfd335bea6a6c938a7e322026d3284da164ea",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\api\\documents.py": "7e1667a893b5e8ba1f90a9b716f14b68148517ca59bc0348f9649b5ec3d9a4e3",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\__init__.py": "9d7f9d55526f9c1115f667a6d8b448e429390a176445ee7b0602c18c0432c167",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\config.py": "4f477dd3192ffa8b4173603c8c47e0a21582d160637cfe43e848c5a125cb36b8",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\api.py": "abc94ee8b65f2db9b40433914530f543d5c7e62bfbc3d4ba0aee9614682e4cc6",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\cancellation.py": "441db860e227201d3c7cc85316c75cf4c577a6cb610f525022729199e7ec97cb",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\context.py": "78a9d79b7f2da942b80b394bad2c70491a81ac863d83d1e584a3ce9ee5b3e191",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\errors.py": "743d82a5b7662c377babb94b4b31dcb1be937272eb7bceacb7961e88770650c9",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\evidence.py": "deb31d67bc20c43d6eb575cc6186a51f822ec3a422f6eca77cb2b840518f35e9",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\fallback.py": "7cb7182b59b7d78108bcd1a7f814c13de59b7fe15c22f02e09b48109ef3fa288",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\managed.py": "4e2fdaf28c77afe7570b1bdade93332674cfd3198094b9be881306fdd7e2a909",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\models.py": "d31e047e334daf49dddf6e643caf28419ef8ea426ee839920314afe71971179a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\runner.py": "3550a7af47991459677c2bb0426d34103ac5e4031e98e511740ebd644add527a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\schemas.py": "37b02877a98d3c4250770810e28ef8167df9602b996c1c9cbf1c9490ea90d155",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\single_adapter.py": "ddc2547e5c0604a410de59a4911efe82325ce367b68242e7da959f97852fb4d0",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\store.py": "6e7b88a4982af2b655a86cd14406674f69f0ab778e685aa449a2bc099a31c02f",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\runtime.py": "b504c41bffc03d761e746f3ed8b4e8a6aa0134153cd24ba50997f5529b165a7a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\service.py": "df1c98c71681b698ccfae435bcdea45ae002f90c02d815bb0758a045df3de666",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\contracts.py": "c91e74b5217a57f72a362bfffebd5db49969fdfdaa81803cc58ce2c6e7f7ef19",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\database.py": "1bd394de1661df6a6910748b8126d3fefc584023b6da3e29dc42880be8fde958",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\metadata.py": "5803cfe9adc9e02a6e0c6f45c57f9f5b99cdbc7c80cc024e9cb567fe8632d71c",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\pipeline.py": "54696e9eedb98de3381ad315087110209d37f6b751073e2cdbf064e7e592b7d6",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\service.py": "ba7bbbe0a0a5a58df6c98435534ec8966f2fb7a87a79b2587cf4e9a5e8161379",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\chunker.py": "5a536aa8c9e37f8cb535d7c12f79c522ab2abdcee5b8d432d4b62a728b2761bf",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\parser.py": "3875f187f4850a4531f481d9fe9c10744c9ec4bd8e98065c923f24aa9509d8cf",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\main.py": "e0c93f0bbb7636743f6ddab46bafb524b3c6300dd3145fedd55bb313c8dfe373",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\__init__.py": "6f02ecb2edb9e1b4498a98040e4e3c31a62697e90b85723703cd9aedc4bc2a9d",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\conditions.py": "dab7b93c7fc774cdee7dd45c92ea8d2832e8855d24cb4ad19df99fec900908e1",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\generation.py": "ecaabd74a8cb5e34909618c371c439559f0c88e694cfa059751b2862ecfa24b2",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\graph.py": "551e114841bf2147e5168a7c93685817c79923f4ed3bdc63728f8abb32e1fec1",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\nodes.py": "5406e1580308c2ee568292ce0f67ff502a93e38df852791625735ef7edecfa6a",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\runtime.py": "2a001ba75c10f691b131ba419e66e8338a42322df84bc713a097d9a2d03580c6",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\service.py": "01a16dc8b5b4e8a7525fa7d39b3b2f562e22ca4ee8e353ab95ac23c9d6015ec3",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\state.py": "91b92b76c3dd09b4d20c2233da9b0e7567c4e9f5523a0db7301f6070516b1a87",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\citation.py": "902b96fe846e8c2b1572d82695925876f9c3c819b2f5dc404af40a9973f91090",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\evidence_completion.py": "bd5c3d44e876d63ea74f2093ff3dce95626d82268cb7382dc500dd9b9c3f4c16",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\generation.py": "76636cb8f2bec2bf1772d588ab085dd540225441a728f65823cb9b44648ec4be",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\orchestrator.py": "69594d83e9d5bb43da926a932b07bf6475ecf4860bc792bdb7082e6bb8b1295f",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\prompts.py": "18f327c16a087a7d772d3eb63d41d2b35c137a903d7012536f99205911aca975",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\retriever.py": "9c8b7700f648100ee0d3045117e8617f3cbe2601a2628e2fc7cd9730cc031901",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\models.py": "525691e676016f42df711a71ce89667477bccdf2980e79f4cb2088ab877b412c",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\repo.py": "bb40135682fa5005092d70257fd50febd8e5f8dee833c5218793d39b2944b044",
+        "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\schemas.py": "ae04ea7ab22d709a538d3f3376bf577d2cd1db4018b3e7c62833e29cfd9d1353",
+        "work\\agent-model-name-20261123\\backend\\app\\qa\\prompts.py": "657b261e48f74d20b2bc951887b01de80f38d9189220563c3466a25a52e9c6d6",
+        "work\\issue50-embedding-fallback-20261129\\backend\\app\\adapters\\embedding.py": "5c1941c98c86dd5f311bf96529511f68fbde08c4b5c5640ef72aa2b02d3a0981",
+        "outputs\\issue55-acceptance-20261130\\confirm_q005.py": "ffd36e8e2dbe989c77187647741bed435ca8739f37f852350be3325469c58050"
+      },
+      "dataset_sha256": "ffcb88499ab4a1946929445bae0769e943e852349b095f0775ab0505c17c6645",
+      "pdf_sha256": {
+        "《进境物品关税、增值税、消费税征收办法》.pdf": "563492da88094ceeb10dcef7ccbd93eee8aea4aec740ee502bcfaad65cf68ad4",
+        "中华人民共和国海关进出境行李物品监管办法.pdf": "94d9381f108abaa6882a963546e16976c8b64a89612fb8335249058afbce1e06",
+        "여행자 및 승무원 휴대품 통관에 관한 고시.pdf": "4426ea7b713be1a3202238b9fcc171c5aee88992b752e44fc90a5ae81625639b"
+      },
+      "policy_before": {
+        "fingerprint": {
+          "database": "furiosa_policy_test",
+          "readonly": "on",
+          "chunks": 192,
+          "checksum": "5f6a5c1a91cd272e3d48e3c72c9f3114"
+        },
+        "documents": [
+          {
+            "document_id": "DOC001",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "page_count": 7
+          },
+          {
+            "document_id": "DOC002",
+            "filename": "中华人民共和国海关进出境行李物品监管办法.pdf",
+            "status": "READY",
+            "page_count": 10
+          },
+          {
+            "document_id": "DOC003",
+            "filename": "여행자 및 승무원 휴대품 통관에 관한 고시.pdf",
+            "status": "READY",
+            "page_count": 21
+          }
+        ]
+      },
+      "model_config": {
+        "GENERATION_PROFILE": "furiosa_gemma",
+        "GENERATION_MODEL": "furiosa-ai/gemma-4-31B-it-FP8-block",
+        "GENERATION_BASE_URL": "https://endpoint.access.furiosa.dev/v1",
+        "GENERATION_MAX_TOKENS": "2048",
+        "GENERATION_TEMPERATURE": "0.6",
+        "GENERATION_TIMEOUT_SECONDS": "60"
+      },
+      "top_k": 5,
+      "evidence_completion": true,
+      "generation_schema": {
+        "response_format": {
+          "type": "json_schema",
+          "json_schema": {
+            "name": "single_answer",
+            "strict": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "type": "string"
+                },
+                "insufficient_evidence": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "answer",
+                "insufficient_evidence"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "embedding": {
+        "endpoint": "http://eval.nxt.furiosa.ai:37030/v1/embeddings",
+        "model": "furiosa-ai/bge-m3",
+        "dimension": 1024,
+        "binding": "[WORKSPACE]\\work\\issue50-embedding-fallback-20261129\\backend\\app\\adapters\\embedding.py",
+        "remote_only_no_retry": true
+      },
+      "plan": [
+        "Q005_CONFIRM_2",
+        "Q005_CONFIRM_3"
+      ],
+      "parent_run": "run-20261130T022345Z",
+      "reason": "Issue42 first failure plus two independent confirmation runs; keep all outputs",
+      "not_formal": true,
+      "historical_smoke_untouched": true
+    }
+  ],
+  "generation_profile": {
+    "GENERATION_PROFILE": "furiosa_gemma",
+    "GENERATION_MODEL": "furiosa-ai/gemma-4-31B-it-FP8-block",
+    "GENERATION_BASE_URL": "https://endpoint.access.furiosa.dev/v1",
+    "GENERATION_MAX_TOKENS": "2048",
+    "GENERATION_TEMPERATURE": "0.6",
+    "GENERATION_TIMEOUT_SECONDS": "60"
+  },
+  "diagnostic_old_prompt": {
+    "experiment_kind": "DIAGNOSTIC_OLD_PROMPT_FIXED_CONTEXT",
+    "is_formal_acceptance": false,
+    "candidate": "main48851d8 + PR94 dac4ae8; only system prompt restored to pre-Issue55 version",
+    "new_prompt_request_sha256": "c5163d4d7d57b5117fe6aeeea14cbbb9613f8168ad0f52d4e4791a626016def2",
+    "old_prompt_request_sha256": "66c75a68058577153a825c06dc53f8929b23b069749f5406375a15a5514d79e0",
+    "old_prompt_file_sha256": "18f327c16a087a7d772d3eb63d41d2b35c137a903d7012536f99205911aca975",
+    "new_prompt_file_sha256": "657b261e48f74d20b2bc951887b01de80f38d9189220563c3466a25a52e9c6d6",
+    "source_sha256": {
+      "work\\single-generation-json-schema-20261129\\backend\\app\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\config.py": "14f88284c62dd3788fda03c8222b676a1407a8de1149ae42f997886563ff712f",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\embedding.py": "845aa96d6ba6709f4d3a524e69b0800f1bcedc070341e3200ff383dd4fd4f095",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\generation.py": "c253ccdb04f1ed2fffc5f0d2ea27bc3e15fef2b5b13f220cc470c6db3d69a615",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\api\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\api\\chat.py": "487c0df8859182f76433897025cdfd335bea6a6c938a7e322026d3284da164ea",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\api\\documents.py": "7e1667a893b5e8ba1f90a9b716f14b68148517ca59bc0348f9649b5ec3d9a4e3",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\__init__.py": "9d7f9d55526f9c1115f667a6d8b448e429390a176445ee7b0602c18c0432c167",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\config.py": "4f477dd3192ffa8b4173603c8c47e0a21582d160637cfe43e848c5a125cb36b8",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\api.py": "abc94ee8b65f2db9b40433914530f543d5c7e62bfbc3d4ba0aee9614682e4cc6",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\cancellation.py": "441db860e227201d3c7cc85316c75cf4c577a6cb610f525022729199e7ec97cb",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\context.py": "78a9d79b7f2da942b80b394bad2c70491a81ac863d83d1e584a3ce9ee5b3e191",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\errors.py": "743d82a5b7662c377babb94b4b31dcb1be937272eb7bceacb7961e88770650c9",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\evidence.py": "deb31d67bc20c43d6eb575cc6186a51f822ec3a422f6eca77cb2b840518f35e9",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\fallback.py": "7cb7182b59b7d78108bcd1a7f814c13de59b7fe15c22f02e09b48109ef3fa288",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\managed.py": "4e2fdaf28c77afe7570b1bdade93332674cfd3198094b9be881306fdd7e2a909",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\models.py": "d31e047e334daf49dddf6e643caf28419ef8ea426ee839920314afe71971179a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\runner.py": "3550a7af47991459677c2bb0426d34103ac5e4031e98e511740ebd644add527a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\schemas.py": "37b02877a98d3c4250770810e28ef8167df9602b996c1c9cbf1c9490ea90d155",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\single_adapter.py": "ddc2547e5c0604a410de59a4911efe82325ce367b68242e7da959f97852fb4d0",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\store.py": "6e7b88a4982af2b655a86cd14406674f69f0ab778e685aa449a2bc099a31c02f",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\runtime.py": "b504c41bffc03d761e746f3ed8b4e8a6aa0134153cd24ba50997f5529b165a7a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\service.py": "df1c98c71681b698ccfae435bcdea45ae002f90c02d815bb0758a045df3de666",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\contracts.py": "c91e74b5217a57f72a362bfffebd5db49969fdfdaa81803cc58ce2c6e7f7ef19",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\database.py": "1bd394de1661df6a6910748b8126d3fefc584023b6da3e29dc42880be8fde958",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\metadata.py": "5803cfe9adc9e02a6e0c6f45c57f9f5b99cdbc7c80cc024e9cb567fe8632d71c",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\pipeline.py": "54696e9eedb98de3381ad315087110209d37f6b751073e2cdbf064e7e592b7d6",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\service.py": "ba7bbbe0a0a5a58df6c98435534ec8966f2fb7a87a79b2587cf4e9a5e8161379",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\chunker.py": "5a536aa8c9e37f8cb535d7c12f79c522ab2abdcee5b8d432d4b62a728b2761bf",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\parser.py": "3875f187f4850a4531f481d9fe9c10744c9ec4bd8e98065c923f24aa9509d8cf",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\main.py": "e0c93f0bbb7636743f6ddab46bafb524b3c6300dd3145fedd55bb313c8dfe373",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\__init__.py": "6f02ecb2edb9e1b4498a98040e4e3c31a62697e90b85723703cd9aedc4bc2a9d",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\conditions.py": "dab7b93c7fc774cdee7dd45c92ea8d2832e8855d24cb4ad19df99fec900908e1",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\generation.py": "ecaabd74a8cb5e34909618c371c439559f0c88e694cfa059751b2862ecfa24b2",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\graph.py": "551e114841bf2147e5168a7c93685817c79923f4ed3bdc63728f8abb32e1fec1",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\nodes.py": "5406e1580308c2ee568292ce0f67ff502a93e38df852791625735ef7edecfa6a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\runtime.py": "2a001ba75c10f691b131ba419e66e8338a42322df84bc713a097d9a2d03580c6",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\service.py": "01a16dc8b5b4e8a7525fa7d39b3b2f562e22ca4ee8e353ab95ac23c9d6015ec3",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\state.py": "91b92b76c3dd09b4d20c2233da9b0e7567c4e9f5523a0db7301f6070516b1a87",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\citation.py": "902b96fe846e8c2b1572d82695925876f9c3c819b2f5dc404af40a9973f91090",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\evidence_completion.py": "bd5c3d44e876d63ea74f2093ff3dce95626d82268cb7382dc500dd9b9c3f4c16",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\generation.py": "76636cb8f2bec2bf1772d588ab085dd540225441a728f65823cb9b44648ec4be",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\orchestrator.py": "69594d83e9d5bb43da926a932b07bf6475ecf4860bc792bdb7082e6bb8b1295f",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\prompts.py": "18f327c16a087a7d772d3eb63d41d2b35c137a903d7012536f99205911aca975",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\retriever.py": "9c8b7700f648100ee0d3045117e8617f3cbe2601a2628e2fc7cd9730cc031901",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\models.py": "525691e676016f42df711a71ce89667477bccdf2980e79f4cb2088ab877b412c",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\repo.py": "bb40135682fa5005092d70257fd50febd8e5f8dee833c5218793d39b2944b044",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\schemas.py": "ae04ea7ab22d709a538d3f3376bf577d2cd1db4018b3e7c62833e29cfd9d1353",
+      "work\\agent-model-name-20261123\\backend\\app\\qa\\prompts.py": "657b261e48f74d20b2bc951887b01de80f38d9189220563c3466a25a52e9c6d6"
+    },
+    "input_event_sha256": {
+      "outputs\\issue55-acceptance-20261130\\run-20261130T022345Z\\events.jsonl": "2f05d3419688a892d1a2c7746051bd8b4bce99ef6aa3c9e7f719035259f08f61",
+      "outputs\\issue55-acceptance-20261130\\run-20261130T022457Z\\events.jsonl": "a97eb5c21597c92e80d210bd13eeb46b9da62dce9f64e9c53f5e86edd402db56"
+    },
+    "evidence_context_sha256": "622a0dbca1e516b16d7be4a4a37ac92d5e928b72e8240c32b1671b90c5abe8e3",
+    "question": "한국 입국 시 신고해야 할 담배를 신고하지 않아 과세되면 어떤 가산세가 적용될 수 있나요?",
+    "model": "furiosa-ai/gemma-4-31B-it-FP8-block",
+    "endpoint": "https://endpoint.access.furiosa.dev/v1/chat/completions",
+    "temperature": 0.6,
+    "max_tokens": 2048,
+    "response_format": {
+      "type": "json_schema",
+      "json_schema": {
+        "name": "single_answer",
+        "strict": true,
+        "schema": {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string"
+            },
+            "insufficient_evidence": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "answer",
+            "insufficient_evidence"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "planned_generations": 3,
+    "embedding_calls": 0,
+    "retrieval_calls": 0,
+    "automatic_retries": 0,
+    "note": "Sequential non-contemporaneous small-sample comparison; never replace original acceptance results."
+  },
+  "diagnostic_scope": {
+    "kind": "DIAGNOSTIC_FIXED_CONTEXT_SCOPE_RULE",
+    "acceptance_result": false,
+    "prior_event_sha256": "2f05d3419688a892d1a2c7746051bd8b4bce99ef6aa3c9e7f719035259f08f61",
+    "source_sha256": {
+      "work\\single-generation-json-schema-20261129\\backend\\app\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\config.py": "14f88284c62dd3788fda03c8222b676a1407a8de1149ae42f997886563ff712f",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\embedding.py": "845aa96d6ba6709f4d3a524e69b0800f1bcedc070341e3200ff383dd4fd4f095",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\adapters\\generation.py": "c253ccdb04f1ed2fffc5f0d2ea27bc3e15fef2b5b13f220cc470c6db3d69a615",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\api\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\api\\chat.py": "487c0df8859182f76433897025cdfd335bea6a6c938a7e322026d3284da164ea",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\api\\documents.py": "7e1667a893b5e8ba1f90a9b716f14b68148517ca59bc0348f9649b5ec3d9a4e3",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\__init__.py": "9d7f9d55526f9c1115f667a6d8b448e429390a176445ee7b0602c18c0432c167",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\config.py": "4f477dd3192ffa8b4173603c8c47e0a21582d160637cfe43e848c5a125cb36b8",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\api.py": "abc94ee8b65f2db9b40433914530f543d5c7e62bfbc3d4ba0aee9614682e4cc6",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\cancellation.py": "441db860e227201d3c7cc85316c75cf4c577a6cb610f525022729199e7ec97cb",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\context.py": "78a9d79b7f2da942b80b394bad2c70491a81ac863d83d1e584a3ce9ee5b3e191",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\errors.py": "743d82a5b7662c377babb94b4b31dcb1be937272eb7bceacb7961e88770650c9",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\evidence.py": "deb31d67bc20c43d6eb575cc6186a51f822ec3a422f6eca77cb2b840518f35e9",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\fallback.py": "7cb7182b59b7d78108bcd1a7f814c13de59b7fe15c22f02e09b48109ef3fa288",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\managed.py": "4e2fdaf28c77afe7570b1bdade93332674cfd3198094b9be881306fdd7e2a909",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\models.py": "d31e047e334daf49dddf6e643caf28419ef8ea426ee839920314afe71971179a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\runner.py": "3550a7af47991459677c2bb0426d34103ac5e4031e98e511740ebd644add527a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\schemas.py": "37b02877a98d3c4250770810e28ef8167df9602b996c1c9cbf1c9490ea90d155",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\single_adapter.py": "ddc2547e5c0604a410de59a4911efe82325ce367b68242e7da959f97852fb4d0",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\persistent\\store.py": "6e7b88a4982af2b655a86cd14406674f69f0ab778e685aa449a2bc099a31c02f",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\runtime.py": "b504c41bffc03d761e746f3ed8b4e8a6aa0134153cd24ba50997f5529b165a7a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\chat\\service.py": "df1c98c71681b698ccfae435bcdea45ae002f90c02d815bb0758a045df3de666",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\contracts.py": "c91e74b5217a57f72a362bfffebd5db49969fdfdaa81803cc58ce2c6e7f7ef19",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\database.py": "1bd394de1661df6a6910748b8126d3fefc584023b6da3e29dc42880be8fde958",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\metadata.py": "5803cfe9adc9e02a6e0c6f45c57f9f5b99cdbc7c80cc024e9cb567fe8632d71c",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\pipeline.py": "54696e9eedb98de3381ad315087110209d37f6b751073e2cdbf064e7e592b7d6",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\documents\\service.py": "ba7bbbe0a0a5a58df6c98435534ec8966f2fb7a87a79b2587cf4e9a5e8161379",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\chunker.py": "5a536aa8c9e37f8cb535d7c12f79c522ab2abdcee5b8d432d4b62a728b2761bf",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\ingestion\\parser.py": "3875f187f4850a4531f481d9fe9c10744c9ec4bd8e98065c923f24aa9509d8cf",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\main.py": "e0c93f0bbb7636743f6ddab46bafb524b3c6300dd3145fedd55bb313c8dfe373",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\__init__.py": "6f02ecb2edb9e1b4498a98040e4e3c31a62697e90b85723703cd9aedc4bc2a9d",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\conditions.py": "dab7b93c7fc774cdee7dd45c92ea8d2832e8855d24cb4ad19df99fec900908e1",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\generation.py": "ecaabd74a8cb5e34909618c371c439559f0c88e694cfa059751b2862ecfa24b2",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\graph.py": "551e114841bf2147e5168a7c93685817c79923f4ed3bdc63728f8abb32e1fec1",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\nodes.py": "5406e1580308c2ee568292ce0f67ff502a93e38df852791625735ef7edecfa6a",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\runtime.py": "2a001ba75c10f691b131ba419e66e8338a42322df84bc713a097d9a2d03580c6",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\service.py": "01a16dc8b5b4e8a7525fa7d39b3b2f562e22ca4ee8e353ab95ac23c9d6015ec3",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\agent\\state.py": "91b92b76c3dd09b4d20c2233da9b0e7567c4e9f5523a0db7301f6070516b1a87",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\citation.py": "902b96fe846e8c2b1572d82695925876f9c3c819b2f5dc404af40a9973f91090",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\evidence_completion.py": "bd5c3d44e876d63ea74f2093ff3dce95626d82268cb7382dc500dd9b9c3f4c16",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\generation.py": "76636cb8f2bec2bf1772d588ab085dd540225441a728f65823cb9b44648ec4be",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\orchestrator.py": "69594d83e9d5bb43da926a932b07bf6475ecf4860bc792bdb7082e6bb8b1295f",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\prompts.py": "18f327c16a087a7d772d3eb63d41d2b35c137a903d7012536f99205911aca975",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\qa\\retriever.py": "9c8b7700f648100ee0d3045117e8617f3cbe2601a2628e2fc7cd9730cc031901",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\models.py": "525691e676016f42df711a71ce89667477bccdf2980e79f4cb2088ab877b412c",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\repo.py": "bb40135682fa5005092d70257fd50febd8e5f8dee833c5218793d39b2944b044",
+      "work\\single-generation-json-schema-20261129\\backend\\app\\storage\\schemas.py": "ae04ea7ab22d709a538d3f3376bf577d2cd1db4018b3e7c62833e29cfd9d1353",
+      "work\\agent-model-name-20261123\\backend\\app\\qa\\prompts.py": "8f3ba25da6eefeef09baa699675a17f5311cd8bd55e7ba6b3c8b4e623d143bf2"
+    },
+    "only_change": "generic clause hierarchy paragraph appended to prior Issue55 completeness policy",
+    "model": "furiosa-ai/gemma-4-31B-it-FP8-block",
+    "max_tokens": 2048,
+    "temperature": 0.6,
+    "planned_calls": 3,
+    "embedding_calls": 0,
+    "retrieval_calls": 0
+  },
+  "scope_rule_not_promoted": true,
+  "current_prompt_restored_sha256": "657b261e48f74d20b2bc951887b01de80f38d9189220563c3466a25a52e9c6d6",
+  "usage": {
+    "acceptance_and_q005_confirmations": {
+      "prompt_tokens": 36545,
+      "completion_tokens": 1293,
+      "total_tokens": 37838
+    },
+    "old_prompt_diagnostic": {
+      "prompt_tokens": 6642,
+      "completion_tokens": 178,
+      "total_tokens": 6820
+    },
+    "scope_rule_diagnostic": {
+      "prompt_tokens": 7446,
+      "completion_tokens": 432,
+      "total_tokens": 7878
+    }
+  },
+  "limits": [
+    "本地隔离真实TCP HTTP，非EC2线上验收。",
+    "#94未合并；以内存模块组合加载候选Prompt，业务源文件未修改。",
+    "使用既有已验证NPU Embedding外部依赖及只读192条索引；不与历史CPU/学校模型成绩直接比较。",
+    "Q005三次失败确认本轮不通过，未做同配置旧Prompt对照，不能确定由Prompt修改引起。",
+    "Q004三次文本相同但为独立请求；服务usage含缓存Token，不能据此推断关闭缓存时表现。",
+    "Citation PDF逐字匹配不等于完整法律语义证明；最终评分须姜超确认。"
+  ],
+  "diagnostic_analysis": [
+    "受控条件：复用三次新Prompt验收实际请求；已验证三次请求完全相同。只替换system消息为main48851d8原Prompt；question/evidence原始user消息、模型、temperature=0.6、max_tokens=2048、strict Single JSON Schema均不变。",
+    "旧Prompt3次均HTTP200、finish_reason=stop、JSON格式合法，全部insufficient_evidence=true；初步0/3。新Prompt既有验收也为0/3。",
+    "确认：错误拒答在旧Prompt下同样出现，不能把新增完整性约束认定为必要原因，不能据此撤回Q004改善或覆盖历史结果。",
+    "边界：顺序执行、非同期随机对照、小样本、服务可能缓存；0/3对0/3不能排除新增约束在其他样本增加保守性，也无法测量细微影响。",
+    "旧Prompt回答仅声称没有相关证据，未解释作用域；不能声称已观察到旧Prompt与新Prompt完全相同的内部推理。",
+    "已知事实：E1含40/60比例及法定条件；并非检索不到核心税率。新Prompt后两次明确把加算税条款理解为只针对前一枚举项14。",
+    "结构风险：E1以第14项尾部开头，紧接新一款②，并通过“第1项”回指上一款；上下文未携带完整条文层级。不能将②机械地视为第14项延续，也不能把第1项误作第1号。混入其他国家证据可能增加干扰，但本次未单独验证。",
+    "根因判断：生成阶段证据/条款作用域理解不足已经确认；片段边界和层级缺失是高风险诱因，尚未通过结构消融证明因果。JSON格式或截断不支持作为本次失败原因。",
+    "最小建议：保留回答范围/完整性规则；仅增加通用条款层级辨识约束，要求区分条、款、项/号，按明确的编号、主语和交叉引用判断范围，不因同一片段相邻就把新款限定到上一枚举项。禁止题号、具体税率、商品或标准答案特例。",
+    "后续验证建议：另行授权后，在同一固定证据下只增加上述通用层级约束进行小样本对照，再按#55复验Q004及原10题；不要通过删除拒答或引用校验强迫回答。此轮未实施。",
+    "如Prompt仍失败，再单独评审证据展示的层级元数据；当前不改检索、切分、索引、Embedding或工作流。",
+    "诊断与验收分离：新增结果仅是旧Prompt固定上下文生成诊断，不是完整问答验收、不计入正式评测，不替换Q005原三次FAIL或历史Smoke9/10。所有人工判定待姜超确认。"
+  ]
+}

@@ -1,0 +1,378 @@
+{
+  "status": "PENDING_JIANGCHAO",
+  "instructions": "请逐条填写human_review；preliminary_result是AI辅助初审，不是人工验收。诊断不得替换完整HTTP验收。",
+  "records": [
+    {
+      "record_id": "Q004_REPEAT_1",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q004",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：无需必填申报书，但海关要求时仍须提交；没有展开不必要年龄说明。",
+      "evidence_file": "acceptance/Q004_REPEAT_1.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "Q004_REPEAT_2",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q004",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：无需必填申报书，但海关要求时仍须提交；没有展开不必要年龄说明。",
+      "evidence_file": "acceptance/Q004_REPEAT_2.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "Q004_REPEAT_3",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q004",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：无需必填申报书，但海关要求时仍须提交；没有展开不必要年龄说明。",
+      "evidence_file": "acceptance/Q004_REPEAT_3.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q001",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q001",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：排除基本免税范围，说明适用单独免税规则；请人工复核免税措辞未被理解为无限额。",
+      "evidence_file": "acceptance/REGRESSION_Q001.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q002",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q002",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：超额须申报；主动展开了非必要年龄旁支，但保留了当年1月1日排除项，作为过度展开风险记录。",
+      "evidence_file": "acceptance/REGRESSION_Q002.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q003",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q003",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：未成年人免税限制及当年1月1日排除项均保留；E2第9页、E6第4页。",
+      "evidence_file": "acceptance/REGRESSION_Q003.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q004",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q004",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：无需必填申报书，但海关要求时仍须提交；没有展开不必要年龄说明。",
+      "evidence_file": "acceptance/REGRESSION_Q004.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q005",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q005",
+      "preliminary_result": "FAIL",
+      "preliminary_note": "初步FAIL：证据E1含未申报加算税40%及法定条件60%，模型却声明证据不足；后两次误将一般加算税条款限于前一枚举项14，属于生成/证据作用域理解失败。",
+      "evidence_file": "acceptance/REGRESSION_Q005.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q006",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q006",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：题设成年普通旅客对应400支；不强求展开题设已排除的人群。",
+      "evidence_file": "acceptance/REGRESSION_Q006.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q007",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q007",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：40支及一天一次限制均保留。",
+      "evidence_file": "acceptance/REGRESSION_Q007.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q008",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q008",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：红色通道及书面申报；E1第4页、E4第2页、E6第3页，含跨页主句与续项。",
+      "evidence_file": "acceptance/REGRESSION_Q008.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q009",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q009",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：日本无证据拒答，没有编造限量。",
+      "evidence_file": "acceptance/REGRESSION_Q009.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "REGRESSION_Q010",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q010",
+      "preliminary_result": "PASS",
+      "preliminary_note": "初步PASS：泰国无证据拒答，没有编造限量。",
+      "evidence_file": "acceptance/REGRESSION_Q010.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "Q005_CONFIRM_2",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q005",
+      "preliminary_result": "FAIL",
+      "preliminary_note": "初步FAIL：证据E1含未申报加算税40%及法定条件60%，模型却声明证据不足；后两次误将一般加算税条款限于前一枚举项14，属于生成/证据作用域理解失败。",
+      "evidence_file": "acceptance/Q005_CONFIRM_2.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "Q005_CONFIRM_3",
+      "kind": "COMPLETE_HTTP_ACCEPTANCE",
+      "qid": "Q005",
+      "preliminary_result": "FAIL",
+      "preliminary_note": "初步FAIL：证据E1含未申报加算税40%及法定条件60%，模型却声明证据不足；后两次误将一般加算税条款限于前一枚举项14，属于生成/证据作用域理解失败。",
+      "evidence_file": "acceptance/Q005_CONFIRM_3.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "old_prompt_1",
+      "kind": "FIXED_CONTEXT_DIAGNOSTIC",
+      "qid": "Q005",
+      "preliminary_result": "FAIL_FALSE_REFUSAL",
+      "evidence_file": "diagnostics/old_prompt_1.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "old_prompt_2",
+      "kind": "FIXED_CONTEXT_DIAGNOSTIC",
+      "qid": "Q005",
+      "preliminary_result": "FAIL_FALSE_REFUSAL",
+      "evidence_file": "diagnostics/old_prompt_2.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "old_prompt_3",
+      "kind": "FIXED_CONTEXT_DIAGNOSTIC",
+      "qid": "Q005",
+      "preliminary_result": "FAIL_FALSE_REFUSAL",
+      "evidence_file": "diagnostics/old_prompt_3.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "scope_rule_1",
+      "kind": "FIXED_CONTEXT_DIAGNOSTIC",
+      "qid": "Q005",
+      "preliminary_result": "FAIL_FALSE_REFUSAL",
+      "evidence_file": "diagnostics/scope_rule_1.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "scope_rule_2",
+      "kind": "FIXED_CONTEXT_DIAGNOSTIC",
+      "qid": "Q005",
+      "preliminary_result": "FAIL_FALSE_REFUSAL",
+      "evidence_file": "diagnostics/scope_rule_2.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    },
+    {
+      "record_id": "scope_rule_3",
+      "kind": "FIXED_CONTEXT_DIAGNOSTIC",
+      "qid": "Q005",
+      "preliminary_result": "FAIL_FALSE_REFUSAL",
+      "evidence_file": "diagnostics/scope_rule_3.json",
+      "human_review": {
+        "reviewer": null,
+        "complete": null,
+        "unnecessary_expansion": null,
+        "conditions_preserved": null,
+        "exceptions_preserved": null,
+        "citations_supported": null,
+        "final_pass": null,
+        "notes": null
+      }
+    }
+  ]
+}
