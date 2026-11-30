@@ -16,8 +16,10 @@ from pathlib import Path
 import unittest
 
 FORMAL_NAME = 'issue44_formal28_review.jsonl'
-# Raw bytes as verified on the user's Windows checkout, not a Git object SHA.
-FORMAL_SHA256 = '20e6a04ff8777ef8539068e935c54a1ef10881e23f38b9c7e76ba91861657712'
+# Canonical raw bytes: tracked LF dataset, enforced by .gitattributes.
+# Historical Windows CRLF SHA256 (provenance only; not accepted):
+# 20e6a04ff8777ef8539068e935c54a1ef10881e23f38b9c7e76ba91861657712
+FORMAL_SHA256 = '1ca29d78fbd43aa9ea2e86365d4935c734b594c8404e08f1c60bc719ac11184a'
 EXPECTED_CATEGORIES = {'普通问答': 12, '条件追问': 7, '国家/方向区分': 5, '证据不足拒答': 6}
 # Explicit source review: which fixed-condition keys are expressed in the original
 # question, and which in the scripted user reply. No field is sourced from the
