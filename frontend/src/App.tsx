@@ -204,6 +204,7 @@ function Sidebar({
   onSelectConversation,
   onNewConversation,
   onDeleteConversation,
+  workspaceControls,
 }: {
   page: Page
   onNavigate: (page: Page) => void
@@ -214,6 +215,7 @@ function Sidebar({
   onSelectConversation: (id: number) => void
   onNewConversation: () => void
   onDeleteConversation: (conversation: Conversation) => Promise<void>
+  workspaceControls?: React.ReactNode
 }) {
   const { t } = useI18n()
   const [deletingConversation, setDeletingConversation] = useState<Conversation | null>(null)
@@ -227,6 +229,7 @@ function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><span>P</span></span><span>Policy AI</span></div>
+      {workspaceControls}
       <div className="nav-section">
         <div className="nav-label">{t('nav.workspace')}</div>
         <Button variant="ghost" className={`nav-item ${page === 'documents' ? 'active' : ''}`} onClick={() => onNavigate('documents')}><Icon name="files"/><span>Documents</span></Button>
@@ -1037,7 +1040,84 @@ function createSessionId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
+const workspacePreviewEnabled = mockChatEnabled && import.meta.env.VITE_WORKSPACE_PREVIEW === 'true'
+const workspaceStorageKey = 'policy-ai.workspace-code'
+
+function WorkspacePreview() {
+  const { locale } = useI18n()
+  const [workspace, setWorkspace] = useState(() => window.sessionStorage.getItem(workspaceStorageKey) ?? '')
+  const [input, setInput] = useState(workspace)
+  const [editing, setEditing] = useState(!workspace)
+  const [showRequired, setShowRequired] = useState(false)
+  const labels = locale === 'ko-KR'
+    ? { title: '작업 공간 코드', enter: '들어가기', change: '작업 공간 전환', cancel: '취소', required: '작업 공간 코드를 입력해 주세요.', preview: '미리보기 · 예시 데이터' }
+    : { title: '工作区代码', enter: '进入', change: '切换工作区', cancel: '取消', required: '请输入工作区代码。', preview: '预览 · 示例数据' }
+
+  const entryForm = editing && (
+    <main className="mx-auto max-w-md px-6 py-12">
+      <LanguageSwitcher />
+      <p className="my-4 text-sm">{labels.preview}</p>
+      <form noValidate onSubmit={(event) => {
+        event.preventDefault()
+        const nextWorkspace = input.trim()
+        if (!nextWorkspace) {
+          setShowRequired(true)
+          return
+        }
+        window.sessionStorage.setItem(workspaceStorageKey, nextWorkspace)
+        setWorkspace(nextWorkspace)
+        setEditing(false)
+      }}>
+        <label className="block font-semibold" htmlFor="workspace-code">{labels.title}</label>
+        <input
+          className="my-3 block w-full rounded border px-3 py-2"
+          id="workspace-code"
+          value={input}
+          autoComplete="off"
+          required
+          aria-invalid={showRequired}
+          aria-describedby={showRequired ? 'workspace-code-error' : undefined}
+          onChange={(event) => {
+            setInput(event.target.value)
+            setShowRequired(false)
+          }}
+        />
+        {showRequired && <p id="workspace-code-error" role="alert">{labels.required}</p>}
+        <div className="mt-3 flex gap-2">
+          <Button type="submit" variant="primary">{labels.enter}</Button>
+          {workspace && <Button type="button" onClick={() => setEditing(false)}>{labels.cancel}</Button>}
+        </div>
+      </form>
+    </main>
+  )
+
+  return (
+    <>
+      {entryForm}
+      {workspace && (
+        <div style={{ display: editing ? 'none' : 'contents' }}>
+          <PolicyApp key={workspace} workspaceControls={(
+            <div className="nav-section">
+              <p className="nav-label">{labels.preview}</p>
+              <p className="break-all">{labels.title} · {workspace}</p>
+              <Button type="button" onClick={() => {
+                setInput(workspace)
+                setShowRequired(false)
+                setEditing(true)
+              }}>{labels.change}</Button>
+            </div>
+          )} />
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function App() {
+  return workspacePreviewEnabled ? <WorkspacePreview /> : <PolicyApp />
+}
+
+function PolicyApp({ workspaceControls }: { workspaceControls?: React.ReactNode }) {
   const { t } = useI18n()
   const [page, setPage] = useState<Page>(mockChatEnabled ? 'chat' : 'documents')
   const [documents, setDocuments] = useState<DocumentItem[]>([])
@@ -1148,6 +1228,7 @@ useEffect(() => {
         onSelectConversation={setSelectedConversationId}
         onNewConversation={newConversation}
         onDeleteConversation={deleteConversation}
+        workspaceControls={workspaceControls}
       />
 
       {page === 'documents' && (
