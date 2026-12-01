@@ -11,6 +11,7 @@ from decimal import Decimal
 from difflib import SequenceMatcher
 
 from ..citation import Evidence, _conclusion_units
+from ..evidence_completion import _article_body, _local_references
 
 NUMBER = r"(?:\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万]+|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|십|한|두|세|네)"
 UNIT = {
@@ -47,6 +48,8 @@ SUBJECTS = {
     "cartridge": r"烟弹|카트리지|팟",
     "alcohol": r"酒精饮料|酒类|주류|술",
     "cash": r"现金|현금",
+    "baggage": r"行李物品|휴대품|휴대물품",
+    "postal": r"寄递物品|우편물",
 }
 ROW = re.compile(r"(?m)^[ \t]*(?:[（(]\d+[）)]|\d+\.(?!\d)|[①②③④⑤⑥⑦⑧⑨⑩])")
 HEADING = re.compile(r"(?m)^[ \t]*\d+[ \t]*\r?\n[^\n，,；;。]{1,24}(?:\r?\n|$)")
@@ -190,7 +193,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     claim = audit.get("core_claim") or question
     selected = {s["chunk_id"] for s in audit.get("core_support", [])}
     claim_limits = limits(claim)
-    result: list[dict] = []
+    result: list[dict] = _audited_conditions(question, evidence, audit)
     for item in evidence:
         if selected and item.hit.chunk_id not in selected:
             continue
@@ -234,7 +237,124 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         candidates = [u for u in _conclusion_units(answer) if valid_ids is None or (
             check["evidence_id"] in valid_ids and f'[{check["evidence_id"]}]' in u)]
         present = [atom for unit in candidates for atom in limits(unit)]
+        present.extend(atom for atom in check["required_limits"] if _qualitative_present(atom, candidates))
         absent = [atom for atom in check["required_limits"] if atom not in present]
         if absent:
             missing.append({**check, "missing_limits": absent})
     return missing
+
+
+# Non-numeric obligations share the same ledger, source binding and repair path.
+PURPOSE = {
+    "personal_use": r"(?:仅限于?|只限于?|限于)个人(?:合理)?自用|개인사용(?:하는)?(?:목적|용도)?(?:으로|로|에)?(?:만)?(?:한정|제한)|개인사용(?:하는)?(?:목적|용도)?(?:으로|로|에)?만(?:사용|허용|가능)",
+    "noncommercial": r"(?:不得|禁止|不能|不可)(?:用于)?商业用途|(?:仅限于?|只限于?|限于)非商业用途|(?<!비)상업용도(?:으로|로|로는|로도)?(?:사용할수없|사용해서는안|사용금지|사용불가)|비상업용도(?:으로|로|에)?만(?:한정|제한|허용|사용)",
+}
+
+# Normalize only use-purpose terms, never infer one obligation from another.
+# Restriction/prohibition and its polarity are still matched independently.
+PURPOSE_TERMS = (
+    (r"个人使用|本人自用|本人使用", "个人自用"),
+    (r"개인(?:의)?(?:자가)?(?:사용|자용|소비)|본인(?:이)?(?:직접)?사용|자가사용|개인용", "개인사용"),
+    (r"상업적?(?:용도|목적)|상업용", "상업용도"),
+)
+
+
+def _qualitative_present(atom: dict, candidates: list[str]) -> bool:
+    if atom["kind"] == "condition":
+        return (any(atom["name"] in _purpose_names(compact(unit)) for unit in candidates)
+                and not any(_contrary_purpose(atom["name"], unit) for unit in candidates))
+    if atom["kind"] == "scope_relation":
+        return any(all(term in _scope_text(unit) for term in (atom["from"], atom["to"]))
+                   and _negative_scope(unit) for unit in candidates)
+    return False
+
+
+def _audited_conditions(question: str, evidence: list[Evidence], audit: dict) -> list[dict]:
+    core_ids = {s["chunk_id"] for s in audit.get("core_support", [])}
+    supported = {s["chunk_id"] for name in ("applicability", "exceptions", "complete_answer")
+                 if audit.get(name, {}).get("status") == "supported" and audit[name].get("affects_core")
+                 for s in audit[name].get("support", [])}
+    cores = [e for e in evidence if e.hit.chunk_id in core_ids]
+    checks = []
+    for item in evidence:
+        if item.hit.chunk_id not in supported:
+            continue
+        parsed = _article_body(item.hit.text)
+        linked = item.hit.chunk_id in core_ids
+        for core in cores:
+            owner = _article_body(core.hit.text)
+            if parsed and owner and item.hit.document_id == core.hit.document_id and parsed[0] == owner[0]:
+                linked |= owner[1] in _local_references(parsed[2], parsed[0])
+                linked |= parsed[1] in _local_references(owner[2], owner[0])
+        if not linked:
+            continue
+        # Only leading reference clauses or a single-clause core can supply a
+        # global use restriction; do not import a later category's condition.
+        body = parsed[2] if parsed else compact(item.hit.text)
+        if item.hit.chunk_id in core_ids and re.search(r"[（(][一二三四0-9]+[）)]|[①②③]", body):
+            body = ""
+        body = re.split(r"但是|但|다만|例外|예외", body, maxsplit=1)[0]
+        required = [{"kind": "condition", "name": name} for name in _purpose_names(compact(body))]
+        required.extend(_scope_obligations(question, audit.get("core_claim", ""), item.hit.text))
+        if required:
+            checks.append({"conclusion": audit.get("core_claim", question), "chunk_id": item.hit.chunk_id,
+                           "evidence_id": item.evidence_id, "source_unit": item.hit.text,
+                           "required_limits": required})
+    return checks
+
+
+def _scope_obligations(question: str, claim: str, source: str) -> list[dict]:
+    # Bounded negative applicability question, grounded in distinct enumerated
+    # source items. Unknown relations remain with the existing evidence audit.
+    query = compact(question)
+    match = re.search(r"对(?P<from>[\u3400-\u9fff]{2,12}?)的(?:总值|金额|数量)条件也适用于(?P<to>[\u3400-\u9fff]{2,12}?)(?:吗|么)", query)
+    if match is None:
+        match = re.search(r"(?P<from>[가-힣]{2,16}?)에대한(?:총액|금액|수량)조건(?:이|은)(?P<to>[가-힣]{2,16}?)에도?적용", query)
+    if match is None:
+        return []
+    left, right = _scope_text(match["from"]), _scope_text(match["to"])
+    if not all(term in _scope_text(claim) for term in (left, right)) or not _negative_scope(claim):
+        return []
+    rows = [_scope_text(r) for r in re.split(r"[（(][一二三四五六七八九0-9]+[）)]|[①②③④⑤]", source)[1:]]
+    a = [r for r in rows if left in r and right not in r]
+    b = [r for r in rows if right in r and left not in r]
+    if len(a) != 1 or len(b) != 1 or not re.search(r"总值|金额|数量|총액|금액|수량", a[0]) or re.search(r"总值|金额|数量|총액|금액|수량", b[0]):
+        return []
+    return [{"kind": "scope_relation", "from": left, "to": right, "polarity": "not_applicable"}]
+
+
+
+def _purpose_names(text: str) -> list[str]:
+    for pattern, replacement in PURPOSE_TERMS:
+        text = re.sub(pattern, replacement, text)
+    found = []
+    for name, pattern in PURPOSE.items():
+        for match in re.finditer(pattern, text):
+            before = re.split(r"[，,；;。！？!?]|\.(?!\d)", text[:match.start()])[-1]
+            after = text[match.end():match.end()+12]
+            if (re.search(r"并非|不是|不要求|无需|不限于|불필요|不$|非$", before)
+                    or re.match(r"(?:하|되|인|일|되어있)?지않|하지아니|이아니|아니|는아니|(?:는|은)?것(?:은|이)?아[니닌닙]|할필요가?없|할수없", after)):
+                continue
+            found.append(name)
+    return found
+
+
+def _contrary_purpose(name: str, text: str) -> bool:
+    text = compact(text)
+    for pattern, replacement in PURPOSE_TERMS:
+        text = re.sub(pattern, replacement, text)
+    if name == "noncommercial":
+        return bool(re.search(r"(?:允许|可以)(?:用于)?商业用途|(?<!비)상업용도(?:로)?(?:사용할수있|사용가능|사용허용)", text))
+    return bool(re.search(r"不是个人自用|非个人自用|개인사용(?:이|은|는)?아니", text))
+
+
+def _scope_text(text: str) -> str:
+    text = compact(text)
+    for key, pattern in SUBJECTS.items():
+        text = re.sub(pattern, key, text)
+    return text
+
+
+def _negative_scope(text: str) -> bool:
+    text = compact(text)
+    return bool(re.search(r"(?<!并非)(?<!不是)不适用|不能套用|적용되지않|적용할수없|해당하지않", text))
