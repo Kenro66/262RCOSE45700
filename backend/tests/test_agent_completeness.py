@@ -1,0 +1,310 @@
+"""Source-bound completeness regressions, injected services and no network."""
+import json
+from pathlib import Path
+
+import pytest
+
+from app.contracts import ChatStatus
+from app.qa.agent import agent_answer
+from app.qa.agent.completeness import limits, missing_limits, rule_checks
+from app.qa.citation import Evidence
+from app.contracts import SearchHit
+from test_agent_graph import MockLLM, dependencies, document, hit, no_network  # noqa: F401
+
+
+QUESTION = "成年经常出入境人员进入中国内地，电子烟烟具和烟液免税限量分别是多少？"
+CLAIM = "经常出入境人员电子烟烟具1个，烟液容量不超过2毫升。"
+SOURCE = """附表：免税限量
+（1）普通旅客，电子烟烟具2个，烟液12毫升；每月三次。
+（2）经常出入境人员，香烟40支，或者雪茄2支；电子烟烟具1个，合计烟液容量不超过2毫升；限一天一次。
+（3）其他人员，电子烟烟具3个；每周四次。
+"""
+
+
+class LimitLLM(MockLLM):
+    def __init__(self, claim, first, repaired=None, *, sufficient=True):
+        super().__init__()
+        self.claim, self.first, self.repaired = claim, first, repaired
+        self.sufficient = sufficient
+
+    def __call__(self, messages):
+        data = json.loads(messages[-1]["content"])
+        response = json.loads(super().__call__(messages))
+        if data["task"] == "check_evidence":
+            response["core_claim"] = self.claim
+            if not self.sufficient:
+                response["verdict"] = "UNSUPPORTED"
+        if data["task"] == "generate_answer":
+            response["answer"] = self.repaired if data.get("validation_feedback") and self.repaired else self.first
+        return json.dumps(response, ensure_ascii=False)
+
+
+def generated(llm):
+    return [c for c in llm.calls if c["task"] == "generate_answer"]
+
+
+async def run_rule(question, source, llm, *, country="CN", conditions=None):
+    deps = dependencies(llm, [[hit(text=source)]], {"doc_1": document(country=country)})
+    result = await agent_answer(question, "completeness", conditions=conditions, **deps)
+    return result, deps
+
+
+@pytest.mark.asyncio
+async def test_p027_class_omitted_frequency_uses_existing_one_repair():
+    bad = "经常出入境人员电子烟烟具1个，烟液不超过2毫升。[E1]"
+    good = "经常出入境人员电子烟烟具1个，烟液不超过2毫升，每天限一次。[E1]"
+    llm = LimitLLM(CLAIM, bad, good)
+    result, deps = await run_rule(QUESTION, SOURCE, llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
+    assert result.state.retrieval_count == 1 and result.state.clarification_count == 0
+    assert len(generated(llm)) == 2 and len(llm.calls) == 6
+    feedback = generated(llm)[1]["validation_feedback"]
+    assert "omitted_necessary_limit" in feedback["issues"]
+    assert all(c["chunk_id"] == "chunk_1" for c in feedback["completeness_feedback"])
+    assert any(a["kind"] == "frequency" for c in feedback["completeness_feedback"] for a in c["missing_limits"])
+    assert generated(llm)[0]["previous_evidence_check"]["core_claim_missing_limits"]
+    assert generated(llm)[0]["confirmed_conditions"]["traveler_status"] == "经常出入境人员"
+    assert result.response.citations[0].quote == SOURCE
+    deps["retrieve_fn"].assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_complete_answer_does_not_add_any_model_call():
+    answer = "烟具1个，烟液不超过2毫升，一天一次。[E1]"
+    llm = LimitLLM(CLAIM, answer)
+    result, _ = await run_rule(QUESTION, SOURCE, llm)
+    assert result.response.status == ChatStatus.ANSWERED
+    assert len(generated(llm)) == 1 and len(llm.calls) == 5
+
+
+@pytest.mark.asyncio
+async def test_still_missing_after_repair_is_business_refusal_not_workflow_error():
+    llm = LimitLLM(CLAIM, "烟具1个，烟液2毫升。[E1]")
+    result, _ = await run_rule(QUESTION, SOURCE, llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert result.response.answer is None and result.response.citations == []
+    assert len(generated(llm)) == 2 and result.state.retrieval_count == 1
+
+
+@pytest.mark.parametrize("question,source,claim,bad,good,country", [
+    ("中国入境设备限量是多少？", "设备限量为3个；每两周不超过五次。", "设备限量3个。",
+     "设备限量3个。[E1]", "设备限量3个，每两周最多五次。[E1]", "CN"),
+    ("韩国入境现金限额是什么？", "现金限额为1000美元；每月限二次。", "现金限额1000美元。",
+     "现金限额1000美元。[E1]", "现金限额1000美元，每月二次。[E1]", "KR"),
+    ("한국 입국 장비 한도는?", "장비 한도는 3개; 매주 최대 두 번만 허용한다.", "장비 한도는 3개.",
+     "장비 한도는 3개입니다.[E1]", "장비 한도는 3개이며 매주 두 회입니다.[E1]", "KR"),
+    ("한국 입국 현금 한도는?", "현금 한도는 500달러; 한달에 세 번만 가능하다.", "현금 한도는 500달러.",
+     "현금 한도는 500달러입니다.[E1]", "현금 한도는 500달러이며 매월 세 회입니다.[E1]", "KR"),
+])
+@pytest.mark.asyncio
+async def test_other_limits_and_bilingual_paraphrases(question, source, claim, bad, good, country):
+    llm = LimitLLM(claim, bad, good)
+    result, _ = await run_rule(question, source, llm, country=country)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
+    assert len(generated(llm)) == 2
+
+
+@pytest.mark.asyncio
+async def test_omitted_amount_from_grounded_core_claim_is_repaired():
+    source = "设备限量2个，现金限额500美元。"
+    llm = LimitLLM("设备限量2个，现金限额500美元。", "设备限量2个。[E1]",
+                   "设备限量2个，现金限额500美元。[E1]")
+    result, _ = await run_rule("中国入境设备和现金限额是什么？", source, llm)
+    assert result.response.status == ChatStatus.ANSWERED and len(generated(llm)) == 2
+
+
+@pytest.mark.asyncio
+async def test_unrelated_subject_frequency_does_not_become_required():
+    source = "设备限量3个；货运人员每月五次。"
+    llm = LimitLLM("设备限量3个。", "设备限量3个。[E1]")
+    result, _ = await run_rule("中国入境设备限量是什么？", source, llm)
+    assert result.response.status == ChatStatus.ANSWERED and len(generated(llm)) == 1
+    assert not any(a["kind"] == "frequency" for c in generated(llm)[0]["rule_checks"] for a in c["required_limits"])
+
+
+@pytest.mark.asyncio
+async def test_absent_restriction_is_never_invented():
+    llm = LimitLLM("设备限量3个。", "设备限量3个。[E1]")
+    result, _ = await run_rule("中国入境设备限量是什么？", "设备限量3个。", llm)
+    assert result.response.status == ChatStatus.ANSWERED and len(generated(llm)) == 1
+    assert all(a["kind"] != "frequency" for c in generated(llm)[0]["rule_checks"] for a in c["required_limits"])
+
+
+@pytest.mark.asyncio
+async def test_insufficient_evidence_is_not_overridden_by_recognized_limits():
+    llm = LimitLLM(CLAIM, "烟具1个。[E1]", sufficient=False)
+    result, _ = await run_rule(QUESTION, SOURCE, llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert generated(llm) == []
+
+
+@pytest.mark.asyncio
+async def test_invalid_citation_cannot_satisfy_completeness():
+    llm = LimitLLM(CLAIM, "烟具1个，烟液2毫升，每天一次。[E99]")
+    result, _ = await run_rule(QUESTION, SOURCE, llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert not result.response.citations and len(generated(llm)) == 2
+
+
+def test_ambiguous_rows_do_not_force_a_category_or_unrelated_exception():
+    e = [Evidence("E1", hit(text=SOURCE))]
+    unresolved = rule_checks("电子烟限量？", {}, e, {"core_claim": CLAIM, "core_support": [{"chunk_id": "chunk_1"}]})
+    assert unresolved and all(c.get("binding_error") for c in unresolved)
+    assert all(not c["required_limits"] for c in unresolved)
+    assert missing_limits("电子烟限量1个。[E1]", unresolved, {"E1"})
+    checks = rule_checks(QUESTION, {"traveler_status": "经常出入境人员"}, e,
+                         {"core_claim": CLAIM, "core_support": [{"chunk_id": "chunk_1"}]})
+    assert not missing_limits("烟具1个，烟液2毫升，每天一次。[E1]", checks, {"E1"})
+    assert missing_limits("烟具1个，烟液2毫升，每月3次。[E1]", checks, {"E1"})
+
+
+@pytest.mark.parametrize("source,answer", [
+    ("每两周限五次", "每2星期5次"), ("限一天一次", "每天1次"),
+    ("매주 두 번", "1주에2회"), ("하루 한 번", "매일1회"),
+    ("一千美元", "1000USD"), ("3毫升", "3밀리리터"),
+])
+def test_literal_limit_normalization_is_not_tied_to_a_case(source, answer):
+    assert limits(source) == limits(answer)
+
+
+@pytest.mark.parametrize("source,claim", [
+    ("设备限量3个；但货运人员设备每月五次；每周二次。", "设备限量3个。"),
+    ("장비 한도는 3개; 다만 운송인 장비는 매월 두 번; 매주 세 번.", "장비 한도는 3개."),
+])
+def test_exception_branch_is_reviewed_without_inheriting_its_limits(source, claim):
+    checks = rule_checks(claim, {}, [Evidence("E1", hit(text=source))],
+                         {"core_claim": claim, "core_support": [{"chunk_id": "chunk_1"}]})
+    assert checks and checks[0]["exceptions_for_scope_review"]
+    assert checks[0]["source_unit"] == source
+    assert all(a["kind"] != "frequency" for c in checks for a in c["required_limits"])
+
+
+def test_other_evidence_citation_cannot_cover_the_selected_source_limit():
+    checks = rule_checks("设备限量3个？", {}, [Evidence("E1", hit(text="设备限量3个；每周二次。"))],
+                         {"core_claim": "设备限量3个。", "core_support": [{"chunk_id": "chunk_1"}]})
+    assert missing_limits("设备限量3个。[E1] 每周二次。[E2]", checks, {"E1", "E2"})
+
+
+REAL_TABLE = json.loads((Path(__file__).parent / "fixtures/agent_limit_table.json").read_text(encoding="utf-8"))
+KO_QUESTION = "성인인 빈번한 출입국자가 중국 본토에 입국할 때 전자담배 기기와 액상의 면세 한도는 각각 얼마인가요?"
+KO_CLAIM = "빈번한 출입국자의 전자담배 기기 1개, 팟 1개, 총 액상 2ml 이하입니다."
+
+
+@pytest.mark.parametrize('question,known,claim', [
+    (QUESTION, {"traveler_status": "经常出入境人员"}, CLAIM),
+    (QUESTION, {"traveler_status": "FREQUENT_TRAVELER"}, CLAIM),
+    (KO_QUESTION, {}, KO_CLAIM),
+    (KO_QUESTION.replace("빈번한 출입국자", "자주 출입국하는 여행자"), {}, KO_CLAIM),
+])
+def test_real_multi_topic_table_binds_item_role_and_original_source(question, known, claim):
+    source = SearchHit.model_validate(REAL_TABLE['hit'])
+    original = source.model_dump()
+    before = dict(known)
+    checks = rule_checks(question, known, [Evidence('E7', source)],
+                         {'core_claim': claim, 'core_support': [{'chunk_id': source.chunk_id}]})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert any(a['kind'] == 'frequency' for c in checks for a in c['required_limits'])
+    assert all(c['evidence_id'] == 'E7' and c['chunk_id'] == source.chunk_id for c in checks)
+    assert all(c['source_unit'] in source.text and '不准免税带进' not in c['source_unit'] for c in checks)
+    assert source.model_dump() == original and known == before
+    assert missing_limits('烟具1个，烟弹1个，烟液2毫升。[E7]', checks, {'E7'})
+    assert not missing_limits('烟具1个，烟弹1个，烟液2毫升，限一天一次。[E7]', checks, {'E7'})
+
+
+def test_real_ordinary_traveler_does_not_inherit_other_role_frequency():
+    source = SearchHit.model_validate(REAL_TABLE['hit'])
+    checks = rule_checks('一般成年旅客从韩国入境中国，烟丝免税限量是多少？', {}, [Evidence('E1', source)],
+                         {'core_claim': '一般旅客烟丝500克。', 'core_support': [{'chunk_id': source.chunk_id}]})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert all(a['kind'] != 'frequency' for c in checks for a in c['required_limits'])
+    assert not missing_limits('一般旅客烟丝500克。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('question,claim,bad,good', [
+    (QUESTION, CLAIM, '烟具1个，烟弹1个，烟液2毫升。[E1]', '烟具1个，烟弹1个，烟液2毫升，一天一次。[E1]'),
+    (KO_QUESTION, KO_CLAIM, '기기 1개, 팟 1개, 액상 2ml 이하입니다.[E1]',
+     '기기 1개, 팟 1개, 액상 2ml 이하이며 하루 한 번입니다.[E1]'),
+])
+@pytest.mark.asyncio
+async def test_real_table_omission_repairs_once_and_preserves_evidence(question, claim, bad, good):
+    llm = LimitLLM(claim, bad, good)
+    result, deps = await run_rule(question, REAL_TABLE['hit']['text'], llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
+    assert len(llm.calls) == 6 and len(generated(llm)) == 2
+    assert generated(llm)[0]['rule_checks']
+    feedback = generated(llm)[1]['validation_feedback']
+    assert 'omitted_necessary_limit' in feedback['issues']
+    assert any(a['kind'] == 'frequency' for c in feedback['completeness_feedback'] for a in c['missing_limits'])
+    assert result.response.citations[0].quote == REAL_TABLE['hit']['text']
+    assert result.state.retrieval_count == 1 and result.state.clarification_count == 0
+    deps['retrieve_fn'].assert_awaited_once()
+
+
+@pytest.mark.parametrize('answer', ['烟具1个，烟弹1个，烟液2毫升。[E1]',
+                                  '烟具1个，烟弹1个，烟液2毫升，一天一次。[E1]'])
+@pytest.mark.asyncio
+async def test_real_table_complete_answer_cost_and_failed_repair_refusal(answer):
+    llm = LimitLLM(CLAIM, answer)
+    result, _ = await run_rule(QUESTION, REAL_TABLE['hit']['text'], llm)
+    complete = '一天一次' in answer
+    assert result.response.status == (ChatStatus.ANSWERED if complete else ChatStatus.INSUFFICIENT_EVIDENCE)
+    assert len(generated(llm)) == (1 if complete else 2)
+    assert len(llm.calls) == (5 if complete else 6)
+    if not complete:
+        assert result.response.answer is None and result.response.citations == []
+
+
+def test_multiple_different_items_keep_their_own_source_bound_limits():
+    text = '（1）经常出入境人员，设备3个；每周二次。\n（2）经常出入境人员，现金500美元；每月三次。'
+    claim = '设备3个，现金500美元。'
+    checks = rule_checks('经常出入境人员的设备与现金限额？', {}, [Evidence('E1', hit(text=text))],
+                         {'core_claim': claim, 'core_support': [{'chunk_id': 'chunk_1'}]})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert {a['unit'] for c in checks for a in c['required_limits'] if a['kind'] == 'frequency'} == {'week', 'month'}
+    assert not missing_limits('设备3个，每周二次，现金500美元，每月三次。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('question,known', [
+    ('不是经常出入境人员，设备限量？', {}),
+    ('普通旅客还是经常出入境人员的设备限量？', {}),
+    ('经常出入境人员的设备限量？', {'traveler_status': 'GENERAL_TRAVELER'}),
+])
+def test_uncertain_or_conflicting_roles_produce_scope_feedback_not_invented_limits(question, known):
+    text = '（1）一般旅客，设备3个。\n（2）经常出入境人员，设备2个；每周二次。'
+    checks = rule_checks(question, known, [Evidence('E1', hit(text=text))], {})
+    assert any(c.get('binding_error') for c in checks)
+    assert all(not c['required_limits'] for c in checks)
+
+
+def test_overlapping_item_rows_need_a_disambiguating_premise():
+    text = '（1）经常出入境人员，设备3个；每周二次。\n（2）经常出入境人员，设备5个；每月三次。'
+    checks = rule_checks('经常出入境人员设备限量？', {}, [Evidence('E1', hit(text=text))], {})
+    assert checks and all(c.get('binding_error') for c in checks)
+    assert all(not c['required_limits'] for c in checks)
+    assert missing_limits('设备3个，每周二次。[E1]', checks, {'E1'})
+
+
+def test_unselected_chunk_cannot_supply_a_limit_or_resolve_another_source():
+    checks = rule_checks(QUESTION, {}, [Evidence('E1', hit(text=REAL_TABLE['hit']['text']))],
+                         {'core_claim': CLAIM, 'core_support': [{'chunk_id': 'other'}]})
+    assert checks == []
+
+
+@pytest.mark.asyncio
+async def test_unresolved_role_scope_refuses_after_one_repair_without_selecting_a_row():
+    source = '（1）一般旅客，设备3个。\n（2）经常出入境人员，设备2个；每周二次。'
+    llm = LimitLLM('设备3个。', '设备3个。[E1]')
+    result, deps = await run_rule('中国入境设备的限量是什么？', source, llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert result.response.answer is None and result.response.citations == []
+    assert len(generated(llm)) == 2 and len(llm.calls) == 6
+    feedback = generated(llm)[1]['validation_feedback']['completeness_feedback']
+    assert feedback and all(c.get('binding_error') and not c['missing_limits'] for c in feedback)
+    assert result.state.retrieval_count == 1 and result.state.clarification_count == 0
+    deps['retrieve_fn'].assert_awaited_once()
+
+
+def test_role_description_without_a_measure_is_not_a_missing_policy_limit():
+    checks = rule_checks('旅客携带物品有什么规定？', {}, [Evidence('E1', hit(text='适用于普通旅客。'))],
+                         {'core_claim': '适用规则', 'core_support': [{'chunk_id': 'chunk_1'}]})
+    assert checks == []
