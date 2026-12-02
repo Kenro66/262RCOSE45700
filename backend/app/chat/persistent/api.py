@@ -21,7 +21,7 @@ def execution_response(request, record):
     status = 202 if record["execution_status"] in {"RUNNING", "CANCELLING"} else 200
     return reply(request, record, status)
 
-def build_persistent_chat_router(store, runner):
+def build_persistent_chat_router(store, runner, *, rag_mode: str | None = None):
     router = APIRouter(prefix="/chat", tags=["persistent-chat"])
 
     async def guarded(request, action):
@@ -33,7 +33,10 @@ def build_persistent_chat_router(store, runner):
             logger.exception("持久化聊天接口失败")
             return reply(request, {"status": "SYSTEM_ERROR", "answer": None, "citations": [], "model_name": None, "message": "系统暂时无法处理请求，请稍后重试。", "error_code": "SYSTEM_ERROR", "retryable": True}, 500)
 
-    @router.post("", response_model=PersistentChatResponse, responses={202: {"model": ExecutionView}})
+    @router.post(
+        "", response_model=PersistentChatResponse, responses={202: {"model": ExecutionView}},
+        openapi_extra={"x-rag-mode": rag_mode} if rag_mode is not None else None,
+    )
     async def chat(payload: PersistentChatRequest, request: Request, wait: bool = True):
         async def action():
             async with runner.claim_lock:

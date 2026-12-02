@@ -103,7 +103,8 @@ jobs:
           ISSUE9_TEST_DATABASE_URL: postgresql+asyncpg://rag:ci-disposable-password@127.0.0.1:5432/issue9_test_ci
           ISSUE9_ALLOW_DATABASE_RESET: "1"
         run: |
-          python -m pytest tests/test_e2e_postgres.py -ra --junitxml=test-results/postgres.xml \
+          python -m pytest tests/test_e2e_postgres.py tests/test_workspace_isolation.py -ra \
+            --junitxml=test-results/postgres.xml \
             --cov=app --cov-config=.coveragerc --cov-report=xml:test-results/coverage-postgres.xml
       - name: Persistent chat and fallback PostgreSQL tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.databases.outcome == 'success' }}

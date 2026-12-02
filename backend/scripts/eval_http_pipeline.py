@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
+from functools import partial
 import hashlib
 import json
 import math
@@ -32,6 +33,13 @@ from uuid import uuid4
 
 ACTIVE = {"RUNNING", "CANCELLING"}
 SUCCESS_HTTP = {200, 202}
+CHAT_PATHS = {
+    "/api/chat",
+    "/api/chat/sessions",
+    "/api/chat/sessions/{session_id}",
+    "/api/chat/sessions/{session_id}/questions/{question_id}/execution",
+    "/api/chat/sessions/{session_id}/questions/{question_id}/cancel",
+}
 PILOT_SHA256 = "0f1ef047c6491e9ec25a8c8bed463d364825e8eb02129801c98e38426f431a29"
 PIPELINE_VERSION = "4.0-pilot-r02-guarded"
 from condition_adapter import adapt, ALIASES
@@ -149,12 +157,14 @@ def read_questions(file: Path) -> tuple[list[dict[str, Any]], str]:
     return data, sha
 
 
-def http_json(method: str, url: str, payload: dict | None, timeout: float) -> tuple[int, Any]:
+def http_json(method: str, url: str, payload: dict | None, timeout: float, *,
+              workspace_code: str = "demo") -> tuple[int, Any]:
     """Return HTTP error JSON as data, not as a retryable exception."""
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
     req = Request(url, data=body, method=method, headers={
         "Accept": "application/json", "Content-Type": "application/json"
     })
+    req.add_unredirected_header("X-Workspace-Code", workspace_code)
     try:
         with urlopen(req, timeout=timeout) as r:
             code = r.status
@@ -172,6 +182,17 @@ def http_json(method: str, url: str, payload: dict | None, timeout: float) -> tu
     return code, obj
 
 
+def check_chat_mode(spec: dict, expected_mode: str) -> set[str]:
+    operations = spec.get("paths", {})
+    paths = {path for path in operations if path.startswith("/api/chat")}
+    declared = operations.get("/api/chat", {}).get("post", {}).get("x-rag-mode")
+    # Older servers distinguished modes by path layout alone.
+    expected_paths = CHAT_PATHS if declared is not None or expected_mode == "agent" else {"/api/chat"}
+    if paths != expected_paths or (declared is not None and declared != expected_mode):
+        raise ValueError(f"{expected_mode}: API mode mismatch: declared={declared}, paths={sorted(paths)}")
+    return paths
+
+
 def get_git_sha(root: Path) -> str | None:
     try:
         p = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
@@ -182,10 +203,11 @@ def get_git_sha(root: Path) -> str | None:
         return None
 
 
-def session_counts(base: str, sid: str, qid: str, timeout: float) -> tuple[int | None, int | None, Any, str | None]:
+def session_counts(base: str, sid: str, qid: str, timeout: float,
+                   transport) -> tuple[int | None, int | None, Any, str | None]:
     url = f"{base}/api/chat/sessions/{quote(sid, safe='')}"
     try:
-        code, raw = http_json("GET", url, None, timeout)
+        code, raw = transport("GET", url, None, timeout)
         if code != 200 or not isinstance(raw, dict):
             return None, None, raw, f"SESSION_DETAIL_HTTP_{code}"
         questions = raw.get("questions", [])
@@ -209,8 +231,11 @@ def extract_answer(body: Any) -> dict | None:
 
 def run_turn(base: str, mode: str, question: str,
              req_timeout: float, poll_seconds: float, poll_timeout: float,
-             *, previous: dict | None = None, conditions: dict | None = None) -> dict:
+             *, previous: dict | None = None, conditions: dict | None = None,
+             transport=None) -> dict:
     """One HTTP turn; second turn must retain the original IDs and message."""
+    if transport is None:
+        transport = http_json
     sid = previous["session_id"] if previous is not None else "s_eval_" + uuid4().hex
     expected_qid = previous["question_id"] if previous is not None else None
     started = time.monotonic()
@@ -230,8 +255,8 @@ def run_turn(base: str, mode: str, question: str,
     }
     base = base.rstrip("/")
     try:
-        # ?wait=false avoids a long synchronous wait for persistent Agent mode.
-        code, raw = http_json("POST", f"{base}/api/chat?wait=false", first, req_timeout)
+        # ?wait=false avoids a long synchronous wait for persistent chat.
+        code, raw = transport("POST", f"{base}/api/chat?wait=false", first, req_timeout)
         http_trace.append({"method": "POST", "status_code": code, "body": raw})
         body: Any = raw
         if isinstance(body, dict):
@@ -239,7 +264,7 @@ def run_turn(base: str, mode: str, question: str,
             output["question_id"] = body.get("question_id") or expected_qid
             output["execution_status"] = body.get("execution_status")
         def check_ids(value: Any) -> None:
-            if not isinstance(value, dict) or mode != "agent":
+            if not isinstance(value, dict):
                 return
             for part in (value, value.get("response")):
                 if not isinstance(part, dict):
@@ -264,7 +289,7 @@ def run_turn(base: str, mode: str, question: str,
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise RuntimeError("POLL_TIMEOUT: incomplete request kept; no automatic rerun")
-                code, body = http_json("GET", poll_url, None, min(req_timeout, remaining))
+                code, body = transport("GET", poll_url, None, min(req_timeout, remaining))
                 http_trace.append({"method": "GET", "status_code": code, "body": body})
                 check_ids(body)
                 if isinstance(body, dict):
@@ -302,13 +327,13 @@ def run_turn(base: str, mode: str, question: str,
     if output["error"] is None:
         if mode == "agent" and not output["question_id"]:
             output["error"] = "PROTOCOL_MODE_MISMATCH: expected persistent Agent response with question_id"
-        if mode == "single" and output["question_id"]:
-            output["error"] = "PROTOCOL_MODE_MISMATCH: expected legacy Single response without question_id"
-    if mode == "agent" and output["error"] is None and output["execution_status"] != "SUCCEEDED":
-        output["error"] = f"AGENT_EXECUTION_NOT_SUCCEEDED: {output['execution_status']}"
+        if mode == "single" and output["status"] == "NEEDS_CLARIFICATION":
+            output["error"] = "PROTOCOL_MODE_MISMATCH: Single does not request clarification"
+        elif output["question_id"] and output["execution_status"] != "SUCCEEDED":
+            output["error"] = f"{mode.upper()}_EXECUTION_NOT_SUCCEEDED: {output['execution_status']}"
     if mode == "agent" and output["question_id"] and not str(output["error"]).startswith("PROTOCOL_"):
         rc, cc, raw_state, state_err = session_counts(base, output["session_id"],
-                                                       output["question_id"], req_timeout)
+                                                       output["question_id"], req_timeout, transport)
         output["retrieval_count"], output["clarification_count"] = rc, cc
         output["session_detail_response"] = raw_state
         output["session_detail_error"] = state_err
@@ -321,9 +346,10 @@ def run_first_turn(base: str, mode: str, question: str,
     return run_turn(base, mode, question, req_timeout, poll_seconds, poll_timeout)
 
 
-def run_case(case: dict, args: argparse.Namespace) -> tuple[list[dict], dict]:
-    first = run_first_turn(args.base_url, args.mode, case["question"],
-                           args.request_timeout, args.poll_interval, args.poll_timeout)
+def run_case(case: dict, args: argparse.Namespace, *, transport=None) -> tuple[list[dict], dict]:
+    first = run_turn(args.base_url, args.mode, case["question"],
+                     args.request_timeout, args.poll_interval, args.poll_timeout,
+                     transport=transport)
     turns = [first]
     audit = {"status": "NOT_REQUIRED", "submitted_conditions": None, "reason": None}
     if args.mode == "agent" and first["status"] == "NEEDS_CLARIFICATION":
@@ -334,7 +360,7 @@ def run_case(case: dict, args: argparse.Namespace) -> tuple[list[dict], dict]:
             if mapped is not None:
                 second = run_turn(args.base_url, args.mode, case["question"],
                                   args.request_timeout, args.poll_interval, args.poll_timeout,
-                                  previous=first, conditions=mapped)
+                                  previous=first, conditions=mapped, transport=transport)
                 turns.append(second)
                 if second["error"]:
                     audit.update(status="SECOND_TURN_ERROR", reason=second["error"])
@@ -369,6 +395,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--check-only", action="store_true")
     g.add_argument("--run-real", action="store_true")
     p.add_argument("--mode", choices=["single", "agent"])
+    p.add_argument("--workspace-code", help="Workspace containing the evaluation corpus")
     p.add_argument("--base-url", default="http://127.0.0.1:8000")
     p.add_argument("--output", type=Path)
     p.add_argument("--qid", action="append", help="重复参数可测试多题")
@@ -395,8 +422,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Adapter 输入核对: {matched}/{len(questions)}；r02 冻结事实，4处争议字段阻塞保护")
         print("CHECK ONLY：未调用任何服务器，也未创建结果文件。")
         return 0
-    if not args.mode or args.output is None:
-        p.error("--run-real 必须指定 --mode 与 --output")
+    if not args.mode or args.output is None or not args.workspace_code:
+        p.error("--run-real 必须指定 --mode、--output 与 --workspace-code")
     if dataset_sha != PILOT_SHA256 or args.questions.name != "pilot43_questions_v1_40.jsonl":
         p.error("v4 真实调用仅允许已核验的冻结 Pilot 40题；禁止正式30题")
     if any(c["qid"] not in R02_FACTS or not matches_input(c, R02_FACTS[c["qid"]]) for c in questions):
@@ -411,13 +438,21 @@ def main(argv: list[str] | None = None) -> int:
         p.error(str(e))
     if args.output.exists():
         p.error(f"输出文件已经存在，拒绝覆盖: {args.output}")
+    transport = partial(http_json, workspace_code=args.workspace_code)
+    try:
+        code, spec = transport("GET", args.base_url.rstrip("/") + "/openapi.json", None, args.request_timeout)
+        if code != 200 or not isinstance(spec, dict):
+            raise ValueError(f"OpenAPI preflight failed: HTTP {code}")
+        check_chat_mode(spec, args.mode)
+    except (RuntimeError, ValueError) as exc:
+        p.error(str(exc))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     sha = args.code_commit or get_git_sha(args.repo_root)
     run_id = "eval_" + uuid4().hex
     # Exclusive file creation: never overwrite prior experiment results.
     with args.output.open("x", encoding="utf-8", newline="\n") as f:
         for index, case in enumerate(chosen, start=1):
-            turns, mapping = run_case(case, args)
+            turns, mapping = run_case(case, args, transport=transport)
             final = turns[-1]
             raw_final = final["raw_response"] if isinstance(final["raw_response"], dict) else {}
             actual = extract_answer(raw_final) or raw_final

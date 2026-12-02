@@ -96,6 +96,7 @@ def run(client, pdfs, question, expected="ANSWERED", timeout=300):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    parser.add_argument("--workspace-code", required=True, help="Dedicated empty test workspace")
     parser.add_argument("--pdf", action="append", type=Path, required=True)
     parser.add_argument("--question", required=True)
     parser.add_argument("--expected-status", choices=["ANSWERED", "SYSTEM_ERROR"], default="ANSWERED")
@@ -105,7 +106,10 @@ def main():
         parser.error("Supply exactly three existing PDFs")
     result = {"passed": False, "mode": "real_http_configured_models"}
     try:
-        with httpx.Client(base_url=args.base_url, timeout=120, trust_env=False) as client:
+        with httpx.Client(
+            base_url=args.base_url, timeout=120, trust_env=False,
+            headers={"X-Workspace-Code": args.workspace_code},
+        ) as client:
             result.update(run(client, args.pdf, args.question, args.expected_status))
         result["passed"] = True
     except AssertionError as exc:
