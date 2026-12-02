@@ -45,7 +45,10 @@ def question_policy_countries(question: str) -> tuple[set[str], set[str]]:
         mentioned.add(code)
         if re.search(r"[\"'“”「」]", question):
             continue
-        if re.search(r"不是|并非|不问|不咨询|不涉及|不讨论|而非|不入境|不出境|不进入", before):
+        if re.search(
+            r"不是|并非|不问|不咨询|不涉及|不讨论|而非|不入境|不出境|不进入|"
+            r"(?:无需|无须|不必)\s*(?:进入|入境|出境|离境)", before,
+        ):
             continue
         if re.match(r"(?:이|가)?\s*(?:아닌|아니라)", after):
             continue
