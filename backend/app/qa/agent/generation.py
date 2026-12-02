@@ -43,6 +43,8 @@ def agent_generator(config: dict[str, str], default: Callable) -> Callable:
             raise GenerationError("Agent provider requires both MODEL and BASE_URL")
         provider = {"GENERATION_" + key: config.get("AGENT_GENERATION_" + key, "") for key in keys}
         provider["GENERATION_TIMEOUT_SECONDS"] = provider["GENERATION_TIMEOUT_SECONDS"].strip() or "60"
+        provider.update({key: value for key, value in config.items()
+                         if key.startswith("GENERATION_FALLBACK_") or key == "GENERATION_TOTAL_TIMEOUT_SECONDS"})
     if enabled == "false" and max_tokens is None and temperature is None and provider is None:
         return default
 

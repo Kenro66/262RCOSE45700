@@ -1,6 +1,10 @@
 """Synchronous generation using the agreed temporary OpenAI-compatible API."""
 
 from dataclasses import dataclass
+from enum import Enum
+import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from math import isfinite
@@ -12,8 +16,47 @@ import httpx
 from .config import generation_settings, required, settings
 
 
+class GenerationErrorType(str, Enum):
+    CONFIGURATION = "CONFIGURATION"
+    CONNECTION = "CONNECTION"
+    TIMEOUT = "TIMEOUT"
+    HTTP = "HTTP"
+    OUTPUT = "OUTPUT"
+    CANCELLED = "CANCELLED"
+    DEADLINE = "DEADLINE"
+    BOTH_FAILED = "BOTH_FAILED"
+
+
 class GenerationError(RuntimeError):
-    """Generation configuration, transport or response failed."""
+    def __init__(self, message, *, error_type=GenerationErrorType.OUTPUT, status_code=None, primary_error=None, fallback_error=None):
+        super().__init__(message)
+        self.error_type = error_type
+        self.status_code = status_code
+        self.primary_error = primary_error
+        self.fallback_error = fallback_error
+
+    @property
+    def recoverable(self):
+        return self.error_type in (GenerationErrorType.CONNECTION, GenerationErrorType.TIMEOUT) or (
+            self.error_type == GenerationErrorType.HTTP and self.status_code is not None
+            and (self.status_code == 429 or 500 <= self.status_code <= 599))
+
+
+_execution_limits: ContextVar[tuple[float | None, Callable[[], bool] | None]] = ContextVar("generation_limits", default=(None, None))
+
+
+@contextmanager
+def generation_execution_limits(*, deadline=None, cancelled=None):
+    previous_deadline, previous_cancelled = _execution_limits.get()
+    if previous_deadline is not None:
+        deadline = min(previous_deadline, deadline) if deadline is not None else previous_deadline
+    check_cancelled = lambda: bool((previous_cancelled and previous_cancelled()) or (cancelled and cancelled()))
+    token = _execution_limits.set((deadline, check_cancelled))
+    try:
+        yield
+    finally:
+        _execution_limits.reset(token)
+
 
 
 @dataclass(frozen=True)
@@ -69,7 +112,7 @@ def _configured_parameters(config, response_format, max_tokens, temperature) -> 
     return _generation_parameters(response_format, max_tokens, temperature)
 
 
-def generate(messages: str | list[dict[str, Any]], tools: list[dict[str, Any]] | None = None, *,
+def _generate_once(messages: str | list[dict[str, Any]], tools: list[dict[str, Any]] | None = None, *,
              response_format: dict[str, Any] | None = None, max_tokens: int | None = None,
              temperature: float | None = None, provider_config: dict[str, str] | None = None) -> GenerationResult:
     """Return text and/or tool calls; executing tools is the caller's responsibility."""
@@ -94,8 +137,8 @@ def generate(messages: str | list[dict[str, Any]], tools: list[dict[str, Any]] |
         timeout = float(config.get("GENERATION_TIMEOUT_SECONDS", "60"))
         if not isfinite(timeout) or timeout <= 0:
             raise ValueError("GENERATION_TIMEOUT_SECONDS must be positive and finite")
-    except ValueError as exc:
-        raise GenerationError(str(exc)) from None
+    except ValueError:
+        raise GenerationError("Invalid generation configuration", error_type=GenerationErrorType.CONFIGURATION) from None
     payload: dict[str, Any] = {"model": model, "messages": messages}
     if tools is not None:
         payload["tools"] = tools
@@ -110,11 +153,11 @@ def generate(messages: str | list[dict[str, Any]], tools: list[dict[str, Any]] |
             response.raise_for_status()
             data = response.json()
     except httpx.TimeoutException:
-        raise GenerationError("Generation request timed out; check GENERATION_BASE_URL and service load") from None
+        raise GenerationError("Generation request timed out", error_type=GenerationErrorType.TIMEOUT) from None
     except httpx.HTTPStatusError as exc:
-        raise GenerationError(f"Generation service returned HTTP {exc.response.status_code}; check model, address and credentials") from None
+        raise GenerationError(f"Generation service returned HTTP {exc.response.status_code}", error_type=GenerationErrorType.HTTP, status_code=exc.response.status_code) from None
     except httpx.RequestError:
-        raise GenerationError("Generation connection failed; check GENERATION_BASE_URL") from None
+        raise GenerationError("Generation connection failed", error_type=GenerationErrorType.CONNECTION) from None
     except (ValueError, TypeError):
         raise GenerationError("Generation service returned invalid JSON, or request is not JSON serializable") from None
     try:
@@ -138,6 +181,85 @@ def generate(messages: str | list[dict[str, Any]], tools: list[dict[str, Any]] |
         return GenerationResult(text=text, tool_calls=calls, model_name=model_name)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         raise GenerationError("Generation service returned no valid text or tool calls") from None
+
+
+def _bounded_generation(function, deadline, cancelled):
+    """Discard late results; running synchronous HTTP may outlive this waiter."""
+    executor = ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(function)
+    try:
+        while True:
+            if cancelled is not None and cancelled():
+                raise GenerationError("Generation cancelled", error_type=GenerationErrorType.CANCELLED)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise GenerationError("Generation deadline exhausted", error_type=GenerationErrorType.DEADLINE)
+            try:
+                result = future.result(timeout=min(remaining, 0.05))
+            except FutureTimeout:
+                continue
+            if cancelled is not None and cancelled():
+                raise GenerationError("Generation cancelled", error_type=GenerationErrorType.CANCELLED)
+            if time.monotonic() >= deadline:
+                raise GenerationError("Generation deadline exhausted", error_type=GenerationErrorType.DEADLINE)
+            return result
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
+def generate(messages: str | list[dict[str, Any]], tools: list[dict[str, Any]] | None = None, *,
+             response_format: dict[str, Any] | None = None, max_tokens: int | None = None,
+             temperature: float | None = None, provider_config: dict[str, str] | None = None) -> GenerationResult:
+    raw = settings() if provider_config is None else dict(provider_config)
+    enabled = raw.get("GENERATION_FALLBACK_ENABLED", "false").strip().lower()
+    if enabled not in ("true", "false"):
+        raise GenerationError("Invalid fallback switch", error_type=GenerationErrorType.CONFIGURATION)
+    try:
+        primary = generation_settings(raw)
+        total = float(raw.get("GENERATION_TOTAL_TIMEOUT_SECONDS", primary.get("GENERATION_TIMEOUT_SECONDS", "60")))
+        if not isfinite(total) or total <= 0:
+            raise ValueError
+    except ValueError as exc:
+        raise GenerationError(str(exc), error_type=GenerationErrorType.CONFIGURATION) from None
+    outer_deadline, cancelled = _execution_limits.get()
+    deadline = min(time.monotonic() + total, outer_deadline) if outer_deadline is not None else time.monotonic() + total
+
+    def attempt(provider):
+        if cancelled is not None and cancelled():
+            raise GenerationError("Generation cancelled", error_type=GenerationErrorType.CANCELLED)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise GenerationError("Generation deadline exhausted", error_type=GenerationErrorType.DEADLINE)
+        provider = dict(provider)
+        provider["GENERATION_PROFILE"] = "legacy"
+        try:
+            provider["GENERATION_TIMEOUT_SECONDS"] = str(min(float(provider.get("GENERATION_TIMEOUT_SECONDS", "60")), remaining))
+        except ValueError:
+            raise GenerationError("Invalid provider timeout", error_type=GenerationErrorType.CONFIGURATION) from None
+        return _bounded_generation(lambda: _generate_once(messages, tools, response_format=response_format,
+                                   max_tokens=max_tokens, temperature=temperature, provider_config=provider),
+                                   deadline, cancelled)
+    try:
+        return attempt(primary)
+    except GenerationError as first:
+        if enabled != "true" or not first.recoverable:
+            raise
+        fallback = {"GENERATION_PROFILE": "legacy"}
+        for suffix in ("MODEL", "BASE_URL", "API_KEY", "TIMEOUT_SECONDS"):
+            fallback["GENERATION_" + suffix] = raw.get("GENERATION_FALLBACK_" + suffix, "")
+        fallback["GENERATION_TIMEOUT_SECONDS"] = fallback["GENERATION_TIMEOUT_SECONDS"] or "60"
+        if not fallback["GENERATION_MODEL"] or not fallback["GENERATION_BASE_URL"]:
+            raise GenerationError("Missing fallback provider configuration", error_type=GenerationErrorType.CONFIGURATION) from first
+        for suffix in ("MAX_TOKENS", "TEMPERATURE"):
+            if "GENERATION_" + suffix in primary:
+                fallback["GENERATION_" + suffix] = primary["GENERATION_" + suffix]
+        try:
+            return attempt(fallback)
+        except GenerationError as second:
+            if second.error_type in (GenerationErrorType.CANCELLED, GenerationErrorType.DEADLINE):
+                raise
+            raise GenerationError("Both generation providers failed", error_type=GenerationErrorType.BOTH_FAILED,
+                                  primary_error=first, fallback_error=second) from second
 
 
 def generate_text(messages: str | list[dict[str, Any]], tools: list[dict[str, Any]] | None = None, *,

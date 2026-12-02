@@ -3,6 +3,8 @@
 import asyncio
 import inspect
 from dataclasses import dataclass, field
+import time
+from datetime import datetime, timezone
 
 from app.qa.agent.nodes import AgentError
 from app.qa.agent.state import AgentState, normalize_agent_state
@@ -116,10 +118,16 @@ class ExecutionGuard:
             from app.adapters.config import settings
             from app.qa.agent.generation import agent_generator
             from app.qa.generation import single_generator
-            # Single fallback has its own two-field schema, never an Agent task envelope.
+            # Single workflow fallback has its own schema, not an Agent task envelope.
             generator = (agent_generator(settings(), generate_text) if source == "AGENT"
                          else single_generator(settings(), generate_text))
-            return await self.call(generator, messages)
+            from app.adapters.generation import generation_execution_limits
+            end = self.data.get("deadline_at")
+            if end is not None and end.tzinfo is None:
+                end = end.replace(tzinfo=timezone.utc)
+            deadline = time.monotonic() + (end - datetime.now(timezone.utc)).total_seconds() if end is not None else None
+            with generation_execution_limits(deadline=deadline, cancelled=self.stop_event.is_set):
+                return await self.call(generator, messages)
 
         async def complete(hits):
             def capture(items):
