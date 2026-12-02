@@ -80,7 +80,8 @@ class EmbeddingTests(unittest.TestCase):
             vectors = embed_texts(["中文", "한국어", "third"])
         self.assertEqual([v[0] for v in vectors], [1., 2., 3.])
         self.assertEqual([c.kwargs["json"]["input"] for c in post.call_args_list], [["中文", "한국어"], ["third"]])
-        self.assertTrue(all(set(c.kwargs) == {"json"} for c in post.call_args_list))
+        self.assertTrue(all(set(c.kwargs) == {"json", "timeout"} for c in post.call_args_list))
+        self.assertTrue(all(0 < c.kwargs["timeout"].read <= 10 for c in post.call_args_list))
         cpu.assert_not_called()
 
     def test_remote_rejects_invalid_indices_vectors_and_models(self):

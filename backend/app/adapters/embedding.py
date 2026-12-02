@@ -1,7 +1,11 @@
 """BGE-M3 dense CPU embeddings. Remote protocol is not yet specified."""
 
 from functools import lru_cache
-from threading import RLock
+from threading import RLock, Event
+from contextvars import copy_context
+from contextlib import contextmanager
+
+from .generation import _execution_limits, generation_execution_limits
 import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from urllib.parse import urlsplit
@@ -24,6 +28,29 @@ class RemoteEmbeddingUnavailable(EmbeddingError):
 
 
 _CPU_LOCK = RLock()
+
+
+def _remaining():
+    deadline, cancelled = _execution_limits.get()
+    if cancelled is not None and cancelled():
+        raise EmbeddingError("Embedding cancelled; no new provider work allowed")
+    remaining = deadline - time.monotonic() if deadline is not None else None
+    if remaining is not None and remaining <= 0:
+        raise RemoteEmbeddingUnavailable("Embedding deadline exhausted; late results discarded")
+    return remaining
+
+
+@contextmanager
+def _cpu_slot():
+    while True:
+        remaining = _remaining()
+        if _CPU_LOCK.acquire(timeout=min(remaining, .05) if remaining is not None else .05):
+            break
+    try:
+        _remaining()  # A waiter can expire or be cancelled as the lock is granted.
+        yield
+    finally:
+        _CPU_LOCK.release()
 
 
 
@@ -68,12 +95,21 @@ def _remote_embed_texts(texts: list[str], config: dict[str, str]) -> list[list[f
     except ValueError:
         raise EmbeddingError("Invalid remote embedding URL, model, timeout, batch size or dimension") from None
     vectors: list[list[float]] = []
+    deadline = time.monotonic() + timeout
     try:
         # No credentials, redirects, retries, normalization or implicit CPU fallback.
         with httpx.Client(timeout=httpx.Timeout(timeout, connect=min(timeout, 10)), follow_redirects=False) as client:
             for start in range(0, len(texts), batch_size):
+                remaining = _remaining()
+                remaining = min(deadline - time.monotonic(), remaining) if remaining is not None else deadline - time.monotonic()
+                if remaining <= 0:
+                    raise RemoteEmbeddingUnavailable("Embedding deadline exhausted before next NPU batch")
                 batch = texts[start:start + batch_size]
-                response = client.post(url, json={"model": model, "input": batch})
+                response = client.post(url, json={"model": model, "input": batch},
+                                       timeout=httpx.Timeout(remaining, connect=min(remaining, 10)))
+                _remaining()
+                if time.monotonic() >= deadline:
+                    raise RemoteEmbeddingUnavailable("Embedding deadline exhausted; late NPU batch discarded")
                 response.raise_for_status()
                 vectors.extend(_remote_rows(response.json(), len(batch), model))
     except httpx.TimeoutException:
@@ -123,7 +159,10 @@ def _cpu_embed_texts(texts: list[str], config: dict[str, str]) -> list[list[floa
         raise EmbeddingError("Remote embedding service is not configured: NPU API protocol is pending; leave EMBEDDING_BASE_URL blank for CPU")
     try:
         cache_dir = config.get("EMBEDDING_CACHE_DIR", "").strip() or None
-        output = _model(name, cache_dir, cpu_threads).encode(texts, batch_size=batch, max_length=max_length,
+        _remaining()
+        model = _model(name, cache_dir, cpu_threads)
+        _remaining()  # Loading is synchronous too: never encode after an expired load.
+        output = model.encode(texts, batch_size=batch, max_length=max_length,
                                      return_dense=True, return_sparse=False, return_colbert_vecs=False)
         vectors = output["dense_vecs"].tolist()
     except EmbeddingError:
@@ -144,16 +183,37 @@ def _cpu_embed_texts(texts: list[str], config: dict[str, str]) -> list[list[floa
 
 def _bounded_embedding(function, timeout):
     deadline = time.monotonic() + timeout
+    outer, cancelled = _execution_limits.get()
+    if outer is not None:
+        deadline = min(deadline, outer)
+    stopped = Event()
+    context = copy_context()
+    def work():
+        with generation_execution_limits(deadline=deadline, cancelled=stopped.is_set):
+            _remaining()
+            return function()
     executor = ThreadPoolExecutor(max_workers=1)
-    future = executor.submit(function)
+    future = executor.submit(context.run, work)
     try:
-        result = future.result(timeout=max(0, deadline - time.monotonic()))
+        while True:
+            _remaining()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RemoteEmbeddingUnavailable("Embedding deadline exhausted; late results discarded")
+            try:
+                result = future.result(timeout=min(remaining, .05) if cancelled is not None else remaining)
+                break
+            except FutureTimeout:
+                if cancelled is None:
+                    raise
+        _remaining()
         if time.monotonic() >= deadline:
             raise RemoteEmbeddingUnavailable("Embedding deadline exhausted; late results discarded")
         return result
     except FutureTimeout:
         raise RemoteEmbeddingUnavailable("Embedding deadline exhausted; late results discarded") from None
     finally:
+        stopped.set()  # Running sync work cannot be killed, but must not start another batch/inference.
         executor.shutdown(wait=False, cancel_futures=True)
 
 
@@ -173,7 +233,8 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     if (backend == "furiosa" or index != backend) and confirmed != "true":
         raise EmbeddingError("Index provenance and CPU/NPU compatibility must be confirmed before provider switching")
     def cpu():
-        with _CPU_LOCK:
+        with _cpu_slot():
+            _remaining()
             return _cpu_embed_texts(texts, {**config, "EMBEDDING_BASE_URL": ""})
     if backend == "cpu":
         # Keep legacy CPU configuration checks and avoid network calls.
@@ -189,10 +250,14 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     except ValueError:
         raise EmbeddingError("Invalid embedding timeout or retry budget") from None
     deadline = time.monotonic() + total
+    outer, _ = _execution_limits.get()
+    if outer is not None:
+        deadline = min(deadline, outer)
     for attempt in range(retries + 1):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise EmbeddingError("Embedding total deadline exhausted")
+        _remaining()
         try:
             return _bounded_embedding(lambda: _remote_embed_texts(texts, config), min(remaining, remote_timeout))
         except RemoteEmbeddingUnavailable:
@@ -201,6 +266,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise EmbeddingError("No time remaining for CPU fallback")
+    _remaining()
     # Discard all remote partial batches; recompute the entire original input.
     return _bounded_embedding(cpu, remaining)
 
