@@ -312,7 +312,7 @@ def test_role_description_without_a_measure_is_not_a_missing_policy_limit():
 
 def test_real_table_equal_device_number_cannot_cover_omitted_cartridge():
     source = SearchHit.model_validate(REAL_TABLE['hit'])
-    checks = rule_checks(QUESTION, {}, [Evidence('E1', source)],
+    checks = rule_checks(QUESTION.replace('烟具和烟液', '烟具、烟弹和烟液'), {}, [Evidence('E1', source)],
                          {'core_claim': CLAIM, 'core_support': [{'chunk_id': source.chunk_id}]})
     feedback = missing_limits('烟具1个，烟液2毫升，一天一次。[E1]', checks, {'E1'})
     assert any('烟弹' in c['comparison_clause'] for c in feedback)
@@ -365,7 +365,7 @@ def test_question_not_core_claim_selects_required_subjects_only():
 @pytest.mark.asyncio
 async def test_real_table_missing_cartridge_uses_one_repair_then_refuses():
     llm = LimitLLM(CLAIM, '烟具1个，烟液2毫升，一天一次。[E1]')
-    result, _ = await run_rule(QUESTION, REAL_TABLE['hit']['text'], llm)
+    result, _ = await run_rule(QUESTION.replace('烟具和烟液', '烟具、烟弹和烟液'), REAL_TABLE['hit']['text'], llm)
     assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
     assert len(generated(llm)) == 2
     assert not result.response.citations
@@ -391,10 +391,81 @@ async def test_complete_answer_with_incomplete_core_claim_adds_no_generation():
 async def test_real_table_missing_cartridge_is_repaired_without_extra_retrieval():
     good = '烟具1个，烟弹1个，烟液2毫升，一天一次。[E1]'
     llm = LimitLLM(CLAIM, '烟具1个，烟液2毫升，一天一次。[E1]', good)
-    result, deps = await run_rule(QUESTION, REAL_TABLE['hit']['text'], llm)
+    result, deps = await run_rule(QUESTION.replace('烟具和烟液', '烟具、烟弹和烟液'), REAL_TABLE['hit']['text'], llm)
     assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
     assert len(generated(llm)) == 2 and result.state.retrieval_count == 1
     feedback = generated(llm)[1]['validation_feedback']['completeness_feedback']
     assert any('cartridge' in c['required_subjects'] for c in feedback)
     assert result.response.citations[0].quote == REAL_TABLE['hit']['text']
     deps['retrieve_fn'].assert_awaited_once()
+
+
+@pytest.mark.parametrize('region', ['香港', '澳门'])
+def test_real_regional_exception_replaces_general_amount(region):
+    checks = rule_checks(f'一般成年旅客从{region}入境中国，烟丝限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('烟丝250克。[E1]', checks, {'E1'})
+    assert missing_limits('烟丝500克。[E1]', checks, {'E1'})
+
+
+def test_device_only_does_not_require_other_electronic_items():
+    checks = rule_checks('成年经常出入境人员入境中国，电子烟烟具限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert not missing_limits('烟具1个，一天一次。[E1]', checks, {'E1'})
+    assert missing_limits('烟具1个。[E1]', checks, {'E1'})
+
+
+def test_row_frequency_also_applies_to_earlier_tobacco_item():
+    checks = rule_checks('成年经常出入境人员入境中国，烟丝限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert missing_limits('烟丝40克。[E1]', checks, {'E1'})
+    assert not missing_limits('烟丝40克，一天一次。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('citation', ['E1', 'E2'])
+def test_frequency_sentence_inherits_only_its_cited_rule(citation):
+    checks = rule_checks('烟具和烟弹限量？', {},
+                         [Evidence('E1', hit(text='烟具1个，烟弹1个，烟液2毫升；限一天一次。'))], {})
+    answer = f'烟具1个，烟弹1个，烟液2毫升。[E1] 一天一次。[{citation}]'
+    assert bool(missing_limits(answer, checks, {'E1', 'E2'})) == (citation != 'E1')
+
+
+def test_duplicate_support_can_be_satisfied_by_either_citation():
+    evidence = [Evidence('E1', hit(text='设备限量2个。')),
+                Evidence('E2', hit(text='设备限量2个。').model_copy(update={'chunk_id': 'duplicate'}))]
+    checks = rule_checks('设备限量？', {}, evidence,
+                         {'core_claim': '设备2个。', 'core_support': [{'chunk_id': 'chunk_1'}]})
+    for eid in ['E1', 'E2']:
+        assert not missing_limits(f'设备2个。[{eid}]', checks, {eid})
+    assert missing_limits('设备2个。[E3]', checks, {'E3'})
+
+
+def test_region_unknown_is_not_silently_assigned_general_amount():
+    checks = rule_checks('一般成年旅客入境中国，烟丝限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert any(c.get('binding_error') for c in checks)
+    assert missing_limits('烟丝500克。[E1]', checks, {'E1'})
+
+
+def test_same_number_in_different_role_is_not_equivalent_support():
+    evidence = [Evidence('E1', hit(text='（1）经常出入境人员，设备2个。')),
+                Evidence('E2', hit(text='（1）一般旅客，设备2个。').model_copy(update={'chunk_id': 'other_role'}))]
+    checks = rule_checks('经常出入境人员设备限量？', {}, evidence, {})
+    assert missing_limits('设备2个。[E2]', checks, {'E2'})
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+
+
+def test_unrelated_same_reference_sentence_does_not_bridge_frequency():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备2个；每周二次。'))], {})
+    assert missing_limits('设备2个。[E1] 现金500美元。[E1] 每周二次。[E1]', checks, {'E1'})
+
+
+@pytest.mark.asyncio
+async def test_complete_device_only_answer_adds_no_repair():
+    answer = '烟具1个。[E1] 一天一次。[E1]'
+    llm = LimitLLM('烟具1个。', answer)
+    result, _ = await run_rule('成年经常出入境人员进入中国内地，电子烟烟具限量？',
+                               REAL_TABLE['hit']['text'], llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == answer
+    assert len(generated(llm)) == 1
