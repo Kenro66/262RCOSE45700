@@ -139,3 +139,15 @@ def test_scope_does_not_invent_negative_relation_when_source_cannot_distinguish(
 def test_unknown_qualitative_obligation_is_not_declared_satisfied():
     from app.qa.agent.completeness import _qualitative_present
     assert not _qualitative_present({"kind":"unknown_obligation"},["仅限个人自用。[E1]"])
+
+@pytest.mark.parametrize("question,known,expected,amount", [
+    ("入境规则？",{"departure_region":"HK"},"HK_MO","3000"),
+    ("入境规则？",{"departure_region":"non_hk_mo"},"NON_HK_MO","5000"),
+    ("한국에서 중국에 입국할 때 규정은?",{},"NON_HK_MO","5000"),
+])
+def test_synced_origin_scope_reads_persisted_and_korean_departure(question,known,expected,amount):
+    from app.qa.agent.completeness import applicable_branch
+    selected,scope,unresolved=applicable_branch("普通旅客限额5000元，其中，自香港入境旅客限额3000元。",question,known)
+    assert scope==expected and not unresolved
+    assert amount in selected
+    assert ("5000" if amount=="3000" else "3000") not in selected

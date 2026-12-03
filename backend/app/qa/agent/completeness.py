@@ -168,7 +168,7 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
         for match in MEASURE.finditer(clause):
             subjects = measure_subjects(clause[end:match.start()])
             result.extend((atom, subjects) for atom in limits(match.group()))
-            previous_subjects = subjects
+            previous_subjects = list(dict.fromkeys(previous_subjects + subjects))
             end = match.end()
         for match in FREQUENCY.finditer(clause):
             prefix = clause[end:match.start()] if match.start() >= end else clause[:match.start()]
@@ -186,11 +186,23 @@ def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, 
     # Work on normalized text only for comparison; source_unit stays untouched.
     text = compact(unit)
     origin = compact(str(known.get('departure_region', '')))
-    non_hk = origin in {'kr', 'non_hk_mo'} or bool(re.search(r'非港澳|韩国|한국', question))
-    hk = origin in {'hk', 'mo', 'hk_or_mo'} or bool(re.search(r'香港|澳门', question))
-    if hk and not non_hk:
+    def region(value: str) -> str:
+        if value in {'hk', 'mo', 'hk_or_mo', '香港', '澳门', '香港或澳门'}:
+            return 'HK_MO'
+        if value in {'non_hk_mo', '非港澳', '非港澳地区'}:
+            return 'NON_HK_MO'
+        return 'NON_HK_MO' if re.fullmatch(r'[a-z]{2}', value) else ''
+    origins = {region(origin)} - {''}
+    # Nationality and destination are not departure facts. Only recognize an
+    # explicit origin construction, including countries outside the KR case.
+    place = r'香港|澳门|韩国|日本|美国|中国台湾|台湾|非港澳地区|非港澳'
+    for match in re.finditer(r'(?:从|自)(' + place + r')(?:出发|入境|进入|进境)', question):
+        origins.add('HK_MO' if match[1] in {'香港', '澳门'} else 'NON_HK_MO')
+    for match in re.finditer(r'(홍콩|마카오|한국|일본|미국)에서', question):
+        origins.add('HK_MO' if match[1] in {'홍콩', '마카오'} else 'NON_HK_MO')
+    if origins == {'HK_MO'}:
         return text[marker.start():].removeprefix('其中'), 'HK_MO', False
-    if non_hk and not hk:
+    if origins == {'NON_HK_MO'}:
         return text[:marker.start()], 'NON_HK_MO', False
     return '', 'UNRESOLVED_ORIGIN', True
 
@@ -320,6 +332,17 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     return result
 
 
+def support_signature(check: dict) -> tuple:
+    """Normalize only typography/copulas, not legal scope or conditions."""
+    text = compact(check['source_unit'])
+    text = re.sub(r'(?<=[\u3400-\u9fff])为(?=' + NUMBER + r')', '', text)
+    text = re.sub(r'[，,；;。！？!?:：]|\.(?!\d)', '', text)
+    return (text, check.get('branch_scope'),
+            tuple(sorted(check.get('applicability', {}).items())),
+            tuple(tuple(sorted(a.items())) for a in check['required_limits']),
+            tuple(check.get('required_subjects', [])))
+
+
 def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None = None) -> list[dict]:
     missing = []
     for check in checks:
@@ -334,11 +357,8 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
                 missing.append({**check, "missing_limits": absent})
             continue
         equivalent = [c for c in checks if not c.get('binding_error')
-                      and compact(c['source_unit']) == compact(check['source_unit'])
-                      and c.get('branch_scope') == check.get('branch_scope')
-                      and c.get('applicability') == check.get('applicability')
-                      and c['required_limits'] == check['required_limits']
-                      and c.get('required_subjects') == check.get('required_subjects')]
+                      and support_signature(c) == support_signature(check)]
+
         allowed = {c['evidence_id'] for c in equivalent}
         candidates: list[tuple[dict[str, str], list[str]]] = []
         contexts: dict[str, list[str]] = {}
@@ -372,9 +392,9 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         required_subjects = check.get("required_subjects", subject(check.get("comparison_clause", "")))
         if isinstance(required_subjects, str):
             required_subjects = [required_subjects] if required_subjects else []
-        absent = [atom for atom in check["required_limits"] if not any(
-            atom == found and required_subjects and any(same_subject(a, b) for a in required_subjects for b in names)
-            for found, names in present)]
+        absent = [atom for atom in check["required_limits"] if not required_subjects or not all(
+            any(atom == found and any(same_subject(required, name) for name in names)
+                for found, names in present) for required in required_subjects)]
 
         if absent:
             missing.append({**check, "missing_limits": absent})
