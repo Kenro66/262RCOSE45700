@@ -14,11 +14,17 @@ export class ApiError extends Error {
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  workspaceCode?: string,
 ): Promise<T> {
   if (mockChatEnabled) {
     if (path === '/documents' && (!options.method || options.method === 'GET')) return [] as T
     throw new Error('Document mutations are disabled in chat mock mode')
+  }
+  if (workspaceCode !== undefined) {
+    const headers = new Headers(options.headers)
+    headers.set('X-Workspace-Code', workspaceCode)
+    options = { ...options, headers }
   }
   const response = await fetch(`${API_BASE_URL}${path}`, options)
 
@@ -49,11 +55,11 @@ export type ApiDocument = {
 }
 
 // 获取后端的真实文件列表
-export function getDocuments(): Promise<ApiDocument[]> {
+export function getDocuments(workspaceCode?: string): Promise<ApiDocument[]> {
   // GET 请求，最终访问 /api/documents
   return apiRequest<ApiDocument[]>('/documents', {
     method: 'GET',
-  })
+  }, workspaceCode)
 }
 
 // ========================================
@@ -62,14 +68,14 @@ export function getDocuments(): Promise<ApiDocument[]> {
 // ========================================
 
 // 把用户选择的 PDF 文件发送给后端
-export function uploadDocument(file: File): Promise<ApiDocument> {
+export function uploadDocument(file: File, workspaceCode?: string): Promise<ApiDocument> {
   const formData = new FormData()
   formData.append('file', file)
 
   return apiRequest<ApiDocument>('/documents', {
     method: 'POST',
     body: formData,
-  })
+  }, workspaceCode)
 }
 
 // ========================================
@@ -78,12 +84,13 @@ export function uploadDocument(file: File): Promise<ApiDocument> {
 // ========================================
 
 // 使用后端返回的 document_id 删除真实文件
-export function deleteDocument(document_id: string): Promise<unknown> {
+export function deleteDocument(document_id: string, workspaceCode?: string): Promise<unknown> {
   return apiRequest<unknown>(
     `/documents/${encodeURIComponent(document_id)}`,
     {
       method: 'DELETE',
-    }
+    },
+    workspaceCode,
   )
 }
 
@@ -137,7 +144,7 @@ export type ApiChatCitation = {
 
 export type ApiChatResponse = AgentResponse
 
-export async function sendChatMessage(payload: ChatRequest, signal?: AbortSignal): Promise<ApiChatResponse> {
+export async function sendChatMessage(payload: ChatRequest, signal?: AbortSignal, workspaceCode?: string): Promise<ApiChatResponse> {
   if (mockChatEnabled) {
     const { sendMockChat } = await import('../mocks/chat-transport')
     return sendMockChat(payload, signal ?? new AbortController().signal, document.documentElement.lang === 'ko-KR')
@@ -149,7 +156,7 @@ export async function sendChatMessage(payload: ChatRequest, signal?: AbortSignal
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
-  })
+  }, workspaceCode)
 }
 
 export type ChatSessionSummary = { session_id: string; title?: string; updated_at?: string }
@@ -175,9 +182,9 @@ function questionPath(sessionId: string, questionId: string) {
   return `${sessionPath(sessionId)}/questions/${encodeURIComponent(questionId)}`
 }
 
-export async function getChatSessions(): Promise<ChatSessionSummary[]> {
+export async function getChatSessions(workspaceCode?: string): Promise<ChatSessionSummary[]> {
   try {
-    const { sessions } = await apiRequest<{ sessions: ChatSessionSummary[] }>('/chat/sessions')
+    const { sessions } = await apiRequest<{ sessions: ChatSessionSummary[] }>('/chat/sessions', undefined, workspaceCode)
     return sessions
   } catch (error) {
     // Single mode does not register the saved-session endpoints.
@@ -185,10 +192,11 @@ export async function getChatSessions(): Promise<ChatSessionSummary[]> {
     throw error
   }
 }
-export const getChatSession = (sessionId: string) => apiRequest<ChatSessionDetail>(sessionPath(sessionId))
-export const getChatExecution = (sessionId: string, questionId: string) =>
-  apiRequest<ChatExecution>(`${questionPath(sessionId, questionId)}/execution`)
-export const cancelChatExecution = (sessionId: string, questionId: string) =>
-  apiRequest<ChatExecution>(`${questionPath(sessionId, questionId)}/cancel`, { method: 'POST' })
-export const deleteChatSession = (sessionId: string) =>
-  apiRequest<void>(sessionPath(sessionId), { method: 'DELETE' })
+export const getChatSession = (sessionId: string, workspaceCode?: string) =>
+  apiRequest<ChatSessionDetail>(sessionPath(sessionId), undefined, workspaceCode)
+export const getChatExecution = (sessionId: string, questionId: string, workspaceCode?: string) =>
+  apiRequest<ChatExecution>(`${questionPath(sessionId, questionId)}/execution`, undefined, workspaceCode)
+export const cancelChatExecution = (sessionId: string, questionId: string, workspaceCode?: string) =>
+  apiRequest<ChatExecution>(`${questionPath(sessionId, questionId)}/cancel`, { method: 'POST' }, workspaceCode)
+export const deleteChatSession = (sessionId: string, workspaceCode?: string) =>
+  apiRequest<void>(sessionPath(sessionId), { method: 'DELETE' }, workspaceCode)
