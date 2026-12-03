@@ -15,9 +15,9 @@ from app.chat.config import load_rag_settings
 from app.chat.persistent.api import build_persistent_chat_router
 from app.chat.persistent.store import ChatStore
 from app.chat.persistent.runner import ChatRunner
-from app.chat.runtime import answer_question
 from app.database import DATABASE_URL, close_db, init_db
 from app.ingestion.chunker import chunk_pages as default_chunk_pages
+from app.workspace import install_workspace_middleware
 
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -65,13 +65,14 @@ def create_app(chunk_pages=None, embed_chunks=None, answer_fn=None, chat_executo
         embed_chunks = default_embed_chunks
     app = FastAPI(title="Document-RAG-Chatbot", version="0.1.0", lifespan=lifespan)
     app.include_router(build_documents_router(chunk_pages, embed_chunks), prefix="/api")
-    if answer_fn is not None or rag_settings.mode == "single":
-        app.include_router(build_chat_router(answer_fn if answer_fn is not None else answer_question), prefix="/api")
+    install_workspace_middleware(app)
+    if answer_fn is not None:
+        app.include_router(build_chat_router(answer_fn), prefix="/api")
     else:
         store = ChatStore(rag_settings=rag_settings if chat_executor is None else None)
         runner = ChatRunner(store, executor=chat_executor)
         app.state.chat_runner = runner
-        app.include_router(build_persistent_chat_router(store, runner), prefix="/api")
+        app.include_router(build_persistent_chat_router(store, runner, rag_mode=rag_settings.mode), prefix="/api")
 
     @app.get("/health")
     async def health():

@@ -19,6 +19,7 @@ CREATE SEQUENCE IF NOT EXISTS document_number_seq START WITH 1;
 -- documents：文件记录（王诗琪提供，王一霖使用）
 CREATE TABLE IF NOT EXISTS documents (
     document_id   VARCHAR(64) PRIMARY KEY,        -- 例：DOC001
+    workspace_code VARCHAR(32) NOT NULL DEFAULT 'demo',
     filename      VARCHAR(255) NOT NULL,          -- 原始文件名
     status        VARCHAR(16) NOT NULL
         CHECK (status IN ('PROCESSING', 'READY', 'FAILED')),
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS documents (
 );
 
 CREATE INDEX IF NOT EXISTS ix_documents_status ON documents (status);
+CREATE INDEX IF NOT EXISTS ix_documents_workspace_status ON documents (workspace_code, status);
 
 
 

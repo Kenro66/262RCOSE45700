@@ -9,6 +9,9 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from app.database import SessionFactory
 from app.qa.agent.state import AgentChatResponse, AgentState, Clarification, normalize_agent_state
 from app.contracts import ChatStatus
+from app.storage.models import Document
+from app.storage.repo import workspace_documents
+from app.workspace import active_workspace
 from .errors import ChatProblem
 from .models import ChatQuestion, ChatRetrievalAttempt, ChatSession, ChatSubmission
 
@@ -77,15 +80,19 @@ class ChatStore:
         self.responses = OrderedDict()
         self.retrieval_queries = {}
 
-    async def _session(self, db, session_id):  # 先锁聊天，再更新问题，保持固定锁顺序。
-        chat = await db.scalar(select(ChatSession).where(ChatSession.session_id == session_id).with_for_update())
+    async def _session(self, db, session_id, *, match_workspace=False):
+        # 先锁聊天，再更新问题，保持固定锁顺序。
+        query = select(ChatSession).where(ChatSession.session_id == session_id)
+        if match_workspace:
+            query = query.where(ChatSession.workspace_code == active_workspace())
+        chat = await db.scalar(query.with_for_update())
         if chat is None or chat.deleted:
             raise ChatProblem("SESSION_NOT_FOUND", "找不到这个聊天。", 404)
         return chat
 
     def execution_view(self, row, question=None):
-        response = None
-        if row.status in {"SUCCEEDED", "FAILED"}:
+        response = row.response if row.status == "SUCCEEDED" else None
+        if response is None and row.status in {"SUCCEEDED", "FAILED"}:
             cached = self.responses.get(row.question_id)
             if cached is not None:
                 expires_at, updated_at, body = cached
@@ -114,9 +121,10 @@ class ChatStore:
         async with self.factory() as db, db.begin():
             if not request.question_id:
                 insert = pg_insert if db.bind.dialect.name == "postgresql" else sqlite_insert
-                stmt = insert(ChatSession).values(session_id=session_id, title=request.message[:100], deleted=False)
+                stmt = insert(ChatSession).values(session_id=session_id, title=request.message[:100],
+                                                  deleted=False, workspace_code=active_workspace())
                 await db.execute(stmt.on_conflict_do_nothing(index_elements=["session_id"]))
-            chat = await self._session(db, session_id)
+            chat = await self._session(db, session_id, match_workspace=True)
             current = None
             if request.question_id:
                 question = await db.scalar(select(ChatQuestion).where(ChatQuestion.question_id == request.question_id, ChatQuestion.session_id == session_id).with_for_update())
@@ -154,8 +162,8 @@ class ChatStore:
                 saved = SimpleNamespace(**values, conditions={}) if mode == "single" else AgentState(**values)
                 document_ids = None
                 if mode == "agent":
-                    from app.storage.models import Document
-                    document_ids = list((await db.scalars(select(Document.document_id).where(Document.status == "READY"))).all())
+                    ready_ids = select(Document.document_id).where(Document.status == "READY", workspace_documents())
+                    document_ids = list((await db.scalars(ready_ids)).all())
                 question = ChatQuestion(question_id=saved.question_id, session_id=session_id, question=request.message,
                     state={"conditions": {}} if mode == "single" else persisted_state(saved), status="NEW",
                     mode=mode, document_ids=document_ids, retrieval_used=0 if mode == "agent" else None)
@@ -192,7 +200,7 @@ class ChatStore:
                 raise ChatProblem("QUESTION_NOT_FOUND", "找不到本题执行状态。", 404)
             if session_id is not None and row.session_id != session_id:
                 raise ChatProblem("QUESTION_NOT_FOUND", "这个聊天中找不到本题。", 404)
-            await self._session(db, row.session_id)
+            await self._session(db, row.session_id, match_workspace=session_id is not None)
             await db.refresh(row)
             if execution_key is not None and row.run_id != execution_key:
                 raise ChatProblem("QUESTION_CHANGED", "本题执行已更新，请读取当前问题状态。")
@@ -210,14 +218,15 @@ class ChatStore:
             row = await db.get(ChatSubmission, question_id)
             if row is None:
                 raise ChatProblem("QUESTION_NOT_FOUND", "本题执行状态已不存在。", 404)
-            await self._session(db, row.session_id)
+            chat = await self._session(db, row.session_id)
             await db.refresh(row)
             if row.worker_id != worker_id or row.status not in ACTIVE:
                 raise ChatProblem("QUESTION_NOT_ACTIVE", "本题已结束或不属于当前执行进程。")
             question = await db.get(ChatQuestion, question_id)
             state = question.state if question.mode == "single" else restore_question_state(question).model_dump(mode="json")
             return {"question": question.question, "session_id": row.session_id, "question_id": question_id, "conditions": row.conditions, "state": state,
-                    "mode": question.mode, "run_id": row.run_id, "deadline_at": row.deadline_at, "document_ids": question.document_ids}
+                    "mode": question.mode, "run_id": row.run_id, "deadline_at": row.deadline_at, "document_ids": question.document_ids,
+                    "workspace_code": chat.workspace_code}
 
     async def checkpoint(self, question_id, worker_id, state, clarification=None, *, execution_key=None):
         state = restore_state(state.model_dump(mode="json"))
@@ -282,8 +291,12 @@ class ChatStore:
                 question.status = status if state_reliable else "UNRECOVERABLE"  # 保留旧快照，但不把旧预算当作最新预算。
             updated_at = now()
             question.updated_at = row.updated_at = chat.updated_at = updated_at
-            # Publish before commit so terminal reads on this process can retrieve the body.
-            if body is not None:
+            # Persist completed workspace turns for other clients and process restarts.
+            if chat.workspace_code is not None and question.status == "COMPLETED":
+                row.response = body
+                self.responses.pop(question_id, None)
+            elif body is not None:
+                # Publish transient results before commit for terminal reads in this process.
                 self.responses[question_id] = (monotonic() + RESPONSE_TTL_SECONDS, updated_at, body)
                 self.responses.move_to_end(question_id)
                 if len(self.responses) > MAX_TRANSIENT_RESPONSES:
@@ -297,7 +310,7 @@ class ChatStore:
                 raise ChatProblem("QUESTION_NOT_FOUND", "找不到本题。", 404)
             if session_id is not None and row.session_id != session_id:
                 raise ChatProblem("QUESTION_NOT_FOUND", "这个聊天中找不到本题。", 404)
-            await self._session(db, row.session_id)
+            await self._session(db, row.session_id, match_workspace=session_id is not None)
             await db.refresh(row)
             if row.status in ACTIVE:
                 row.cancel_requested, row.status = True, "CANCELLING"
@@ -309,18 +322,18 @@ class ChatStore:
 
     async def list_sessions(self):
         async with self.factory() as db:
-            rows = (await db.scalars(select(ChatSession).where(ChatSession.deleted.is_(False)).order_by(ChatSession.updated_at.desc(), ChatSession.session_id))).all()
+            rows = (await db.scalars(select(ChatSession).where(ChatSession.deleted.is_(False), ChatSession.workspace_code == active_workspace()).order_by(ChatSession.updated_at.desc(), ChatSession.session_id))).all()
             return [{"session_id": row.session_id, "title": row.title, "created_at": row.created_at, "updated_at": row.updated_at} for row in rows]
 
     async def session_detail(self, session_id):
         async with self.factory() as db:
-            chat = await self._session(db, session_id)
+            chat = await self._session(db, session_id, match_workspace=True)
             questions = (await db.scalars(select(ChatQuestion).where(ChatQuestion.session_id == session_id).order_by(ChatQuestion.created_at, ChatQuestion.question_id))).all()
             return {"session_id": session_id, "title": chat.title, "questions": [{"question_id": q.question_id, "message": q.question, "status": q.status, "clarification": q.clarification, "conditions": q.state.get("conditions", {}), "retrieval_count": q.state.get("retrieval_count"), "clarification_count": q.state.get("clarification_count")} for q in questions]}
 
     async def delete_session(self, session_id):
         async with self.factory() as db, db.begin():
-            chat = await self._session(db, session_id)
+            chat = await self._session(db, session_id, match_workspace=True)
             chat.deleted, chat.title, chat.updated_at = True, "", now()
             question_ids = (await db.scalars(select(ChatQuestion.question_id).where(ChatQuestion.session_id == session_id))).all()
             await db.execute(delete(ChatSubmission).where(ChatSubmission.session_id == session_id))

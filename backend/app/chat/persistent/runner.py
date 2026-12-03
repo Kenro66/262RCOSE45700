@@ -9,6 +9,7 @@ from app.qa.agent.nodes import AgentError
 from app.qa.agent.service import agent_answer
 from app.qa.agent.state import AgentChatResponse, AgentResult, AgentState, normalize_agent_state
 from app.storage.repo import has_ready_documents
+from app.workspace import workspace_scope
 from .cancellation import AgentStopped, call_until_stopped, stoppable_dependencies
 from .errors import ChatProblem
 
@@ -75,6 +76,10 @@ class ChatRunner:
         if progress.get("execution_key") is not None and progress["execution_key"] != data.get("run_id"):
             raise ChatProblem("STALE_EXECUTION", "本题执行已更新。")
         progress["execution_key"] = data.get("run_id")
+        with workspace_scope(data.get("workspace_code")):
+            await self._execute_reserved(data, question_id, progress, stop_event)
+
+    async def _execute_reserved(self, data, question_id, progress, stop_event):
         if self.executor is None and data.get("mode") is not None:
             from .managed import execute_managed
             await execute_managed(self, data, stop_event)

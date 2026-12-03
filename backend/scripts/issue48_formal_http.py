@@ -25,18 +25,19 @@ SMOKE_QUESTION = '联调测试：我乘国际航班回国，携带一瓶自己�
 SMOKE_REPLY = '我从韩国入境中国内地，25岁，是居民旅客，不是乘务员，不是经常出入境人员；香水一瓶30毫升、人民币300元，自用。'
 SMOKE_FACTS = {'country':'CN','direction':'INBOUND','departure_region':'KR','age':'25','resident_status':'RESIDENT_TRAVELER','frequent_traveler':'false','crew':'false','personal_use':'true'}
 SCORE_KEYS = ('answer_correct','answer_complete','citation_correct','clarification_correct','continuation_correct','clarification_recovered','refusal_correct','task_success','notes')
-CHAT_PATHS = {'/api/chat','/api/chat/sessions','/api/chat/sessions/{session_id}', '/api/chat/sessions/{session_id}/questions/{question_id}/execution','/api/chat/sessions/{session_id}/questions/{question_id}/cancel'}
+CHAT_PATHS = p.v4.CHAT_PATHS
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 class LocalHTTP:
-    def __init__(self, base):
+    def __init__(self, base, workspace_code="demo"):
         u=urlsplit(base)
         if u.scheme!='http' or u.hostname!='127.0.0.1' or not u.port or u.path or u.query or u.fragment or u.username or u.password:
             raise ValueError('Only explicit loopback HTTP address allowed')
         self.base=base
+        self.workspace_code=workspace_code
         self.opener=build_opener(ProxyHandler({}),NoRedirect())
     def __call__(self, method, url, payload, timeout):
         if not url.startswith(self.base+'/'):
@@ -55,7 +56,10 @@ class LocalHTTP:
                 raise ValueError('GET request boundary violation')
         else: raise ValueError('Method blocked')
         body=json.dumps(payload,ensure_ascii=False).encode('utf-8') if payload is not None else None
-        req=Request(url,data=body,method=method,headers={'Accept':'application/json','Content-Type':'application/json; charset=utf-8'})
+        req=Request(url,data=body,method=method,headers={
+            'Accept':'application/json', 'Content-Type':'application/json; charset=utf-8',
+            'X-Workspace-Code':self.workspace_code,
+        })
         try:
             with self.opener.open(req,timeout=timeout) as r:
                 code=r.status; raw=r.read()
@@ -84,8 +88,7 @@ def precheck(transports):
         health=info['/health']; spec=info['/openapi.json']; docs=info['/api/documents']
         if health.get('status')!='ok' or health.get('database',{}).get('vector_extension') is not True:
             raise ValueError(f'{mode}: database not healthy')
-        paths={k for k in spec['paths'] if k.startswith('/api/chat')}
-        if paths!=(CHAT_PATHS if mode=='agent' else {'/api/chat'}): raise ValueError(f'{mode}: API mode mismatch: {sorted(paths)}')
+        paths=p.v4.check_chat_mode(spec,mode)
         if not isinstance(docs,list) or not docs or any(d.get('status')!='READY' for d in docs):
             raise ValueError(f'{mode}: expected nonempty READY-only local corpus')
         result[mode]={'base_url':BASES[mode],'health':health,'chat_paths':sorted(paths),'documents':docs,
@@ -178,11 +181,12 @@ def main(argv=None):
     ap=argparse.ArgumentParser(description='V5.2 local HTTP preflight / non-formal smoke; formal 30 disabled')
     modes=ap.add_mutually_exclusive_group(required=True);modes.add_argument('--check-only',action='store_true');modes.add_argument('--smoke',action='store_true')
     ap.add_argument('--output-dir',type=Path);ap.add_argument('--confirm-smoke',action='store_true')
+    ap.add_argument('--workspace-code', required=True, help='Workspace containing the comparison corpus')
     args=ap.parse_args(argv)
     if args.smoke and (not args.confirm_smoke or args.output_dir is None):ap.error('smoke needs --confirm-smoke and a new --output-dir')
     if args.smoke and args.output_dir.exists():ap.error('output directory already exists')
     if args.check_only and (args.output_dir is not None or args.confirm_smoke):ap.error('check-only has no write or POST options')
-    transports={m:LocalHTTP(b) for m,b in BASES.items()};env=precheck(transports)
+    transports={m:LocalHTTP(b, args.workspace_code) for m,b in BASES.items()};env=precheck(transports)
     print('V5.2 HTTP PREFLIGHT: PASS')
     for mode in BASES: print(f'{mode}: {BASES[mode]}, READY={env[mode]["ready_count"]}, pages={env[mode]["page_count"]}')
     print('Document snapshot SHA256:',env['document_snapshot_sha256'])

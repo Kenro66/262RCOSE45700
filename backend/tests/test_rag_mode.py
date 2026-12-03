@@ -1,4 +1,4 @@
-"""实际配置决定入口，默认与原 Single HTTP 契约保持兼容。"""
+"""RAG 模式独立于工作区，Single 和 Agent 都提供同一套会话接口。"""
 import pytest
 import os
 from pathlib import Path
@@ -21,20 +21,17 @@ def isolated_settings(monkeypatch):
 async def test_mode_selects_real_entry_and_preserves_empty_document_contract(db, monkeypatch, mode):
     monkeypatch.setattr(main, "settings", lambda: {} if mode is None else {"RAG_MODE": mode})
     application = main.create_app()
-    async with AsyncClient(transport=ASGITransport(app=application), base_url="http://test") as client:
+    assert application.state.chat_runner.store.rag_settings.mode == (mode or "single")
+    async with AsyncClient(transport=ASGITransport(app=application), base_url="http://test",
+                           headers={"X-Workspace-Code": "demo"}) as client:
         result = await client.post("/api/chat", json={"message": "政策是什么？", "session_id": "mode-test"})
         assert result.status_code == 200, result.text
         body = result.json()
         assert body["status"] == "NO_READY_DOCUMENTS"
-        if mode == "agent":
-            assert body["session_id"] == "mode-test" and body["question_id"]
-            assert body["execution_status"] == "SUCCEEDED"
-            assert (await client.get("/api/chat/sessions")).status_code == 200
-        else:
-            assert body == {"status": "NO_READY_DOCUMENTS", "answer": None, "citations": [], "model_name": None, "message": "当前没有可用文件"}
-            assert (await client.get("/api/chat/sessions")).status_code == 404
-    if mode == "agent":
-        await application.state.chat_runner.close()
+        assert body["session_id"] == "mode-test" and body["question_id"]
+        assert body["execution_status"] == "SUCCEEDED"
+        assert (await client.get("/api/chat/sessions")).status_code == 200
+    await application.state.chat_runner.close()
 
 
 @pytest.mark.parametrize("value", ["", " ", "AGENT", "fallback", "invalid"])
@@ -63,7 +60,7 @@ def test_process_environment_selects_mode_over_dotenv(monkeypatch):
 @pytest.mark.parametrize("mode", ["single", "agent", "invalid"])
 def test_real_module_startup_obeys_process_configuration(mode):
     environment = {**os.environ, "RAG_MODE": mode}
-    command = "import app.main; assert hasattr(app.main.app.state, 'chat_runner') == " + repr(mode == "agent")
+    command = "import app.main; assert app.main.app.state.chat_runner.store.rag_settings.mode == " + repr(mode)
     result = subprocess.run([sys.executable, "-c", command], cwd=Path(__file__).resolve().parents[1],
                             env=environment, capture_output=True, text=True, timeout=25)
     if mode == "invalid":
