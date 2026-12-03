@@ -118,11 +118,11 @@ def subject(text: str) -> str:
     for pattern in ROLES.values():
         value = re.sub(pattern, "", value)
     value = FREQUENCY.sub("", MEASURE.sub("", value))
-    for key, pattern in SUBJECTS.items():
-        value = re.sub(pattern, key, value)
     for term in sorted(STOP | {"中国", "韩国", "중국", "한국", "成年", "성인", "入境", "进境", "입국",
                                "合计", "容量", "总量", "的", "为", "规定", "携带", "适用"}, key=len, reverse=True):
         value = value.replace(term, "")
+    for key, pattern in SUBJECTS.items():
+        value = re.sub(pattern, key, value)
     return re.sub(r"[^a-z\u3400-\u9fff\uac00-\ud7a3]", "", re.sub(NUMBER, "", value))
 
 
@@ -146,10 +146,20 @@ def measure_subjects(prefix: str) -> list[str]:
     return [value] if value else []
 
 
-def bound_atoms(text: str) -> list[tuple[dict[str, str], list[str]]]:
+def same_subject(left: str, right: str) -> bool:
+    if left in SUBJECTS or right in SUBJECTS:
+        return left == right
+    return bool(anchor(left, right))
+
+
+def requested_subject(name: str, target: str) -> bool:
+    return name in target if name in SUBJECTS else bool(anchor(name, target))
+
+
+def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[str, str], list[str]]]:
     """Literal measures/frequencies with local item context; no source mutation."""
     result: list[tuple[dict[str, str], list[str]]] = []
-    previous_subjects: list[str] = []
+    previous_subjects: list[str] = list(context or [])
     for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(text)):
         end = 0
         for match in MEASURE.finditer(clause):
@@ -163,6 +173,23 @@ def bound_atoms(text: str) -> list[tuple[dict[str, str], list[str]]]:
             subjects = measure_subjects(prefix) if prefix else previous_subjects
             result.extend((atom, subjects) for atom in limits(match.group()))
     return result
+
+
+def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, bool]:
+    """Select a literal HK/MO sub-branch, never infer a travel origin."""
+    marker = re.search(r"其中[，,]?\s*自香港", compact(unit))
+    if not marker:
+        return unit, "", False
+    # Work on normalized text only for comparison; source_unit stays untouched.
+    text = compact(unit)
+    origin = compact(str(known.get('departure_region', '')))
+    non_hk = origin in {'kr', 'non_hk_mo'} or bool(re.search(r'非港澳|韩国|한국', question))
+    hk = origin in {'hk', 'mo', 'hk_or_mo'} or bool(re.search(r'香港|澳门', question))
+    if hk and not non_hk:
+        return text[marker.start():].removeprefix('其中'), 'HK_MO', False
+    if non_hk and not hk:
+        return text[:marker.start()], 'NON_HK_MO', False
+    return '', 'UNRESOLVED_ORIGIN', True
 
 
 def source_units(text: str) -> list[str]:
@@ -231,7 +258,6 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     selected = {s["chunk_id"] for s in audit.get("core_support", [])}
     if selected and not any(item.hit.chunk_id in selected for item in evidence):
         return []  # Invalid audit support is not authority to invent a source.
-    electronic = bool(re.search(r"电子烟|전자담배", question + str(known.get("item_name", ""))))
     result: list[dict] = []
     for item in evidence:
         # core_claim/core_support can omit a requested item. They annotate the
@@ -243,9 +269,16 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                            "source_unit": item.hit.text, "required_limits": [],
                            "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits"})
         for unit in units:
+            branch, scope, origin_missing = applicable_branch(unit, question, known)
+            if origin_missing:
+                result.append({'conclusion': claim, 'applicability': dict(known),
+                               'chunk_id': item.hit.chunk_id, 'evidence_id': item.evidence_id,
+                               'source_unit': unit, 'required_limits': [],
+                               'binding_error': 'Departure region is needed to select the applicable limit'})
+                continue
             previous_subjects: list[str] = []
             exceptions = [c for c in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)) if EXCEPTION.match(c)]
-            for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)):
+            for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(branch)):
                 # The existing audit must resolve exception applicability. Never
                 # inherit a later branch's limits into the main rule by proximity.
                 if EXCEPTION.match(clause):
@@ -254,7 +287,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                 bindings = bound_atoms(clause)
                 measures = [(a, names) for a, names in bindings
                             if a["kind"] == "measure" and any(
-                                anchor(name, target) or (electronic and name in {"device", "cartridge", "liquid"})
+                                requested_subject(name, target)
                                 for name in names)]
                 frequencies = [(a, names) for a, names in bindings if a["kind"] == "frequency"]
                 # An immediately attached bare frequency is in the same selected
@@ -268,8 +301,14 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                         "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
                         "source_unit": unit, "exceptions_for_scope_review": exceptions,
                         "comparison_clause": clause, "required_limits": [atom],
-                        "required_subjects": names})
-                previous_subjects = measures[-1][1] if measures else []
+                        "required_subjects": names, "branch_scope": scope})
+                if measures:
+                    previous_subjects = list(dict.fromkeys(previous_subjects + [n for _, names in measures for n in names]))
+                elif bindings and not bare_frequency:
+                    # Other items in the same source row do not erase its
+                    # trailing row-wide frequency; a new identity does.
+                    if roles(clause):
+                        previous_subjects = []
     return result
 
 
@@ -279,26 +318,47 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         if check.get("binding_error"):
             missing.append({**check, "missing_limits": []})
             continue
-        candidates = []
+        equivalent = [c for c in checks if not c.get('binding_error')
+                      and compact(c['source_unit']) == compact(check['source_unit'])
+                      and c.get('branch_scope') == check.get('branch_scope')
+                      and c['applicability'] == check['applicability']
+                      and c['required_limits'] == check['required_limits']
+                      and c.get('required_subjects') == check.get('required_subjects')]
+        allowed = {c['evidence_id'] for c in equivalent}
+        candidates: list[tuple[dict[str, str], list[str]]] = []
+        contexts: dict[str, list[str]] = {}
         for unit in _conclusion_units(answer):
             if valid_ids is None:
-                candidates.append(unit)
+                candidates.extend(bound_atoms(unit))
                 continue
-            if check["evidence_id"] not in valid_ids:
+            if not allowed.intersection(valid_ids):
                 continue
             # A trailing reference covers the preceding span, not a later
             # item's measure with a different reference in the same sentence.
             end = 0
             for cited in re.finditer(r"(?:\[E\d+\]\s*)+", unit):
-                if f'[{check["evidence_id"]}]' in cited.group():
-                    candidates.append(unit[end:cited.start()])
+                ids = set(re.findall(r'E\d+', cited.group()))
+                for eid in ids & valid_ids:
+                    span = unit[end:cited.start()]
+                    bindings = bound_atoms(span, contexts.get(eid))
+                    # Only a bare frequency sentence may inherit prior items.
+                    bare = compact(span).strip('，,；;。！？!?.')
+                    if not FREQUENCY.fullmatch(bare):
+                        bindings = bound_atoms(span)
+                    if eid in allowed:
+                        candidates.extend(bindings)
+                    named = [n for atom, names in bindings if atom['kind'] == 'measure' for n in names]
+                    if named:
+                        contexts[eid] = list(dict.fromkeys(named))
+                    elif not FREQUENCY.fullmatch(bare):
+                        contexts.pop(eid, None)
                 end = cited.end()
-        present = [binding for unit in candidates for binding in bound_atoms(unit)]
+        present = candidates
         required_subjects = check.get("required_subjects", subject(check.get("comparison_clause", "")))
         if isinstance(required_subjects, str):
             required_subjects = [required_subjects] if required_subjects else []
         absent = [atom for atom in check["required_limits"] if not any(
-            atom == found and required_subjects and any(anchor(a, b) for a in required_subjects for b in names)
+            atom == found and required_subjects and any(same_subject(a, b) for a in required_subjects for b in names)
             for found, names in present)]
         if absent:
             missing.append({**check, "missing_limits": absent})
