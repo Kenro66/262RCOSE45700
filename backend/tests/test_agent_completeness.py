@@ -308,3 +308,93 @@ def test_role_description_without_a_measure_is_not_a_missing_policy_limit():
     checks = rule_checks('旅客携带物品有什么规定？', {}, [Evidence('E1', hit(text='适用于普通旅客。'))],
                          {'core_claim': '适用规则', 'core_support': [{'chunk_id': 'chunk_1'}]})
     assert checks == []
+
+
+def test_real_table_equal_device_number_cannot_cover_omitted_cartridge():
+    source = SearchHit.model_validate(REAL_TABLE['hit'])
+    checks = rule_checks(QUESTION, {}, [Evidence('E1', source)],
+                         {'core_claim': CLAIM, 'core_support': [{'chunk_id': source.chunk_id}]})
+    feedback = missing_limits('烟具1个，烟液2毫升，一天一次。[E1]', checks, {'E1'})
+    assert any('烟弹' in c['comparison_clause'] for c in feedback)
+    assert not missing_limits('烟具1个，烟弹1个，烟液2毫升，一天一次。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('split_sources', [False, True])
+@pytest.mark.asyncio
+async def test_upstream_omitted_cash_is_independently_detected(split_sources):
+    question = '中国入境设备和现金限额是什么？'
+    source = '设备限量2个，现金限额500美元。'
+    if split_sources:
+        evidence = [Evidence('E1', hit(text='设备限量2个。')),
+                    Evidence('E2', hit(text='现金限额500美元。').model_copy(update={'chunk_id': 'cash_chunk'}))]
+        checks = rule_checks(question, {}, evidence,
+                             {'core_claim': '设备限量2个。', 'core_support': [{'chunk_id': 'chunk_1'}]})
+        assert any(c['evidence_id'] == 'E2' for c in checks)
+        assert missing_limits('设备限量2个。[E1]', checks, {'E1'})
+    else:
+        llm = LimitLLM('设备限量2个。', '设备限量2个。[E1]',
+                       '设备限量2个，现金限额500美元。[E1]')
+        result, _ = await run_rule(question, source, llm)
+        assert result.response.status == ChatStatus.ANSWERED
+        assert len(generated(llm)) == 2
+        assert generated(llm)[0]['previous_evidence_check']['core_claim_missing_limits']
+
+
+@pytest.mark.parametrize('answer', [
+    '烟弹1个，烟具2个。[E1]',  # Swapping equal units must not cover each item's value.
+    '烟具1个，烟弹2毫升。[E1]',
+    '烟具1个。[E1] 烟弹2个。[E2]',
+    '烟具1个[E1]，烟弹2个[E2]。',
+    '烟具1个，2个。[E1]',
+])
+def test_item_value_unit_and_source_must_match_together(answer):
+    checks = rule_checks('烟具和烟弹限量是多少？', {},
+                         [Evidence('E1', hit(text='烟具1个，烟弹2个。'))], {})
+    assert missing_limits(answer, checks, {'E1', 'E2'})
+    assert not missing_limits('烟具1个，烟弹2个。[E1]', checks, {'E1'})
+
+
+def test_question_not_core_claim_selects_required_subjects_only():
+    checks = rule_checks('设备限量是多少？', {},
+                         [Evidence('E1', hit(text='设备2个，现金500美元。'))],
+                         {'core_claim': '设备2个，现金500美元。', 'core_support': [{'chunk_id': 'chunk_1'}]})
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert all(a['unit'] != 'usd' for c in checks for a in c['required_limits'])
+
+
+@pytest.mark.asyncio
+async def test_real_table_missing_cartridge_uses_one_repair_then_refuses():
+    llm = LimitLLM(CLAIM, '烟具1个，烟液2毫升，一天一次。[E1]')
+    result, _ = await run_rule(QUESTION, REAL_TABLE['hit']['text'], llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert len(generated(llm)) == 2
+    assert not result.response.citations
+
+
+@pytest.mark.parametrize('answer', ['烟具和烟弹各1个。[E1]', '기기와 팟 각각 1개입니다.[E1]'])
+def test_explicit_each_can_cover_both_named_items(answer):
+    checks = rule_checks('烟具和烟弹限量是多少？', {},
+                         [Evidence('E1', hit(text='烟具1个，烟弹1个。'))], {})
+    assert not missing_limits(answer, checks, {'E1'})
+
+
+@pytest.mark.asyncio
+async def test_complete_answer_with_incomplete_core_claim_adds_no_generation():
+    answer = '设备2个，现金500美元。[E1]'
+    llm = LimitLLM('设备2个。', answer)
+    result, _ = await run_rule('中国入境设备和现金限额？', '设备2个，现金500美元。', llm)
+    assert result.response.status == ChatStatus.ANSWERED
+    assert len(generated(llm)) == 1
+
+
+@pytest.mark.asyncio
+async def test_real_table_missing_cartridge_is_repaired_without_extra_retrieval():
+    good = '烟具1个，烟弹1个，烟液2毫升，一天一次。[E1]'
+    llm = LimitLLM(CLAIM, '烟具1个，烟液2毫升，一天一次。[E1]', good)
+    result, deps = await run_rule(QUESTION, REAL_TABLE['hit']['text'], llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
+    assert len(generated(llm)) == 2 and result.state.retrieval_count == 1
+    feedback = generated(llm)[1]['validation_feedback']['completeness_feedback']
+    assert any('cartridge' in c['required_subjects'] for c in feedback)
+    assert result.response.citations[0].quote == REAL_TABLE['hit']['text']
+    deps['retrieve_fn'].assert_awaited_once()
