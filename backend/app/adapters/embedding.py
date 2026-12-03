@@ -1,6 +1,8 @@
 """BGE-M3 dense CPU embeddings. Remote protocol is not yet specified."""
 
 from functools import lru_cache
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from threading import RLock, Event
 from contextvars import copy_context
 from contextlib import contextmanager
@@ -24,7 +26,45 @@ class EmbeddingError(RuntimeError):
 
 
 class RemoteEmbeddingUnavailable(EmbeddingError):
-    pass
+    def __init__(self, message: str, *, retry_after: float | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def _retry_after(value: str | None) -> float | None:
+    if value is None:
+        return None
+    try:
+        seconds = float(value)
+    except ValueError:
+        try:
+            date = parsedate_to_datetime(value)
+            if date.tzinfo is None:
+                date = date.replace(tzinfo=timezone.utc)
+            seconds = (date - datetime.now(timezone.utc)).total_seconds()
+        except (ValueError, TypeError, OverflowError):
+            return None
+    return seconds if isfinite(seconds) and seconds > 0 else None
+
+
+def _wait_before_retry(error: RemoteEmbeddingUnavailable, deadline: float) -> bool:
+    # A retry is optional; preserve remaining CPU fallback budget if it cannot fit.
+    delay = max(.5, error.retry_after or 0.)
+    _remaining()
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise EmbeddingError("Embedding total deadline exhausted")
+    if delay >= remaining:
+        return False
+    until = time.monotonic() + delay
+    while True:
+        _remaining()
+        now = time.monotonic()
+        if now >= deadline:
+            raise EmbeddingError("Embedding total deadline exhausted")
+        if now >= until:
+            return True
+        time.sleep(min(.05, until - now, deadline - now))
 
 
 _CPU_LOCK = RLock()
@@ -115,8 +155,10 @@ def _remote_embed_texts(texts: list[str], config: dict[str, str]) -> list[list[f
     except httpx.TimeoutException:
         raise RemoteEmbeddingUnavailable("Remote embedding request timed out") from None
     except httpx.HTTPStatusError as exc:
-        error = RemoteEmbeddingUnavailable if exc.response.status_code == 429 or 500 <= exc.response.status_code <= 599 else EmbeddingError
-        raise error(f"Remote embedding service returned HTTP {exc.response.status_code}") from None
+        message = f"Remote embedding service returned HTTP {exc.response.status_code}"
+        if exc.response.status_code == 429 or 500 <= exc.response.status_code <= 599:
+            raise RemoteEmbeddingUnavailable(message, retry_after=_retry_after(exc.response.headers.get("Retry-After"))) from None
+        raise EmbeddingError(message) from None
     except httpx.RequestError:
         raise RemoteEmbeddingUnavailable("Remote embedding connection failed") from None
     except ValueError:
@@ -235,7 +277,9 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     def cpu():
         with _cpu_slot():
             _remaining()
-            return _cpu_embed_texts(texts, {**config, "EMBEDDING_BASE_URL": ""})
+            result = _cpu_embed_texts(texts, {**config, "EMBEDDING_BASE_URL": ""})
+            _remaining()  # Synchronous inference may finish after cancellation/deadline.
+            return result
     if backend == "cpu":
         # Keep legacy CPU configuration checks and avoid network calls.
         if config.get("EMBEDDING_BASE_URL", "").strip():
@@ -260,9 +304,10 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         _remaining()
         try:
             return _bounded_embedding(lambda: _remote_embed_texts(texts, config), min(remaining, remote_timeout))
-        except RemoteEmbeddingUnavailable:
-            if attempt < retries:
+        except RemoteEmbeddingUnavailable as error:
+            if attempt < retries and _wait_before_retry(error, deadline):
                 continue
+            break
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise EmbeddingError("No time remaining for CPU fallback")
