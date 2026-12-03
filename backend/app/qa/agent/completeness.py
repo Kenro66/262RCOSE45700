@@ -30,7 +30,7 @@ FREQUENCY = re.compile(
     r"(?P<word>하루|일주일|한달)(?:에|당)?(?:최대|총)?(?P<wc>" + NUMBER + r")(?:회|번)")
 STOP = {"免税", "限量", "限额", "数量", "上限", "不超过", "以下", "最多", "一般", "旅客",
         "한도", "이하", "이상", "까지", *UNIT}
-EXCEPTION = re.compile(r"^(?:但是|但|除|例外|不适用|다만|단[,，:]?|제외|예외)")
+EXCEPTION = re.compile(r"^(?:其中|但是|但|除|例外|不适用|다만|단[,，:]?|제외|예외)")
 
 # Comparison-only vocabulary: no policy amounts, frequencies or state rewrites.
 ROLES = {
@@ -126,6 +126,45 @@ def subject(text: str) -> str:
     return re.sub(r"[^a-z\u3400-\u9fff\uac00-\ud7a3]", "", re.sub(NUMBER, "", value))
 
 
+def measure_subjects(prefix: str) -> list[str]:
+    """Bind a measure locally, not to every noun in its containing sentence.
+
+    Alternatives name a product group (cartridges OR combined products), while
+    an explicit 'each' may give several named items the same limit. A bare
+    number has no item and cannot discharge another item's obligation.
+    """
+    # Labels before a colon are not the measured item (and can coincidentally
+    # overlap the question); keep the local noun phrase after that boundary.
+    prefix = re.split(r"[:：]", prefix)[-1]
+    named = sorted((m.start(), key) for key, pattern in SUBJECTS.items()
+                   for m in re.finditer(pattern, prefix))
+    if named:
+        if re.search(r"各|均|分别|각각", prefix):
+            return list(dict.fromkeys(key for _, key in named))
+        return [named[0][1] if re.search(r"或者|또는|혹은", prefix) else named[-1][1]]
+    value = subject(prefix)
+    return [value] if value else []
+
+
+def bound_atoms(text: str) -> list[tuple[dict[str, str], list[str]]]:
+    """Literal measures/frequencies with local item context; no source mutation."""
+    result: list[tuple[dict[str, str], list[str]]] = []
+    previous_subjects: list[str] = []
+    for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(text)):
+        end = 0
+        for match in MEASURE.finditer(clause):
+            subjects = measure_subjects(clause[end:match.start()])
+            result.extend((atom, subjects) for atom in limits(match.group()))
+            previous_subjects = subjects
+            end = match.end()
+        for match in FREQUENCY.finditer(clause):
+            prefix = clause[end:match.start()] if match.start() >= end else clause[:match.start()]
+            prefix = re.sub(r"^(?:이하|이상|이며|이고|입니다|은|는|에|당|최대|총|만|및)*$", "", prefix)
+            subjects = measure_subjects(prefix) if prefix else previous_subjects
+            result.extend((atom, subjects) for atom in limits(match.group()))
+    return result
+
+
 def source_units(text: str) -> list[str]:
     # A parent heading terminates the previous row (e.g. a new goods category).
     boundaries = sorted({0, len(text), *(m.start() for m in ROW.finditer(text)),
@@ -188,12 +227,15 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     feedback. A bare frequency cannot cross a new subject or exception.
     """
     claim = audit.get("core_claim") or question
+    target = subject(question + " " + str(known.get("item_name", "")))
     selected = {s["chunk_id"] for s in audit.get("core_support", [])}
-    claim_limits = limits(claim)
+    if selected and not any(item.hit.chunk_id in selected for item in evidence):
+        return []  # Invalid audit support is not authority to invent a source.
+    electronic = bool(re.search(r"电子烟|전자담배", question + str(known.get("item_name", ""))))
     result: list[dict] = []
     for item in evidence:
-        if selected and item.hit.chunk_id not in selected:
-            continue
+        # core_claim/core_support can omit a requested item. They annotate the
+        # audit, but must not gate this independent question/source check.
         units, unresolved = bound_units(question, known, source_units(item.hit.text))
         if unresolved:
             result.append({"conclusion": claim, "applicability": dict(known),
@@ -201,27 +243,33 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                            "source_unit": item.hit.text, "required_limits": [],
                            "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits"})
         for unit in units:
-            previous_measure = False
+            previous_subjects: list[str] = []
             exceptions = [c for c in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)) if EXCEPTION.match(c)]
             for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)):
                 # The existing audit must resolve exception applicability. Never
                 # inherit a later branch's limits into the main rule by proximity.
                 if EXCEPTION.match(clause):
                     break
-                atoms = limits(clause)
-                relevant = bool(anchor(subject(clause), subject(claim)))
-                measures = [a for a in atoms if a["kind"] == "measure" and (not selected or a in claim_limits)]
-                frequencies = [a for a in atoms if a["kind"] == "frequency"]
+                relevant = bool(anchor(subject(clause), target))
+                bindings = bound_atoms(clause)
+                measures = [(a, names) for a, names in bindings
+                            if a["kind"] == "measure" and any(
+                                anchor(name, target) or (electronic and name in {"device", "cartridge", "liquid"})
+                                for name in names)]
+                frequencies = [(a, names) for a, names in bindings if a["kind"] == "frequency"]
                 # An immediately attached bare frequency is in the same selected
                 # rule row. A new noun/category or exception cannot inherit it.
                 bare_frequency = bool(FREQUENCY.fullmatch(clause.removesuffix("만허용한다").removesuffix("만가능하다")))
-                required = (measures if relevant else []) + (frequencies if relevant or (previous_measure and bare_frequency) else [])
-                if required:
+                required = measures + (
+                    [(a, names or previous_subjects) for a, names in frequencies]
+                    if relevant or (previous_subjects and bare_frequency) else [])
+                for atom, names in required:
                     result.append({"conclusion": claim, "applicability": dict(known),
                         "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
                         "source_unit": unit, "exceptions_for_scope_review": exceptions,
-                        "comparison_clause": clause, "required_limits": required})
-                previous_measure = bool(relevant and measures)
+                        "comparison_clause": clause, "required_limits": [atom],
+                        "required_subjects": names})
+                previous_subjects = measures[-1][1] if measures else []
     return result
 
 
@@ -231,10 +279,27 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         if check.get("binding_error"):
             missing.append({**check, "missing_limits": []})
             continue
-        candidates = [u for u in _conclusion_units(answer) if valid_ids is None or (
-            check["evidence_id"] in valid_ids and f'[{check["evidence_id"]}]' in u)]
-        present = [atom for unit in candidates for atom in limits(unit)]
-        absent = [atom for atom in check["required_limits"] if atom not in present]
+        candidates = []
+        for unit in _conclusion_units(answer):
+            if valid_ids is None:
+                candidates.append(unit)
+                continue
+            if check["evidence_id"] not in valid_ids:
+                continue
+            # A trailing reference covers the preceding span, not a later
+            # item's measure with a different reference in the same sentence.
+            end = 0
+            for cited in re.finditer(r"(?:\[E\d+\]\s*)+", unit):
+                if f'[{check["evidence_id"]}]' in cited.group():
+                    candidates.append(unit[end:cited.start()])
+                end = cited.end()
+        present = [binding for unit in candidates for binding in bound_atoms(unit)]
+        required_subjects = check.get("required_subjects", subject(check.get("comparison_clause", "")))
+        if isinstance(required_subjects, str):
+            required_subjects = [required_subjects] if required_subjects else []
+        absent = [atom for atom in check["required_limits"] if not any(
+            atom == found and required_subjects and any(anchor(a, b) for a in required_subjects for b in names)
+            for found, names in present)]
         if absent:
             missing.append({**check, "missing_limits": absent})
     return missing
