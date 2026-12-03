@@ -126,6 +126,15 @@ def literal_object(context: str, begin: int, end: int) -> set[str]:
         if next_number is None or nearest[0] < next_number.start():
             return {nearest[2]}
     # No recognized item is not proof that the answer omitted its subject.
+    suffix = context[end:]
+    suffix = re.sub(r"^(?:以内|以下|以上|이하|이내|이상|미만|초과)", "", suffix)
+    suffix = re.sub(r"(?:\[e[0-9]+\])", "", suffix)
+    suffix = re.sub(r"^(?:的|분의)", "", suffix).strip(".。")
+    suffix = re.sub(r"^物品(?:应当申报|须申报|需要申报)?$", "", suffix)
+    if not re.fullmatch(r"(?:한도|수량)?(?:입니다|이다|입니다만|만|까지|이내입니다|이하입니다|이상입니다)?", suffix):
+        trailing = re.match(r"[\u3400-\u9fff]{2,}|[가-힣]{2,}", suffix)
+        if trailing:
+            return {"unknown:" + trailing[0]}
     prefix = context[:begin]
     for pattern in ROLES.values():
         prefix = re.sub(pattern, "", prefix)
@@ -159,8 +168,8 @@ def equivalent(candidate: dict, sources: list[dict]) -> bool:
 # consume their positive substring; no comparison is inferred from a union of
 # words on opposite sides of the number.
 PREFIX = {
-    "gte": r"不少于|不低于|不小于|至少|최소",
-    "lte": r"不得超过|不能超过|不应超过|不超过|不高于|不大于|至多|最多|최대",
+    "gte": r"不得低于|不能低于|不应低于|不得少于|不得小于|不少于|不低于|不小于|至少|최소",
+    "lte": r"不得高于|不能高于|不应高于|不得大于|不得超过|不能超过|不应超过|不超过|不高于|不大于|至多|最多|최대",
     "lt": r"不满|未满|少于|低于|小于",
     "gt": r"超过|高于|大于",
 }
