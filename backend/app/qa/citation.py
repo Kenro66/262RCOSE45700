@@ -113,7 +113,7 @@ def _numbers(text: str) -> set:
 
 def has_unsupported_numbers(text: str, citations: Sequence[Citation]) -> bool:
     """Validate every occurrence against intact rules from its cited sources."""
-    from .numeric_equivalence import equivalent, literals
+    from .numeric_equivalence import equivalent, literals, normalized_numeric_span
     sources = {c.evidence_id: literals(c.quote) for c in citations}
     quotes = {c.evidence_id: c.quote for c in citations}
     for unit in _conclusion_units(text):
@@ -135,6 +135,6 @@ def has_unsupported_numbers(text: str, citations: Sequence[Citation]) -> bool:
             local = normalized[begin:min(ends) if ends else len(normalized)].strip("。.;；,，")
             if not re.search(r"[^0-9,.]", local):
                 return True
-            if not any(local in re.sub(r"\s+", "", unicodedata.normalize("NFKC", quotes.get(key, "")).casefold()) for key in ids):
+            if not any(normalized_numeric_span(local) in normalized_numeric_span(quotes.get(key, "")) for key in ids):
                 return True
     return False

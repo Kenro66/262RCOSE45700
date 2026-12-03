@@ -193,7 +193,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     claim = audit.get("core_claim") or question
     selected = {s["chunk_id"] for s in audit.get("core_support", [])}
     claim_limits = limits(claim)
-    result: list[dict] = _audited_conditions(question, evidence, audit)
+    result: list[dict] = _audited_conditions(question, evidence, audit, known)
     for item in evidence:
         if selected and item.hit.chunk_id not in selected:
             continue
@@ -264,12 +264,12 @@ def _qualitative_present(atom: dict, candidates: list[str]) -> bool:
         return (any(atom["name"] in _purpose_names(compact(unit)) for unit in candidates)
                 and not any(_contrary_purpose(atom["name"], unit) for unit in candidates))
     if atom["kind"] == "scope_relation":
-        return any(all(term in _scope_text(unit) for term in (atom["from"], atom["to"]))
-                   and _negative_scope(unit) for unit in candidates)
+        relations = set().union(*(_scope_polarities(unit, atom["from"], atom["to"]) for unit in candidates))
+        return relations == {"not_applicable"}
     return False
 
 
-def _audited_conditions(question: str, evidence: list[Evidence], audit: dict) -> list[dict]:
+def _audited_conditions(question: str, evidence: list[Evidence], audit: dict, known: dict) -> list[dict]:
     core_ids = {s["chunk_id"] for s in audit.get("core_support", [])}
     supported = {s["chunk_id"] for name in ("applicability", "exceptions", "complete_answer")
                  if audit.get(name, {}).get("status") == "supported" and audit[name].get("affects_core")
@@ -277,7 +277,7 @@ def _audited_conditions(question: str, evidence: list[Evidence], audit: dict) ->
     cores = [e for e in evidence if e.hit.chunk_id in core_ids]
     checks = []
     for item in evidence:
-        if item.hit.chunk_id not in supported:
+        if item.hit.chunk_id not in supported | core_ids:
             continue
         parsed = _article_body(item.hit.text)
         linked = item.hit.chunk_id in core_ids
@@ -291,10 +291,9 @@ def _audited_conditions(question: str, evidence: list[Evidence], audit: dict) ->
         # Only leading reference clauses or a single-clause core can supply a
         # global use restriction; do not import a later category's condition.
         body = parsed[2] if parsed else compact(item.hit.text)
-        if item.hit.chunk_id in core_ids and re.search(r"[（(][一二三四0-9]+[）)]|[①②③]", body):
-            body = ""
-        body = re.split(r"但是|但|다만|例外|예외", body, maxsplit=1)[0]
-        required = [{"kind": "condition", "name": name} for name in _purpose_names(compact(body))]
+        units = _purpose_units(body, question, known)
+        required = [{"kind": "condition", "name": name}
+                    for unit in units for name in _purpose_names(compact(unit))]
         required.extend(_scope_obligations(question, audit.get("core_claim", ""), item.hit.text))
         if required:
             checks.append({"conclusion": audit.get("core_claim", question), "chunk_id": item.hit.chunk_id,
@@ -307,14 +306,12 @@ def _scope_obligations(question: str, claim: str, source: str) -> list[dict]:
     # Bounded negative applicability question, grounded in distinct enumerated
     # source items. Unknown relations remain with the existing evidence audit.
     query = compact(question)
-    match = re.search(r"对(?P<from>[\u3400-\u9fff]{2,12}?)的(?:总值|金额|数量)条件也适用于(?P<to>[\u3400-\u9fff]{2,12}?)(?:吗|么)", query)
+    match = re.search(r"对(?P<from>[\u3400-\u9fff]{2,12}?)的(?:总值|金额|数量)条件(?:是否也|是否|也)?适用于(?P<to>[\u3400-\u9fff]{2,12}?)(?:吗|么)", query)
     if match is None:
         match = re.search(r"(?P<from>[가-힣]{2,16}?)에대한(?:총액|금액|수량)조건(?:이|은)(?P<to>[가-힣]{2,16}?)에도?적용", query)
     if match is None:
         return []
     left, right = _scope_text(match["from"]), _scope_text(match["to"])
-    if not all(term in _scope_text(claim) for term in (left, right)) or not _negative_scope(claim):
-        return []
     rows = [_scope_text(r) for r in re.split(r"[（(][一二三四五六七八九0-9]+[）)]|[①②③④⑤]", source)[1:]]
     a = [r for r in rows if left in r and right not in r]
     b = [r for r in rows if right in r and left not in r]
@@ -358,3 +355,39 @@ def _scope_text(text: str) -> str:
 def _negative_scope(text: str) -> bool:
     text = compact(text)
     return bool(re.search(r"(?<!并非)(?<!不是)不适用|不能套用|적용되지않|적용할수없|해당하지않", text))
+
+
+def _scope_polarities(text: str, left: str, right: str) -> set[str]:
+    """Only a condition's named owner -> target relation satisfies the ledger."""
+    text = _scope_text(text)
+    zh = (re.escape(left) + r"的?(?:总值|金额|数量)条件(?:也|并)?"
+          r"(?P<relation>不适用于|不能套用于|适用于)" + re.escape(right))
+    ko = (re.escape(left) + r"(?:에대한|의)(?:총액|금액|수량)조건(?:은|이)?"
+          + re.escape(right) + r"에도?(?P<relation>적용되지않|적용할수없|해당하지않|적용됩|적용된|적용한다)")
+    found = set()
+    for pattern in (zh, ko):
+        for match in re.finditer(pattern, text):
+            found.add("not_applicable" if _negative_scope(match["relation"]) else "applicable")
+    return found
+
+
+def _purpose_units(body: str, question: str, known: dict) -> list[str]:
+    """Leading restrictions are shared; enumerated items retain their subjects."""
+    rows = re.split(r"[（(][一二三四五六七八九十0-9]+[）)]|[①②③④⑤⑥⑦⑧⑨⑩]", body)
+    def truncate(text: str) -> str:
+        return re.split(r"但是|但|다만|例外|예외", text, maxsplit=1)[0]
+    target = compact(question + " " + str(known.get("item_name", "")))
+    target_subjects = {key for key, pattern in SUBJECTS.items() if re.search(pattern, target)}
+    target_roles = roles(question) | roles(str(known.get("traveler_status", "")))
+    def compatible(unit):
+        names = {key for key, pattern in SUBJECTS.items() if re.search(pattern, compact(unit))}
+        return not names or (len(target_subjects) == 1 and names == target_subjects)
+    prefix = re.split(r"[。；;]", truncate(rows[0]))
+    result = [unit for unit in prefix if compatible(unit)]
+    for row in rows[1:]:
+        row_subjects = {key for key, pattern in SUBJECTS.items() if re.search(pattern, compact(row))}
+        row_roles = roles(row)
+        if (len(target_subjects) == 1 and row_subjects == target_subjects
+                and (not row_roles or row_roles == target_roles)):
+            result.append(truncate(row))
+    return result

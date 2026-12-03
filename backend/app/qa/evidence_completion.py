@@ -336,7 +336,7 @@ def _article_body(text: str) -> tuple[str, int, str] | None:
     return None
 
 
-def _local_references(body: str, language: str) -> set[int]:
+def _local_reference_match(body: str, language: str) -> re.Match | None:
     # Do not accept mentions, negated applicability, quotations, external law
     # titles, article ranges, or paragraph/item references as article-wide links.
     if language == "zh":
@@ -347,8 +347,14 @@ def _local_references(body: str, language: str) -> set[int]:
         article = _KO_ARTICLE
         match = re.match(r"(?:이(?:고시|규정|법령)의?)?(?P<refs>" + article
                          + r"(?:(?:및|와|과|ㆍ|,)" + article + r")*)(?:에따른|에서정한|에서규정한)", body)
+    return match
+
+
+def _local_references(body: str, language: str) -> set[int]:
+    match = _local_reference_match(body, language)
     if match is None:
         return set()
+    article = _ZH_ARTICLE if language == "zh" else _KO_ARTICLE
     values = [_ordinal(m[1]) for m in re.finditer(article, match["refs"])]
     return {v for v in values if v is not None} if all(v is not None for v in values) else set()
 
@@ -359,11 +365,11 @@ def _reference_source(chunk: Chunk) -> tuple[str, int, str] | None:
     if parsed is None or heading is None or parsed[:2] != heading[:2] or chunk.language != parsed[0]:
         return None
     # A chunk containing a second article cannot supply an unambiguous owner.
-    first = re.match(_ZH_ARTICLE if parsed[0] == "zh" else _KO_ARTICLE, chunk.text.strip())
-    if first is None:
-        return None
-    tail = chunk.text.strip()[first.end():]
-    if re.search(r"(?:\n|[。.]\s*)(?:" + _ZH_ARTICLE + "|" + _KO_ARTICLE + ")", tail):
+    article = _ZH_ARTICLE if parsed[0] == "zh" else _KO_ARTICLE
+    local = _local_reference_match(parsed[2], parsed[0])
+    allowed = ({local.start("refs") + m.start() for m in re.finditer(article, local["refs"])}
+               if local is not None else set())
+    if any(m.start() not in allowed for m in re.finditer(article, parsed[2])):
         return None
     if chunk.content_hash is not None and chunk.content_hash != "sha256:" + hashlib.sha256(chunk.text.encode("utf-8")).hexdigest():
         return None

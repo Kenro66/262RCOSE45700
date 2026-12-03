@@ -3,16 +3,16 @@ import re
 import unicodedata
 from decimal import Decimal
 
-NUM = r"(?:[0-9]+(?:,[0-9]{3})*(?:[.][0-9]+)?|[零〇一二两三四五六七八九十百千]+|[일이삼사오육칠팔구십백천]+|열여덟|스물|다섯|여섯|한|두|세|네)"
+NUM = r"(?:[0-9]+(?:,[0-9]{3})*(?:[.][0-9]+)?|[零〇一二两三四五六七八九十百千万亿兆]+|[일이삼사오육칠팔구십백천]+|열여덟|스물|다섯|여섯|한|두|세|네)"
 UNITS = {"元人民币":"cny", "人民币":"cny", "위안":"cny", "rmb":"cny", "元":"cny",
          "美元":"usd", "달러":"usd", "usd":"usd", "韩元":"krw", "원":"krw",
          "周岁":"age", "岁":"age", "세":"age", "毫升":"ml", "밀리리터":"ml", "ml":"ml",
          "升":"l", "리터":"l", "l":"l", "个":"count", "件":"count", "개":"count", "支":"stick", "개비":"stick", "瓶":"bottle", "병":"bottle",
          "克":"g", "그램":"g", "g":"g", "千克":"kg", "킬로그램":"kg", "kg":"kg"}
-LITERAL = re.compile(r"(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")", re.I)
+LITERAL = re.compile(r"(?<![0-9零〇一二两三四五六七八九十百千万亿兆일이삼사오육칠팔구십백천])(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")", re.I)
 OBJECTS = {"baggage":r"行李物品|휴대품|휴대물품", "minor":r"未成年人|미성년자", "device":r"设备|装置|烟具|장비|기기",
            "liquid":r"烟液|액상|액체", "postal":r"寄递物品|우편물", "cash":r"现金|현금", "cartridge":r"烟弹|카트리지|팟",
-           "cigarette":r"香烟|卷烟|담배", "cigar":r"雪茄|시가", "tobacco":r"烟丝|잎담배", "perfume":r"香水|향수"}
+           "cigarette":r"香烟|卷烟|담배", "cigar":r"雪茄|시가", "tobacco":r"烟丝|잎담배", "perfume":r"香水|향수", "alcohol":r"酒精饮料|酒类|주류|술"}
 ROLES = {"nonresident":r"非居民旅客|비거주(?:자)?여행자", "resident":r"(?<!非)居民旅客|(?<!비)거주(?:자)?여행자"}
 
 
@@ -25,6 +25,20 @@ def integer(token: str) -> Decimal | None:
     korean = bool(re.search(r"[가-힣]",token))
     token = token.translate(str.maketrans("일이삼사오육칠팔구십백천", "一二三四五六七八九十百千"))
     digits = dict(zip("零〇一二两三四五六七八九", (0,0,1,2,2,3,4,5,6,7,8,9)))
+    if re.search(r"[万亿]", token):
+        for marker, scale in (("亿", 100000000), ("万", 10000)):
+            if marker not in token:
+                continue
+            if token.count(marker) != 1:
+                return None
+            high, low = token.split(marker)
+            if low and not low.startswith(("零", "〇")) and not re.search(r"[十百千万亿]", low):
+                return None  # A bare trailing digit after 万/亿 is colloquially ambiguous.
+            upper = integer(high) if high else None
+            lower = integer(low.lstrip("零〇")) if low.lstrip("零〇") else Decimal(0)
+            if upper is None or lower is None or upper <= 0 or upper >= scale or lower >= scale:
+                return None
+            return upper * scale + lower
     total, pending, previous, zero = 0, None, 10000, False
     for char in token:
         if char in digits:
@@ -53,8 +67,6 @@ def literals(text: str) -> list[dict]:
     found=[]
     for m in LITERAL.finditer(text):
         value=integer(m["num"])
-        if value is None:
-            continue
         start=max(text.rfind(mark,0,m.start()) for mark in "，,；;。!?！？")+1
         end=min([pos for mark in "，,；;。!?！？" if (pos:=text.find(mark,m.end()))>=0] or [len(text)])
         context=text[start:end]
@@ -63,7 +75,8 @@ def literals(text: str) -> list[dict]:
         annotation = re.match(r"^[(]([a-z]+)[)]", tail)
         if annotation and UNITS.get(annotation[1]) == UNITS[m["unit"].lower()]:
             tail = tail[annotation.end():]  # Only the same explicit currency alias.
-        tail = equivalent_annotation_tail(text, m, value, tail)
+        if value is not None:
+            tail = equivalent_annotation_tail(text, m, value, tail)
         bound = comparison(before, tail[:24])
         objects = literal_object(context, m.start()-start, m.end()-start)
         # Role is chosen from the closest preceding category, not all categories
@@ -73,7 +86,7 @@ def literals(text: str) -> list[dict]:
         found.append({"value":value,"unit":UNITS[m["unit"].lower()],"bound":bound,
                       "objects":objects,"role":role,"notation":m["num"],
                       "start":m.start(),"end":m.end(),"number_end":m.end("num"),"context":context,
-                      "nominal":bound == "eq" and not re.search(r"等于|恰好|정확히", before),
+                      "nominal":bound == "eq" and _nominal_fragment(context, m.start()-start, m.end()-start),
                       "object_options": ([{k for k,p in OBJECTS.items() if re.search(p,part)}
                                           for part in re.split(r"或者|또는|혹은",context)]
                                          if re.search(r"或者|또는|혹은", context) and len(list(LITERAL.finditer(context))) == 1 else [objects])})
@@ -112,13 +125,23 @@ def literal_object(context: str, begin: int, end: int) -> set[str]:
         nearest = min(following, key=lambda m: m[0])
         if next_number is None or nearest[0] < next_number.start():
             return {nearest[2]}
-    return set()
+    # No recognized item is not proof that the answer omitted its subject.
+    prefix = context[:begin]
+    for pattern in ROLES.values():
+        prefix = re.sub(pattern, "", prefix)
+    prefix = re.sub(r"(?:不得超过|不超过|不少于|不低于|不高于|不大于|不小于|至多|最多|至少|超过|低于|高于|小于|大于|不满|未满|최대|최소)$", "", prefix)
+    prefix = re.sub(r"(?:可以|允许|免税|携带|总值|金额|数量|容量|限额|额度|上限|限量|一般|该物品|物品|中国|韩国|合成规则|合成测试|为|是|的|合计|限于|仅限|은|는|이|가|수량|한도|총액)", "", prefix)
+    if re.search(r"(?:示例|例子|规定|规则|资料|예시|규정|자료)$", prefix):
+        return set()  # A rule/example label is not a newly named goods category.
+    unknown = re.search(r"[\u3400-\u9fff]{2,}|[가-힣]{2,}", prefix)
+    return {"unknown:" + unknown[0]} if unknown else set()
 
 
 def equivalent(candidate: dict, sources: list[dict]) -> bool:
     """One literal must be justified by one intact source rule, never a union."""
     matches = [s for s in sources if candidate["value"] == s["value"] and candidate["unit"] == s["unit"]
                and candidate["bound"] is not None and s["bound"] is not None
+               and candidate["value"] is not None
                and (candidate["bound"] == s["bound"] or (
                    candidate.get("nominal") and candidate["notation"] == s["notation"]))
                and candidate["role"] == s["role"]
@@ -137,7 +160,7 @@ def equivalent(candidate: dict, sources: list[dict]) -> bool:
 # words on opposite sides of the number.
 PREFIX = {
     "gte": r"不少于|不低于|不小于|至少|최소",
-    "lte": r"不超过|不高于|不大于|至多|最多|최대",
+    "lte": r"不得超过|不能超过|不应超过|不超过|不高于|不大于|至多|最多|최대",
     "lt": r"不满|未满|少于|低于|小于",
     "gt": r"超过|高于|大于",
 }
@@ -151,7 +174,8 @@ SUFFIX = {
 
 def comparison(before: str, after: str) -> str | None:
     found: list[str] = []
-    prefix = re.search(r"(" + "|".join(PREFIX.values()) + r")$", before)
+    operators = sorted((part for pattern in PREFIX.values() for part in pattern.split("|")), key=len, reverse=True)
+    prefix = re.search(r"(" + "|".join(operators) + r")$", before)
     if prefix:
         if re.search(r"并非|不是|非|不$", before[:prefix.start()]):
             return None
@@ -170,3 +194,17 @@ def comparison(before: str, after: str) -> str | None:
     if re.search(r"不|未|非|최소|최대", before[-4:]) or re.match(r"(?:이상|이하|미만|초과).*아니", after):
         return None
     return "eq"
+
+
+def _nominal_fragment(context: str, begin: int, end: int) -> bool:
+    """A bare table-like label/value has no asserted equality or obligation."""
+    labels = "|".join([*OBJECTS.values(), *ROLES.values(), "电子烟", "容量", "数量", "总值", "限额", "限量"])
+    return (re.fullmatch(r"(?:" + labels + r")*", context[:begin]) is not None
+            and re.fullmatch(r"(?:\[e[0-9]+\])*", context[end:]) is not None)
+
+
+def normalized_numeric_span(text: str) -> str:
+    """Keep the complete source wording while normalizing decimal typography."""
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).casefold())
+    return re.sub(r"[0-9]+(?:,[0-9]{3})*(?:[.][0-9]+)?",
+                  lambda m: format(Decimal(m[0].replace(",", "")).normalize(), "f"), text)
