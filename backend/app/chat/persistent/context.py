@@ -117,8 +117,10 @@ class ExecutionGuard:
             from app.adapters.generation import generate_text
             from app.adapters.config import settings
             from app.qa.agent.generation import agent_generator
-            # Workflow fallback uses the unchanged Single provider, not the Agent profile.
-            generator = agent_generator(settings(), generate_text) if source == "AGENT" else generate_text
+            from app.qa.generation import single_generator
+            # Single workflow fallback has its own schema, not an Agent task envelope.
+            generator = (agent_generator(settings(), generate_text) if source == "AGENT"
+                         else single_generator(settings(), generate_text))
             from app.adapters.generation import generation_execution_limits
             end = self.data.get("deadline_at")
             if end is not None and end.tzinfo is None:

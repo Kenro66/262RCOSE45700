@@ -276,11 +276,16 @@ async def test_single_rag_uses_shared_gemma_with_original_two_field_answer_contr
         return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps({
             "answer": "测试资料规定物品需要申报。[E1]", "insufficient_evidence": False})}}]})
     monkeypatch.setattr(generation, "settings", gemma_profile)
+    monkeypatch.setattr("app.qa.orchestrator.settings", gemma_profile)
     monkeypatch.setattr(generation.httpx, "Client", lambda **kw: client(transport=httpx.MockTransport(respond), **kw))
     result = await answer("物品需要申报吗？", retrieve_fn=AsyncMock(return_value=[hit()]),
                           get_documents_fn=AsyncMock(return_value={"doc_1": document()}))
     assert result.status == "ANSWERED" and result.citations[0].evidence_id == "E1"
-    assert len(calls) == 1 and "response_format" not in calls[0]  # Existing Single contract retained.
+    assert len(calls) == 1
+    schema = calls[0]["response_format"]["json_schema"]
+    assert schema["strict"] is True and schema["name"] == "single_answer"
+    assert schema["schema"]["required"] == ["answer", "insufficient_evidence"]
+    assert schema["schema"]["additionalProperties"] is False
 
 @pytest.mark.parametrize('returned,expected',[('actual-server','actual-server'),(None,'requested'),('','requested')])
 def test_generation_preserves_response_model_or_actual_request(monkeypatch,returned,expected):
@@ -290,6 +295,105 @@ def test_generation_preserves_response_model_or_actual_request(monkeypatch,retur
     monkeypatch.setattr(generation,'settings',lambda:{'GENERATION_MODEL':'requested','GENERATION_BASE_URL':'https://synthetic.invalid/v1'})
     monkeypatch.setattr(generation.httpx,'Client',lambda **kw:client(transport=httpx.MockTransport(lambda request:httpx.Response(200,json={'model':returned,'choices':[{'message':{'content':'text'}}]})),**kw))
     assert generation.generate('test').model_name==expected
+
+
+@pytest.mark.parametrize('raw', [{}, {'GENERATION_PROFILE': 'legacy'}])
+def test_single_schema_legacy_preserves_original_callable(raw):
+    from unittest.mock import Mock
+    from app.qa.generation import single_generator
+    default = Mock(return_value='unchanged')
+    messages = [{'role': 'user', 'content': 'synthetic'}]
+    generator = single_generator(raw, default)
+    assert generator is default
+    assert generator(messages) == 'unchanged'
+    default.assert_called_once_with(messages)
+
+
+def test_single_schema_is_fresh_and_does_not_mutate_messages_or_config():
+    from copy import deepcopy
+    from app.qa.generation import single_generator
+    config = {'GENERATION_PROFILE': ' furiosa_gemma '}
+    messages = [{'role': 'user', 'content': 'ordinary Single input, no task envelope'}]
+    before = deepcopy(messages)
+    formats = []
+    def default(sent, **kwargs):
+        assert sent is messages
+        fmt = kwargs['response_format']
+        schema = fmt['json_schema']['schema']
+        assert fmt['type'] == 'json_schema' and fmt['json_schema']['strict'] is True
+        assert schema['properties'] == {'answer': {'type': 'string'}, 'insufficient_evidence': {'type': 'boolean'}}
+        assert schema['required'] == ['answer', 'insufficient_evidence']
+        assert schema['additionalProperties'] is False
+        formats.append(fmt)
+        schema['properties']['answer']['type'] = 'invalid-for-next-request'
+        return 'raw output remains unchanged'
+    generator = single_generator(config, default)
+    assert generator(messages) == generator(messages) == 'raw output remains unchanged'
+    assert formats[0] is not formats[1]
+    assert messages == before and config == {'GENERATION_PROFILE': ' furiosa_gemma '}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('outcome', ['answer', 'refusal', 'fence', 'invalid_json', 'duplicate',
+                                    'wrong_type', 'extra_field', 'unknown_citation', 'unsupported_number', 'http400'])
+async def test_single_entry_native_schema_keeps_local_guards_and_model_name(monkeypatch, outcome):
+    import httpx
+    from unittest.mock import AsyncMock
+    from app.adapters import generation
+    from app.chat.runtime import answer_question
+    from app.qa.orchestrator import AnswerError
+    from tests.test_agent_graph import hit, document
+    raw = gemma_profile()
+    monkeypatch.setattr(generation, 'settings', lambda: raw)
+    monkeypatch.setattr('app.qa.orchestrator.settings', lambda: raw)
+    source = hit()
+    source.text = '测试规则规定需要申报。'
+    retrieve = AsyncMock(return_value=[source])
+    monkeypatch.setattr('app.qa.retriever.retrieve', retrieve)
+    monkeypatch.setattr('app.storage.repo.get_documents', AsyncMock(return_value={'doc_1': document()}))
+    body = {'answer': '测试规则规定需要申报。[E1]', 'insufficient_evidence': False}
+    if outcome == 'refusal': body['insufficient_evidence'] = True
+    if outcome == 'wrong_type': body['insufficient_evidence'] = 'false'
+    if outcome == 'extra_field': body['extra'] = 'forbidden'
+    if outcome == 'unknown_citation': body['answer'] = '测试规则规定需要申报。[E99]'
+    if outcome == 'unsupported_number': body['answer'] = '测试规则允许99999件。[E1]'
+    text = json.dumps(body, ensure_ascii=False)
+    if outcome == 'fence': text = '```json\n' + text + '\n```'
+    if outcome == 'invalid_json': text = 'invalid'
+    if outcome == 'duplicate': text = '{"answer":"first", "answer":"second", "insufficient_evidence":false}'
+    calls = []
+    client_type = httpx.Client
+    def respond(request):
+        payload = json.loads(request.content)
+        calls.append(payload)
+        assert payload['model'] == config.GEMMA_MODEL
+        schema = payload['response_format']['json_schema']
+        assert schema['strict'] is True and schema['name'] == 'single_answer'
+        assert schema['schema']['additionalProperties'] is False
+        assert payload['max_tokens'] == 2048 and payload['temperature'] == .6
+        assert 'task' not in json.loads(payload['messages'][-1]['content'])
+        return httpx.Response(400 if outcome == 'http400' else 200, json={
+            'model': 'actual-provider-model', 'choices': [{'message': {'content': text}}]})
+    monkeypatch.setattr(generation.httpx, 'Client', lambda **kw: client_type(transport=httpx.MockTransport(respond), **kw))
+    if outcome == 'http400':
+        with pytest.raises(GenerationError, match='HTTP 400'):
+            await answer_question('测试规则需要申报吗？')
+    elif outcome in ('fence', 'invalid_json', 'duplicate', 'wrong_type', 'extra_field'):
+        with pytest.raises(AnswerError):
+            await answer_question('测试规则需要申报吗？')
+    else:
+        result = await answer_question('测试规则需要申报吗？')
+        if outcome == 'answer':
+            assert result.status == 'ANSWERED' and result.model_name == 'actual-provider-model'
+            assert result.citations[0].evidence_id == 'E1'
+            assert result.citations[0].quote == source.text
+        else:
+            assert result.status == 'INSUFFICIENT_EVIDENCE'
+            assert result.model_name is None and result.citations == []
+    assert len(calls) == 1
+    retrieve.assert_awaited_once()
+
+
 
 @pytest.mark.parametrize('status',[200,429,503,400,401,403])
 def test_model_fallback_http_policy_and_schema(monkeypatch,status):
@@ -511,3 +615,51 @@ def test_fallback_stop_is_propagated_without_wrapping_as_both_failed(monkeypatch
     assert caught.value.error_type == expected
     assert caught.value.primary_error is None and caught.value.fallback_error is None
     assert [c.kwargs['provider_config']['GENERATION_MODEL'] for c in mocked.call_args_list] == ['primary', 'school']
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("primary_failure", [False, True])
+@pytest.mark.parametrize("output", ["valid", "fence", "wrong_type", "citation"])
+async def test_single_schema_model_fallback_integration(monkeypatch, primary_failure, output):
+    from unittest.mock import AsyncMock
+    from app.adapters import generation as g
+    from app.chat.runtime import answer_question
+    from app.qa.orchestrator import AnswerError
+    from tests.test_agent_graph import hit, document
+    raw = {**gemma_profile(), "GENERATION_FALLBACK_ENABLED": "true",
+           "GENERATION_FALLBACK_MODEL": "school", "GENERATION_FALLBACK_BASE_URL": "https://school.invalid/v1",
+           "GENERATION_FALLBACK_API_KEY": "synthetic-school"}
+    monkeypatch.setattr(g, "settings", lambda: raw)
+    monkeypatch.setattr("app.qa.orchestrator.settings", lambda: raw)
+    monkeypatch.setattr("app.qa.retriever.retrieve", AsyncMock(return_value=[hit()]))
+    monkeypatch.setattr("app.storage.repo.get_documents", AsyncMock(return_value={"doc_1": document()}))
+    requests = []
+    client = httpx.Client
+    def respond(request):
+        body = json.loads(request.content)
+        requests.append(body)
+        schema = body["response_format"]["json_schema"]
+        assert schema["strict"] and schema["name"] == "single_answer"
+        assert schema["schema"]["required"] == ["answer", "insufficient_evidence"]
+        assert schema["schema"]["additionalProperties"] is False
+        if primary_failure and len(requests) == 1:
+            raise httpx.ConnectError("synthetic", request=request)
+        data = {"answer": "测试资料：物品需要申报。[E1]", "insufficient_evidence": False}
+        if output == "wrong_type": data["insufficient_evidence"] = "false"
+        if output == "citation": data["answer"] = "测试资料：物品需要申报。[E99]"
+        text = json.dumps(data)
+        if output == "fence": text = "```json\n" + text + "\n```"
+        return httpx.Response(200, json={"model": body["model"], "choices": [{"message": {"content": text}}]})
+    monkeypatch.setattr(g.httpx, "Client", lambda **kw: client(transport=httpx.MockTransport(respond), **kw))
+    if output in ("fence", "wrong_type"):
+        with pytest.raises(AnswerError): await answer_question("物品需要申报吗？")
+    else:
+        result = await answer_question("物品需要申报吗？")
+        assert result.status == ("ANSWERED" if output == "valid" else "INSUFFICIENT_EVIDENCE")
+        if output == "valid": assert result.model_name == ("school" if primary_failure else config.GEMMA_MODEL)
+        else: assert result.citations == [] and result.model_name is None
+    assert len(requests) == (2 if primary_failure else 1)
+    if primary_failure:
+        assert requests[0]["response_format"] == requests[1]["response_format"]
+        assert requests[0]["messages"] == requests[1]["messages"]
