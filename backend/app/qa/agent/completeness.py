@@ -136,6 +136,7 @@ def measure_subjects(prefix: str) -> list[str]:
     # Labels before a colon are not the measured item (and can coincidentally
     # overlap the question); keep the local noun phrase after that boundary.
     prefix = re.split(r"[:：]", prefix)[-1]
+    prefix = re.sub(r'^(?:或者|或|또는|혹은)', '', prefix)
     named = sorted((m.start(), key) for key, pattern in SUBJECTS.items()
                    for m in re.finditer(pattern, prefix))
     if named:
@@ -162,7 +163,7 @@ def requested_target(question: str, known: dict) -> str:
     # A category-only query asks about its source-listed components. An
     # explicit component query must not acquire all of its siblings.
     if re.search(r'电子烟|전자담배', text) and not any(
-            re.search(pattern, text) for pattern in SUBJECTS.values()):
+            re.search(SUBJECTS[key], text) for key in ('device', 'cartridge', 'liquid')):
         target += 'devicecartridgeliquid'
     return target
 
@@ -175,15 +176,31 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
         end = 0
         for match in MEASURE.finditer(clause):
             subjects = measure_subjects(clause[end:match.start()])
-            result.extend((atom, subjects) for atom in limits(match.group()))
+            result.extend(({**atom, 'relation': constraint_relation(clause, match.start(), match.end())}, subjects)
+                          for atom in limits(match.group()))
             previous_subjects = list(dict.fromkeys(previous_subjects + subjects))
             end = match.end()
         for match in FREQUENCY.finditer(clause):
             prefix = clause[end:match.start()] if match.start() >= end else clause[:match.start()]
             prefix = re.sub(r"^(?:이하|이상|이며|이고|입니다|은|는|에|당|최대|총|만|및)*$", "", prefix)
             subjects = measure_subjects(prefix) if prefix else previous_subjects
-            result.extend((atom, subjects) for atom in limits(match.group()))
+            result.extend(({**atom, 'relation': constraint_relation(clause, match.start(), match.end())}, subjects)
+                          for atom in limits(match.group()))
     return result
+
+
+def constraint_relation(clause: str, start: int, end: int) -> str:
+    """Recognize literal directional/negative modifiers; bare limits are maxima."""
+    prefix, suffix = clause[:start], clause[end:]
+    if re.search(r'不受|不限|无需|没有.*限制|不适用|제한없|적용되지않', prefix + suffix):
+        return 'denied'
+    if re.search(r'至少|不低于|不少于|不得少于|最低|최소', prefix) or re.match(r'以上|이상', suffix):
+        return 'min'
+    if re.search(r'(?<!不)(?<!未)(?<!得)超过|大于|초과', prefix):
+        return 'greater'
+    if re.search(r'少于|小于|미만', prefix) or re.match(r'未満|미만', suffix):
+        return 'less'
+    return 'max'
 
 
 def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, bool]:
@@ -205,6 +222,7 @@ def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, 
     # explicit origin construction, including countries outside the KR case.
     for match in re.finditer(r'(?:从|自)([^，,。；;？！!?]{1,32}?)(?:出发|入境|进入|进境)', question):
         departure = re.split(r'乘坐|搭乘|乘|搭|坐|经由|途经', match[1])[0]
+        departure = re.sub(r'(?:国际)?机场$', '', departure)
         if re.search(r'或|还是|以及|不是|并非', departure):
             continue
         if departure in {'香港', '澳门'}:
@@ -213,10 +231,20 @@ def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, 
             origins.add('NON_HK_MO')
     for match in re.finditer(r'(홍콩|마카오|한국|일본|미국)에서', question):
         origins.add('HK_MO' if match[1] in {'홍콩', '마카오'} else 'NON_HK_MO')
+    main, special = text[:marker.start()], text[marker.start():].removeprefix('其中')
+    target = requested_target(question, known)
+    changed = {n for _, names in bound_atoms(special) for n in names}
+    affected = {n for n in changed if requested_subject(n, target)}
+    if not affected:
+        return main, '', False
     if origins == {'HK_MO'}:
-        return text[marker.start():].removeprefix('其中'), 'HK_MO', False
+        # Keep other items' ordinary rules; this exception overrides only the
+        # subjects actually mentioned in its quantitative clauses.
+        keep = [c for c in re.split(r'[，,；;。]', main)
+                if not any(n in changed for _, names in bound_atoms(c) for n in names)]
+        return '；'.join(keep + [special]), 'HK_MO', False
     if origins == {'NON_HK_MO'}:
-        return text[:marker.start()], 'NON_HK_MO', False
+        return main, 'NON_HK_MO', False
     return '', 'UNRESOLVED_ORIGIN', True
 
 
@@ -233,7 +261,8 @@ def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str]
     explicit_roles = roles(question)
     known_roles = roles(supplied_role) if isinstance(supplied_role, str) else set()
     # Negated/alternative identities are not an affirmative declaration.
-    ambiguous = bool(re.search(r"不是|并非|或者|还是|아닌|아니라|또는|혹은", question))
+    ambiguous = any(re.search(r'(?:不是|并非)\s*(?:' + pattern + ')', question)
+                    for pattern in ROLES.values()) or bool(re.search(r'아닌|아니라', question))
     target_roles = known_roles | explicit_roles
     if len(target_roles) > 1 or ambiguous:
         target_roles = set()
@@ -288,6 +317,11 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         return []  # Invalid audit support is not authority to invent a source.
     result: list[dict] = []
     for item in evidence:
+        if re.search(r'已废止|已失效|폐지된|효력상실', item.hit.text):
+            continue  # Explicitly obsolete retrievals are not current obligations.
+        source_age = age_scope(item.hit.text, applicability_only=True)
+        if source_age and age_scope(question) and source_age != age_scope(question):
+            continue
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
         units, unresolved = bound_units(question, known, source_units(item.hit.text))
@@ -349,11 +383,19 @@ def support_signature(check: dict) -> tuple:
     text = re.sub(r'[，,；;。！？!?:：]|\.(?!\d)', '', text)
     header = re.split(r'[，,；;。]', check['source_unit'])[0]
     qualifiers = tuple(compact(c) for c in re.split(r'[，,；;。]', check['source_unit'])
-                       if re.search(r'仅|只限|限于|必须|不得|如果|除|但|其中|不适用|未满|自用', c))
+                       if re.search(r'仅|只限|限于|必须|不得|如果|除|但|其中|不适用|未满|自用|适用于|成年|성인|미성년', c))
     return (text, tuple(sorted(roles(header))), qualifiers, check.get('branch_scope'),
             tuple(sorted(check['applicability'].items())),
             tuple(tuple(sorted(a.items())) for a in check['required_limits']),
             tuple(check.get('required_subjects', [])))
+
+
+def age_scope(text: str, *, applicability_only: bool = False) -> str:
+    if applicability_only:
+        text = ' '.join(re.findall(r'(?:适用于|适用对象为)[^，,；;。\n]+', text))
+    if re.search(r'未成年|미성년', text):
+        return 'minor'
+    return 'adult' if re.search(r'成年|성인', text) else ''
 
 
 def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None = None) -> list[dict]:

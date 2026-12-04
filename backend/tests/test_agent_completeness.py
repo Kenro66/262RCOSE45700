@@ -584,3 +584,93 @@ def test_vague_or_alternative_origins_are_not_invented(text):
     checks = rule_checks(f'一般成年旅客{text}，烟丝限量？', {},
                          [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
     assert any(c.get('binding_error') for c in checks)
+
+
+def test_electronic_category_expands_independently_of_cash():
+    source = SearchHit.model_validate(REAL_TABLE['hit'])
+    checks = rule_checks('经常出入境人员电子烟和现金限量分别是多少？', {}, [Evidence('E1', source),
+        Evidence('E2', hit(text='现金限量500美元。').model_copy(update={'chunk_id': 'cash'}))], {})
+    assert missing_limits('现金500美元。[E2]', checks, {'E2'})
+    assert not missing_limits('烟具1个，烟弹1个，烟液2毫升，一天一次。[E1] 现金500美元。[E2]', checks, {'E1', 'E2'})
+
+
+def test_hong_kong_airport_is_an_explicit_origin():
+    checks = rule_checks('一般成年旅客从香港国际机场乘飞机入境中国，烟丝限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('烟丝250克。[E1]', checks, {'E1'})
+
+
+def test_age_scope_cannot_be_borrowed_from_duplicate_amount():
+    checks = rule_checks('成年旅客设备限量？', {}, [Evidence('E1', hit(text='设备限量2个。适用于成年旅客。')),
+        Evidence('E2', hit(text='设备限量2个。适用于未成年旅客。').model_copy(update={'chunk_id': 'minor'}))], {})
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备2个。[E2]', checks, {'E2'})
+
+
+@pytest.mark.parametrize('answer', ['设备至少3个。[E1]', '设备超过3个。[E1]', '设备不受3个限制。[E1]'])
+def test_quantity_relation_and_negation_are_not_interchangeable(answer):
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备不得超过3个。'))], {})
+    assert missing_limits(answer, checks, {'E1'})
+    assert not missing_limits('设备最多3个。[E1]', checks, {'E1'})
+
+
+def test_frequency_denial_does_not_satisfy_frequency_limit():
+    checks = rule_checks('经常出入境人员电子烟烟具限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert missing_limits('烟具1个。[E1] 烟具不受每天一次限制。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('origin', ['', '从香港入境中国'])
+def test_cash_region_exception_does_not_override_device(origin):
+    source = '普通旅客，设备限量2个，现金500美元。其中自香港入境的旅客，现金200美元。'
+    checks = rule_checks(f'普通旅客{origin}，设备限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备可以免税。[E1]', checks, {'E1'})
+
+
+def test_unselected_explicitly_repealed_source_is_not_required():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='现行规定：设备限量2个。')),
+        Evidence('E2', hit(text='已废止条款：设备限量3个。').model_copy(update={'chunk_id': 'old'}))],
+        {'core_claim': '设备2个。', 'core_support': [{'chunk_id': 'chunk_1'}]})
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备3个。[E2]', checks, {'E2'})
+
+
+def test_item_alternative_does_not_clear_explicit_role():
+    checks = rule_checks('普通旅客从韩国入境，可以携带烟丝或者电子烟烟具各多少？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('烟丝500克，烟具2个。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('good', ['设备不得超过3个。[E1]', '设备最多3个。[E1]'])
+@pytest.mark.asyncio
+async def test_reversed_limit_is_repaired_once(good):
+    llm = LimitLLM('设备限量3个。', '设备至少3个。[E1]', good)
+    result, _ = await run_rule('中国入境设备限量？', '设备不得超过3个。', llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
+    assert len(generated(llm)) == 2 and result.state.retrieval_count == 1
+
+
+@pytest.mark.asyncio
+async def test_reversed_limit_still_wrong_after_repair_is_refused():
+    llm = LimitLLM('设备限量3个。', '设备至少3个。[E1]')
+    result, _ = await run_rule('中国入境设备限量？', '设备不得超过3个。', llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert len(generated(llm)) == 2
+
+
+def test_lower_and_upper_limits_remain_distinct():
+    checks = rule_checks('设备最低数量？', {}, [Evidence('E1', hit(text='设备至少3个。'))], {})
+    assert not missing_limits('设备不少于3个。[E1]', checks, {'E1'})
+    assert missing_limits('设备最多3个。[E1]', checks, {'E1'})
+
+
+def test_region_exception_retains_other_items_when_both_are_requested():
+    checks = rule_checks('普通旅客从香港入境，设备和现金限量？', {},
+        [Evidence('E1', hit(text='普通旅客，设备2个，现金500美元。其中自香港入境的旅客，现金200美元。'))], {})
+    assert not missing_limits('设备2个，现金200美元。[E1]', checks, {'E1'})
+    assert missing_limits('现金200美元。[E1]', checks, {'E1'})
+    assert missing_limits('设备2个，现金500美元。[E1]', checks, {'E1'})
