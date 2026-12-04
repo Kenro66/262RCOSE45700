@@ -1062,7 +1062,7 @@ function WorkspaceEntry() {
   const [input, setInput] = useState(workspace)
   const [editing, setEditing] = useState(!workspace)
   const [entryError, setEntryError] = useState<'required' | 'invalid' | null>(null)
-  const [pending, setPending] = useState<{ code: string; intent: 'enter' | 'create' } | null>(null)
+  const [pending, setPending] = useState<string | null>(null)
   const labels = locale === 'ko-KR'
     ? {
         title: '작업 공간 코드', entry: '작업 공간에 들어가기', enter: '들어가기',
@@ -1071,9 +1071,8 @@ function WorkspaceEntry() {
         guide: '팀에서 받은 코드를 입력하세요. 예시 문서를 보려면 demo를 사용하세요.',
         invalid: '영문 또는 숫자로 시작하며, 영문·숫자·하이픈·밑줄을 최대 32자까지 사용할 수 있습니다.',
         access: '별도 비밀번호는 설정하지 않습니다. 같은 코드를 아는 사람은 문서와 대화를 공유합니다.',
-        create: '새 작업 공간', confirmEnter: '코드 확인', confirmCreate: '새 작업 공간 코드 확인',
-        enterHint: '입력한 코드로 들어갑니다. 문서가 보이지 않으면 팀에서 받은 코드와 같은지 확인하세요.',
-        createHint: '다른 팀이 쓰지 않는 코드를 사용하세요. 같은 코드가 이미 사용 중이면 기존 작업 공간이 열립니다.',
+        confirmTitle: '코드 확인',
+        enterHint: '이미 사용 중인 코드면 기존 작업 공간이 열리고, 새 코드면 빈 작업 공간이 열립니다.',
         confirm: '이 코드 사용', back: '돌아가서 수정',
       }
     : {
@@ -1083,19 +1082,18 @@ function WorkspaceEntry() {
         guide: '输入团队提供的代码。想查看示例文档，可以输入 demo。',
         invalid: '工作区代码须以字母或数字开头，最多 32 位，可包含字母、数字、连字符和下划线。',
         access: '无需设置密码。知道同一代码的人会共享该工作区的文档和会话。',
-        create: '新建工作区', confirmEnter: '确认工作区代码', confirmCreate: '确认新工作区代码',
-        enterHint: '将使用此代码进入。如果找不到预期的文档，请核对团队提供的代码。',
-        createHint: '请选一个其他团队未使用的代码。如果代码已被使用，会进入已有工作区。',
+        confirmTitle: '确认工作区代码',
+        enterHint: '代码已在使用时进入已有工作区，未使用过的代码会打开空工作区。',
         confirm: '使用此代码', back: '返回修改',
       }
 
-  const continueWith = (intent: 'enter' | 'create') => {
+  const confirmCode = () => {
     const code = input.trim().toLowerCase()
     if (!workspaceFormat.test(code)) {
       setEntryError(code ? 'invalid' : 'required')
       return
     }
-    setPending({ code, intent })
+    setPending(code)
   }
 
   const entryForm = editing && (
@@ -1105,19 +1103,19 @@ function WorkspaceEntry() {
         <header className="workspace-entry-heading">
           <span className="workspace-entry-icon" aria-hidden="true"><Icon name="files" size={34} /></span>
           <h1 id="workspace-entry-title">{pending
-            ? (pending.intent === 'create' ? labels.confirmCreate : labels.confirmEnter)
+            ? labels.confirmTitle
             : (workspace ? labels.change : labels.entry)}</h1>
           {mockChatEnabled && <p>{labels.preview}</p>}
         </header>
         {pending ? (
           <div className="workspace-entry-form">
-            <p className="workspace-entry-code">{pending.code}</p>
-            <p>{pending.intent === 'create' ? labels.createHint : labels.enterHint}</p>
+            <p className="workspace-entry-code">{pending}</p>
+            <p>{labels.enterHint}</p>
             <div className="workspace-entry-actions">
               <Button type="button" onClick={() => setPending(null)}>{labels.back}</Button>
               <Button type="button" variant="primary" onClick={() => {
-                window.sessionStorage.setItem(workspaceStorageKey, pending.code)
-                setWorkspace(pending.code)
+                window.sessionStorage.setItem(workspaceStorageKey, pending)
+                setWorkspace(pending)
                 setPending(null)
                 setEditing(false)
               }}>{labels.confirm}</Button>
@@ -1126,7 +1124,7 @@ function WorkspaceEntry() {
         ) : (
           <form className="workspace-entry-form" noValidate onSubmit={(event) => {
             event.preventDefault()
-            continueWith('enter')
+            confirmCode()
           }}>
             <label htmlFor="workspace-code">{labels.title}</label>
             <input
@@ -1150,7 +1148,6 @@ function WorkspaceEntry() {
             <p className="workspace-entry-note">{labels.access}</p>
             <div className="workspace-entry-actions">
               {workspace && <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{labels.cancel}</Button>}
-              <Button type="button" onClick={() => continueWith('create')}>{labels.create}</Button>
               <Button type="submit" variant="primary">{labels.enter}</Button>
             </div>
           </form>
