@@ -156,6 +156,17 @@ def requested_subject(name: str, target: str) -> bool:
     return name in target if name in SUBJECTS else bool(anchor(name, target))
 
 
+def requested_target(question: str, known: dict) -> str:
+    text = question + ' ' + str(known.get('item_name', ''))
+    target = subject(text)
+    # A category-only query asks about its source-listed components. An
+    # explicit component query must not acquire all of its siblings.
+    if re.search(r'电子烟|전자담배', text) and not any(
+            re.search(pattern, text) for pattern in SUBJECTS.values()):
+        target += 'devicecartridgeliquid'
+    return target
+
+
 def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[str, str], list[str]]]:
     """Literal measures/frequencies with local item context; no source mutation."""
     result: list[tuple[dict[str, str], list[str]]] = []
@@ -192,9 +203,14 @@ def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, 
     origins = {region(origin)} - {''}
     # Nationality and destination are not departure facts. Only recognize an
     # explicit origin construction, including countries outside the KR case.
-    place = r'香港|澳门|韩国|日本|美国|中国台湾|台湾|非港澳地区|非港澳'
-    for match in re.finditer(r'(?:从|自)(' + place + r')(?:出发|入境|进入|进境)', question):
-        origins.add('HK_MO' if match[1] in {'香港', '澳门'} else 'NON_HK_MO')
+    for match in re.finditer(r'(?:从|自)([^，,。；;？！!?]{1,32}?)(?:出发|入境|进入|进境)', question):
+        departure = re.split(r'乘坐|搭乘|乘|搭|坐|经由|途经', match[1])[0]
+        if re.search(r'或|还是|以及|不是|并非', departure):
+            continue
+        if departure in {'香港', '澳门'}:
+            origins.add('HK_MO')
+        elif re.fullmatch(r'[\u3400-\u9fff]{1,12}国|日本|新加坡|加拿大|澳大利亚|中国台湾|台湾|非港澳(?:地区)?', departure):
+            origins.add('NON_HK_MO')
     for match in re.finditer(r'(홍콩|마카오|한국|일본|미국)에서', question):
         origins.add('HK_MO' if match[1] in {'홍콩', '마카오'} else 'NON_HK_MO')
     if origins == {'HK_MO'}:
@@ -212,7 +228,7 @@ def source_units(text: str) -> list[str]:
 
 
 def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str], bool]:
-    target = subject(question + " " + str(known.get("item_name", "")))
+    target = requested_target(question, known)
     supplied_role = known.get("traveler_status")
     explicit_roles = roles(question)
     known_roles = roles(supplied_role) if isinstance(supplied_role, str) else set()
@@ -266,7 +282,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     feedback. A bare frequency cannot cross a new subject or exception.
     """
     claim = audit.get("core_claim") or question
-    target = subject(question + " " + str(known.get("item_name", "")))
+    target = requested_target(question, known)
     selected = {s["chunk_id"] for s in audit.get("core_support", [])}
     if selected and not any(item.hit.chunk_id in selected for item in evidence):
         return []  # Invalid audit support is not authority to invent a source.
@@ -297,18 +313,20 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                     break
                 relevant = bool(anchor(subject(clause), target))
                 bindings = bound_atoms(clause)
-                measures = [(a, names) for a, names in bindings
-                            if a["kind"] == "measure" and any(
-                                requested_subject(name, target)
-                                for name in names)]
+                measures = [(a, [name for name in names if requested_subject(name, target)])
+                            for a, names in bindings if a['kind'] == 'measure']
+                measures = [(a, names) for a, names in measures if names]
                 frequencies = [(a, names) for a, names in bindings if a["kind"] == "frequency"]
                 # An immediately attached bare frequency is in the same selected
                 # rule row. A new noun/category or exception cannot inherit it.
                 bare_frequency = bool(FREQUENCY.fullmatch(clause.removesuffix("만허용한다").removesuffix("만가능하다")))
                 required = measures + (
-                    [(a, names or previous_subjects) for a, names in frequencies]
+                    [(a, [n for n in (names or previous_subjects) if requested_subject(n, target)])
+                     for a, names in frequencies]
                     if relevant or (previous_subjects and bare_frequency) else [])
                 for atom, names in required:
+                    if not names:
+                        continue
                     result.append({"conclusion": claim, "applicability": dict(known),
                         "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
                         "source_unit": unit, "exceptions_for_scope_review": exceptions,
@@ -326,10 +344,13 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
 
 def support_signature(check: dict) -> tuple:
     """Normalize only typography/copulas, not legal scope or conditions."""
-    text = compact(check['source_unit'])
+    text = compact(check.get('comparison_clause', check['source_unit']))
     text = re.sub(r'(?<=[\u3400-\u9fff])为(?=' + NUMBER + r')', '', text)
     text = re.sub(r'[，,；;。！？!?:：]|\.(?!\d)', '', text)
-    return (text, check.get('branch_scope'),
+    header = re.split(r'[，,；;。]', check['source_unit'])[0]
+    qualifiers = tuple(compact(c) for c in re.split(r'[，,；;。]', check['source_unit'])
+                       if re.search(r'仅|只限|限于|必须|不得|如果|除|但|其中|不适用|未满|自用', c))
+    return (text, tuple(sorted(roles(header))), qualifiers, check.get('branch_scope'),
             tuple(sorted(check['applicability'].items())),
             tuple(tuple(sorted(a.items())) for a in check['required_limits']),
             tuple(check.get('required_subjects', [])))
