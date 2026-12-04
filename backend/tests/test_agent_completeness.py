@@ -530,3 +530,57 @@ async def test_scope_incomplete_frequency_repairs_without_extra_retrieval():
     assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
     assert len(generated(llm)) == 2 and result.state.retrieval_count == 1
     deps['retrieve_fn'].assert_awaited_once()
+
+
+def test_shared_measure_is_projected_to_requested_item():
+    checks = rule_checks('烟具限量？', {}, [Evidence('E1', hit(text='烟具和烟弹各1个，一天一次。'))], {})
+    assert checks
+    assert all(c['required_subjects'] == ['device'] for c in checks)
+    assert not missing_limits('烟具1个，一天一次。[E1]', checks, {'E1'})
+    assert missing_limits('烟具1个。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('origin,amount', [('英国', 500), ('香港乘飞机', 250)])
+def test_open_origin_phrase_with_transport_modifier(origin, amount):
+    checks = rule_checks(f'一般成年旅客从{origin}入境中国，烟丝限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits(f'烟丝{amount}克。[E1]', checks, {'E1'})
+
+
+def test_category_only_question_requires_electronic_subitems():
+    checks = rule_checks('经常出入境人员入境中国，电子烟免税限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert {'device', 'cartridge', 'liquid'} <= {s for c in checks for s in c['required_subjects']}
+    assert missing_limits('电子烟可以免税带入。[E1]', checks, {'E1'})
+    assert not missing_limits('烟具1个，烟弹1个，烟液2毫升，一天一次。[E1]', checks, {'E1'})
+
+
+def test_duplicate_clause_with_unrelated_chunk_tail_needs_one_citation():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备限量2个。')),
+        Evidence('E2', hit(text='设备限量2个。请遵守海关检查安排。').model_copy(update={'chunk_id': 'longer'}))], {})
+    for eid in ['E1', 'E2']:
+        assert not missing_limits(f'设备2个。[{eid}]', checks, {eid})
+
+
+@pytest.mark.asyncio
+async def test_category_only_answer_omission_repairs_then_refuses():
+    llm = LimitLLM('电子烟可以免税带入。', '电子烟可以免税带入。[E1]')
+    result, _ = await run_rule('成年经常出入境人员入境中国，电子烟免税限量？',
+                               REAL_TABLE['hit']['text'], llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert len(generated(llm)) == 2 and result.state.retrieval_count == 1
+
+
+def test_duplicate_clause_does_not_erase_personal_use_scope():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备限量2个。')),
+        Evidence('E2', hit(text='设备限量2个，仅限个人自用。').model_copy(update={'chunk_id': 'restricted'}))], {})
+    assert missing_limits('设备2个。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('text', ['从那里入境中国', '韩国籍旅客入境中国', '从香港或英国入境中国'])
+def test_vague_or_alternative_origins_are_not_invented(text):
+    checks = rule_checks(f'一般成年旅客{text}，烟丝限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert any(c.get('binding_error') for c in checks)
