@@ -1062,45 +1062,100 @@ function WorkspaceEntry() {
   const [input, setInput] = useState(workspace)
   const [editing, setEditing] = useState(!workspace)
   const [entryError, setEntryError] = useState<'required' | 'invalid' | null>(null)
+  const [pending, setPending] = useState<{ code: string; intent: 'enter' | 'create' } | null>(null)
   const labels = locale === 'ko-KR'
-    ? { title: '작업 공간 코드', enter: '들어가기', change: '작업 공간 전환', cancel: '취소', required: '작업 공간 코드를 입력해 주세요.', invalid: '영문 소문자 또는 숫자로 시작하고, 영문 소문자·숫자·하이픈·밑줄을 최대 32자까지 사용할 수 있습니다.', preview: '미리보기 · 예시 데이터' }
-    : { title: '工作区代码', enter: '进入', change: '切换工作区', cancel: '取消', required: '请输入工作区代码。', invalid: '工作区代码须以字母或数字开头，最多 32 位，可包含字母、数字、连字符和下划线。', preview: '预览 · 示例数据' }
+    ? {
+        title: '작업 공간 코드', entry: '작업 공간에 들어가기', enter: '들어가기',
+        change: '작업 공간 전환', cancel: '취소', required: '작업 공간 코드를 입력해 주세요.',
+        placeholder: '예: demo 또는 team-01', preview: '미리보기 · 예시 데이터',
+        guide: '팀에서 받은 코드를 입력하세요. 예시 문서를 보려면 demo를 사용하세요.',
+        invalid: '영문 또는 숫자로 시작하며, 영문·숫자·하이픈·밑줄을 최대 32자까지 사용할 수 있습니다.',
+        access: '별도 비밀번호는 설정하지 않습니다. 같은 코드를 아는 사람은 문서와 대화를 공유합니다.',
+        create: '새 작업 공간', confirmEnter: '코드 확인', confirmCreate: '새 작업 공간 코드 확인',
+        enterHint: '입력한 코드로 들어갑니다. 문서가 보이지 않으면 팀에서 받은 코드와 같은지 확인하세요.',
+        createHint: '다른 팀이 쓰지 않는 코드를 사용하세요. 같은 코드가 이미 사용 중이면 기존 작업 공간이 열립니다.',
+        confirm: '이 코드 사용', back: '돌아가서 수정',
+      }
+    : {
+        title: '工作区代码', entry: '进入工作区', enter: '进入',
+        change: '切换工作区', cancel: '取消', required: '请输入工作区代码。',
+        placeholder: '例如 demo 或 team-01', preview: '预览 · 示例数据',
+        guide: '输入团队提供的代码。想查看示例文档，可以输入 demo。',
+        invalid: '工作区代码须以字母或数字开头，最多 32 位，可包含字母、数字、连字符和下划线。',
+        access: '无需设置密码。知道同一代码的人会共享该工作区的文档和会话。',
+        create: '新建工作区', confirmEnter: '确认工作区代码', confirmCreate: '确认新工作区代码',
+        enterHint: '将使用此代码进入。如果找不到预期的文档，请核对团队提供的代码。',
+        createHint: '请选一个其他团队未使用的代码。如果代码已被使用，会进入已有工作区。',
+        confirm: '使用此代码', back: '返回修改',
+      }
+
+  const continueWith = (intent: 'enter' | 'create') => {
+    const code = input.trim().toLowerCase()
+    if (!workspaceFormat.test(code)) {
+      setEntryError(code ? 'invalid' : 'required')
+      return
+    }
+    setPending({ code, intent })
+  }
 
   const entryForm = editing && (
-    <main className="mx-auto max-w-md px-6 py-12">
-      <LanguageSwitcher />
-      {mockChatEnabled && <p className="my-4 text-sm">{labels.preview}</p>}
-      <form noValidate onSubmit={(event) => {
-        event.preventDefault()
-        const nextWorkspace = input.trim().toLowerCase()
-        if (!workspaceFormat.test(nextWorkspace)) {
-          setEntryError(nextWorkspace ? 'invalid' : 'required')
-          return
-        }
-        window.sessionStorage.setItem(workspaceStorageKey, nextWorkspace)
-        setWorkspace(nextWorkspace)
-        setEditing(false)
-      }}>
-        <label className="block font-semibold" htmlFor="workspace-code">{labels.title}</label>
-        <input
-          className="my-3 block w-full rounded border px-3 py-2"
-          id="workspace-code"
-          value={input}
-          autoComplete="off"
-          required
-          aria-invalid={entryError !== null}
-          aria-describedby={entryError ? 'workspace-code-error' : undefined}
-          onChange={(event) => {
-            setInput(event.target.value)
-            setEntryError(null)
-          }}
-        />
-        {entryError && <p id="workspace-code-error" role="alert">{labels[entryError]}</p>}
-        <div className="mt-3 flex gap-2">
-          <Button type="submit" variant="primary">{labels.enter}</Button>
-          {workspace && <Button type="button" onClick={() => setEditing(false)}>{labels.cancel}</Button>}
-        </div>
-      </form>
+    <main className="workspace-entry">
+      <div className="workspace-entry-language"><LanguageSwitcher /></div>
+      <section className="workspace-entry-card" aria-labelledby="workspace-entry-title">
+        <header className="workspace-entry-heading">
+          <span className="workspace-entry-icon" aria-hidden="true"><Icon name="files" size={34} /></span>
+          <h1 id="workspace-entry-title">{pending
+            ? (pending.intent === 'create' ? labels.confirmCreate : labels.confirmEnter)
+            : (workspace ? labels.change : labels.entry)}</h1>
+          {mockChatEnabled && <p>{labels.preview}</p>}
+        </header>
+        {pending ? (
+          <div className="workspace-entry-form">
+            <p className="workspace-entry-code">{pending.code}</p>
+            <p>{pending.intent === 'create' ? labels.createHint : labels.enterHint}</p>
+            <div className="workspace-entry-actions">
+              <Button type="button" onClick={() => setPending(null)}>{labels.back}</Button>
+              <Button type="button" variant="primary" onClick={() => {
+                window.sessionStorage.setItem(workspaceStorageKey, pending.code)
+                setWorkspace(pending.code)
+                setPending(null)
+                setEditing(false)
+              }}>{labels.confirm}</Button>
+            </div>
+          </div>
+        ) : (
+          <form className="workspace-entry-form" noValidate onSubmit={(event) => {
+            event.preventDefault()
+            continueWith('enter')
+          }}>
+            <label htmlFor="workspace-code">{labels.title}</label>
+            <input
+              id="workspace-code"
+              className="workspace-entry-input"
+              value={input}
+              placeholder={labels.placeholder}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              aria-invalid={entryError !== null}
+              aria-describedby={entryError ? 'workspace-code-guide workspace-code-error' : 'workspace-code-guide'}
+              onChange={(event) => {
+                setInput(event.target.value)
+                setEntryError(null)
+              }}
+            />
+            <p id="workspace-code-guide">{labels.guide}</p>
+            {entryError && <p id="workspace-code-error" role="alert">{labels[entryError]}</p>}
+            <p className="workspace-entry-note">{labels.access}</p>
+            <div className="workspace-entry-actions">
+              {workspace && <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{labels.cancel}</Button>}
+              <Button type="button" onClick={() => continueWith('create')}>{labels.create}</Button>
+              <Button type="submit" variant="primary">{labels.enter}</Button>
+            </div>
+          </form>
+        )}
+      </section>
     </main>
   )
 
