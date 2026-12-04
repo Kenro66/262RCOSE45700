@@ -9,7 +9,7 @@ UNITS = {"元人民币":"cny", "人民币":"cny", "위안":"cny", "rmb":"cny", "
          "周岁":"age", "岁":"age", "세":"age", "毫升":"ml", "밀리리터":"ml", "ml":"ml",
          "升":"l", "리터":"l", "l":"l", "个":"count", "件":"count", "개":"count", "支":"stick", "개비":"stick", "瓶":"bottle", "병":"bottle",
          "克":"g", "그램":"g", "g":"g", "千克":"kg", "킬로그램":"kg", "kg":"kg"}
-LITERAL = re.compile(r"(?<![0-9零〇一二两三四五六七八九十百千万亿兆일이삼사오육칠팔구십백천])(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")", re.I)
+LITERAL = re.compile(r"(?<![0-9零〇一二两三四五六七八九十百千万亿兆일이삼사오육칠팔구십백천])(?P<sign>[+−-]|负|正|마이너스)?(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")", re.I)
 OBJECTS = {"baggage":r"行李物品|휴대품|휴대물품", "minor":r"未成年人|미성년자", "device":r"设备|装置|烟具|장비|기기",
            "liquid":r"烟液|액상|액체", "postal":r"寄递物品|우편물", "cash":r"现金|현금", "cartridge":r"烟弹|카트리지|팟",
            "cigarette":r"香烟|卷烟|담배", "cigar":r"雪茄|시가", "tobacco":r"烟丝|잎담배", "perfume":r"香水|향수", "alcohol":r"酒精饮料|酒类|주류|술"}
@@ -66,7 +66,7 @@ def literals(text: str) -> list[dict]:
     text = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", text)
     found=[]
     for m in LITERAL.finditer(text):
-        value=integer(m["num"])
+        value = None if m["sign"] else integer(m["num"])  # Signed quantities are not unsigned allowances.
         start=max(text.rfind(mark,0,m.start()) for mark in "，,；;。!?！？")+1
         end=min([pos for mark in "，,；;。!?！？" if (pos:=text.find(mark,m.end()))>=0] or [len(text)])
         context=text[start:end]
@@ -114,6 +114,9 @@ def equivalent_annotation_tail(text: str, match: re.Match, value: Decimal, tail:
 
 
 def literal_object(context: str, begin: int, end: int) -> set[str]:
+    coordinated = coordinated_objects(context, begin, end)
+    if coordinated is not None:
+        return coordinated
     mentions = [(m.start(), m.end(), key) for key, pattern in OBJECTS.items()
                 for m in re.finditer(pattern, context)]
     previous = [m for m in mentions if m[1] <= begin]
@@ -168,8 +171,8 @@ def equivalent(candidate: dict, sources: list[dict]) -> bool:
 # consume their positive substring; no comparison is inferred from a union of
 # words on opposite sides of the number.
 PREFIX = {
-    "gte": r"不得低于|不能低于|不应低于|不得少于|不得小于|不少于|不低于|不小于|至少|최소",
-    "lte": r"不得高于|不能高于|不应高于|不得大于|不得超过|不能超过|不应超过|不超过|不高于|不大于|至多|最多|최대",
+    "gte": r"(?:不得|不能|不应|不可|不准|不允许)(?:低于|少于|小于)|不少于|不低于|不小于|至少|최소",
+    "lte": r"(?:不得|不能|不应|不可|不准|不允许)(?:高于|超过|大于)|不超过|不高于|不大于|至多|最多|최대",
     "lt": r"不满|未满|少于|低于|小于",
     "gt": r"超过|高于|大于",
 }
@@ -183,12 +186,16 @@ SUFFIX = {
 
 def comparison(before: str, after: str) -> str | None:
     found: list[str] = []
-    operators = sorted((part for pattern in PREFIX.values() for part in pattern.split("|")), key=len, reverse=True)
-    prefix = re.search(r"(" + "|".join(operators) + r")$", before)
-    if prefix:
-        if re.search(r"并非|不是|非|不$", before[:prefix.start()]):
-            return None
-        found.extend(name for name, pattern in PREFIX.items() if re.fullmatch(pattern, prefix[0]))
+    prefixes = [(len(m[0]), name, m) for name, pattern in PREFIX.items()
+                if (m := re.search(r"(?:" + pattern + r")$", before)) is not None]
+    if prefixes:
+        size = max(length for length, _, _ in prefixes)
+        for length, name, match in prefixes:
+            if length != size:
+                continue
+            if re.search(r"并非|不是|非|不$", before[:match.start()]):
+                return None
+            found.append(name)
     # Longest complete suffix wins; a negative construction must not fall back
     # to an earlier short positive match such as 미만 or 이하.
     options = [(m.end(), name) for name, pattern in SUFFIX.items()
@@ -217,3 +224,34 @@ def normalized_numeric_span(text: str) -> str:
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).casefold())
     return re.sub(r"[0-9]+(?:,[0-9]{3})*(?:[.][0-9]+)?",
                   lambda m: format(Decimal(m[0].replace(",", "")).normalize(), "f"), text)
+
+
+def coordinated_objects(context: str, begin: int, end: int) -> set[str] | None:
+    """Bind every named item in a single shared-measure coordinated phrase."""
+    previous = list(LITERAL.finditer(context[:begin]))
+    prefix = context[previous[-1].end() if previous else 0:begin]
+    following = LITERAL.search(context, end)
+    suffix = context[end:following.start() if following else len(context)]
+    connector = r"以及|和|与|及|跟|、|와|과|및"
+    for phrase in (prefix, suffix):
+        parts = re.split(connector, phrase)
+        if len(parts) < 2:
+            continue
+        names = set()
+        for part in parts:
+            # Comparators and distributive words are predicates, not item names.
+            for pattern in PREFIX.values():
+                part = re.sub(r"(?:" + pattern + r")$", "", part)
+            part = re.sub(r"(?:均|都|各|合计|总共|的|总量|容量|数量|은|는|이|가|모두|각각)+$", "", part)
+            part = re.sub(r"^(?:以内|以下|以上|的)", "", part)
+            part = re.sub(r"\[e[0-9]+\]|[.。]", "", part)
+            known = {key for key, pattern in OBJECTS.items() if re.search(pattern, part)}
+            if known:
+                names.update(known)
+            elif re.fullmatch(r"[\u3400-\u9fff]{1,20}|[가-힣]{2,20}", part):
+                names.add("unknown:" + part)
+            else:
+                break
+        else:
+            return names
+    return None

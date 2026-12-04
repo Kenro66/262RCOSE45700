@@ -269,7 +269,8 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     feedback. A bare frequency cannot cross a new subject or exception.
     """
     claim = audit.get("core_claim") or question
-    target = subject(question + " " + str(known.get("item_name", "")))
+    numeric_question = _without_scope_question(question)
+    target = subject(numeric_question + " " + str(known.get("item_name", "")))
     selected = {s["chunk_id"] for s in audit.get("core_support", [])}
     if selected and not any(item.hit.chunk_id in selected for item in evidence):
         return []
@@ -277,14 +278,15 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     for item in evidence:
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
-        units, unresolved = bound_units(question, known, source_units(item.hit.text))
+        units, unresolved = bound_units(numeric_question, known, source_units(item.hit.text))
         if unresolved:
             result.append({"conclusion": claim, "applicability": dict(known),
                            "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
                            "source_unit": item.hit.text, "required_limits": [],
                            "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits"})
         relations = _scope_obligations(question, claim, item.hit.text)
-        if _scope_question(question) is not None and not re.search(r"多少|几|얼마|몇", question):
+        if _scope_question(question) is not None and not re.search(
+                r"限量|限额|数量|额度|金额|总值|频次|频率|多少|几|한도|수량|금액|빈도|얼마|몇", numeric_question):
             continue  # A yes/no scope query does not request another item's numerical allowance.
         for unit in units:
             branch, scope, origin_missing = applicable_branch(unit, question, known)
@@ -518,7 +520,10 @@ def _negative_scope(text: str) -> bool:
 
 def _scope_polarities(text: str, left: str, right: str) -> set[str]:
     """Only a condition's named owner -> target relation satisfies the ledger."""
-    text = _scope_text(text)
+    # Interrogative echoes contain a relation but do not assert its conclusion.
+    statements = [part for part in re.split(r"(?<=[。！？!?；;])", text)
+                  if not re.search(r"[？?]|吗|么|是否|难道|莫非|(?:까요|나요|는가|인가|인지|습니까|는지|을까|일까)", part)]
+    text = _scope_text("。".join(statements))
     zh = (re.escape(left) + r"的?(?:总值|金额|数量)条件(?:也|并)?"
           r"(?P<relation>不适用于|不能套用于|适用于)" + re.escape(right))
     ko = (re.escape(left) + r"(?:에대한|의)(?:총액|금액|수량)조건(?:은|이)?"
@@ -554,11 +559,21 @@ def _purpose_units(body: str, question: str, known: dict) -> list[str]:
     return result
 
 
-def _scope_question(question: str) -> tuple[str, str] | None:
+def _scope_question_match(question: str) -> re.Match | None:
     query = compact(question)
     match = re.search(r"对(?P<from>[\u3400-\u9fff]{2,12}?)的(?:总值|金额|数量)条件(?:是否也|是否|也)?适用于(?P<to>[\u3400-\u9fff]{2,12}?)(?:吗|么|[？?]|$)", query)
     if match is None:
         match = re.search(r"(?P<from>[가-힣]{2,16}?)에대한(?:총액|금액|수량)조건(?:이|은)(?P<to>[가-힣]{2,16}?)에도?적용", query)
-    if match is None:
-        return None
-    return _scope_text(match["from"]), _scope_text(match["to"])
+    return match
+
+
+def _scope_question(question: str) -> tuple[str, str] | None:
+    match = _scope_question_match(question)
+    return (_scope_text(match["from"]), _scope_text(match["to"])) if match is not None else None
+
+
+def _without_scope_question(question: str) -> str:
+    text = compact(question)
+    while (match := _scope_question_match(text)) is not None:
+        text = text[:match.start()] + text[match.end():]
+    return text
