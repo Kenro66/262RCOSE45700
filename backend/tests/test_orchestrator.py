@@ -35,7 +35,7 @@ class OrchestratorTests(unittest.IsolatedAsyncioTestCase):
         self.generate.assert_called_once()
 
     async def test_korean_answer(self):
-        self.generate.return_value = self.output("테스트 자료의 예시 한도는 400개입니다.[E1]")
+        self.generate.return_value = self.output("테스트 자료의 예시 한도는 400개비입니다.[E1]")
         self.assertEqual((await self.run_answer("담배는 얼마나 가져갈 수 있나요?")).status, ChatStatus.ANSWERED)
 
     async def test_period_before_digit_rejects_uncited_second_sentence(self):
