@@ -667,6 +667,8 @@ it('requires a valid code before requesting data and switches to the new workspa
   await user.clear(input)
   await user.type(input, ' Test1 ')
   await user.click(screen.getByRole('button', { name: '进入' }))
+  expect(screen.getByRole('heading', { name: '确认工作区代码' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: '使用此代码' }))
   await screen.findByText('Only test1.pdf')
   expect(window.sessionStorage.getItem('policy-ai.workspace-code')).toBe('test1')
   await user.click(screen.getByRole('button', { name: '切换工作区' }))
@@ -674,6 +676,8 @@ it('requires a valid code before requesting data and switches to the new workspa
   await user.clear(nextInput)
   await user.type(nextInput, 'test2')
   await user.click(screen.getByRole('button', { name: '进入' }))
+  expect(screen.getByRole('heading', { name: '确认工作区代码' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: '使用此代码' }))
   await screen.findByText('Only test2.pdf')
   expect(screen.queryByText('Only test1.pdf')).not.toBeInTheDocument()
   expect(fetcher.mock.calls.filter(([url]) => url === '/api/chat/sessions').map(([, options]) =>
