@@ -192,6 +192,8 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
 def constraint_relation(clause: str, start: int, end: int) -> str:
     """Recognize literal directional/negative modifiers; bare limits are maxima."""
     prefix, suffix = clause[:start], clause[end:]
+    if re.match(r'(?:를|을)?초과', suffix):
+        return 'max' if re.search(r'초과할수없|초과해서는안|초과하지못', suffix) else 'greater'
     if re.search(r'不受|不限|无需|没有.*限制|不适用|제한없|적용되지않', prefix + suffix):
         return 'denied'
     if re.search(r'至少|不低于|不少于|不得少于|最低|최소', prefix) or re.match(r'以上|이상', suffix):
@@ -238,11 +240,9 @@ def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, 
     if not affected:
         return main, '', False
     if origins == {'HK_MO'}:
-        # Keep other items' ordinary rules; this exception overrides only the
-        # subjects actually mentioned in its quantitative clauses.
-        keep = [c for c in re.split(r'[，,；;。]', main)
-                if not any(n in changed for _, names in bound_atoms(c) for n in names)]
-        return '；'.join(keep + [special]), 'HK_MO', False
+        # Subject-level projection happens below; deleting a whole clause here
+        # loses siblings that share a measure with the overridden subject.
+        return main + special, 'HK_MO', False
     if origins == {'NON_HK_MO'}:
         return main, 'NON_HK_MO', False
     return '', 'UNRESOLVED_ORIGIN', True
@@ -253,6 +253,38 @@ def source_units(text: str) -> list[str]:
     boundaries = sorted({0, len(text), *(m.start() for m in ROW.finditer(text)),
                          *(m.start() for m in HEADING.finditer(text))})
     return [text[a:b] for a, b in zip(boundaries, boundaries[1:]) if text[a:b].strip()]
+
+
+def applicable_units(text: str, question: str) -> list[str]:
+    """Filter explicit age/lifecycle scope at clause boundaries, not chunk scope.
+
+    Comparison views are original substrings. The Evidence and citation quote
+    retain the whole original chunk, including historical annotations.
+    """
+    result = []
+    for row in source_units(text):
+        if re.search(r'废止|失效|폐지|효력상실|适用于.*成年|(?:^|[。\n])(?:未)?成年旅客', row):
+            groups: list[str] = []
+            for match in re.finditer(r'[^。！？!?]+[。！？!?]*', row):
+                sentence = match.group()
+                attached_scope = not limits(sentence) and (
+                    re.search(r'^\s*适用于', sentence) or
+                    re.search(r'^\s*\d{4}\s*年.*(?:废止|失效)', sentence))
+                bare_frequency = FREQUENCY.fullmatch(compact(sentence).strip('。！？!?'))
+                if groups and (attached_scope or bare_frequency):
+                    groups[-1] += sentence
+                else:
+                    groups.append(sentence)
+        else:
+            groups = [row]
+        for unit in groups:
+            if re.search(r'(?<!未)(?<!不)废止|已失效|폐지된|효력상실', unit):
+                continue
+            source_age = age_scope(unit, applicability_only=True)
+            if source_age and age_scope(question) and source_age != age_scope(question):
+                continue
+            result.append(unit)
+    return result
 
 
 def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str], bool]:
@@ -317,14 +349,9 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         return []  # Invalid audit support is not authority to invent a source.
     result: list[dict] = []
     for item in evidence:
-        if re.search(r'已废止|已失效|폐지된|효력상실', item.hit.text):
-            continue  # Explicitly obsolete retrievals are not current obligations.
-        source_age = age_scope(item.hit.text, applicability_only=True)
-        if source_age and age_scope(question) and source_age != age_scope(question):
-            continue
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
-        units, unresolved = bound_units(question, known, source_units(item.hit.text))
+        units, unresolved = bound_units(question, known, applicable_units(item.hit.text, question))
         if unresolved:
             result.append({"conclusion": claim, "applicability": dict(known),
                            "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
@@ -339,15 +366,22 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                                'binding_error': 'Departure region is needed to select the applicable limit'})
                 continue
             previous_subjects: list[str] = []
+            marker = re.search(r'其中[，,]?\s*自香港', compact(unit))
+            override = ({n for _, names in bound_atoms(compact(unit)[marker.end():]) for n in names}
+                        if scope == 'HK_MO' and marker is not None else set())
+            in_exception = False
             exceptions = [c for c in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)) if EXCEPTION.match(c)]
             for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(branch)):
+                if scope == 'HK_MO' and clause.startswith('自香港'):
+                    in_exception = True
                 # The existing audit must resolve exception applicability. Never
                 # inherit a later branch's limits into the main rule by proximity.
                 if EXCEPTION.match(clause):
                     break
                 relevant = bool(anchor(subject(clause), target))
                 bindings = bound_atoms(clause)
-                measures = [(a, [name for name in names if requested_subject(name, target)])
+                measures = [(a, [name for name in names if requested_subject(name, target)
+                                 and (in_exception or name not in override)])
                             for a, names in bindings if a['kind'] == 'measure']
                 measures = [(a, names) for a, names in measures if names]
                 frequencies = [(a, names) for a, names in bindings if a["kind"] == "frequency"]
@@ -392,7 +426,8 @@ def support_signature(check: dict) -> tuple:
 
 def age_scope(text: str, *, applicability_only: bool = False) -> str:
     if applicability_only:
-        text = ' '.join(re.findall(r'(?:适用于|适用对象为)[^，,；;。\n]+', text))
+        text = ' '.join(re.findall(r'(?:适用于|适用对象为)[^，,；;。\n]+', text)
+                        + re.findall(r'^\s*(?:未)?成年旅客', text))
     if re.search(r'未成年|미성년', text):
         return 'minor'
     return 'adult' if re.search(r'成年|성인', text) else ''
