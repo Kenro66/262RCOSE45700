@@ -119,3 +119,12 @@ def test_scope_echo_is_not_an_asserted_conclusion(response,missing):
     scope=chunk(0,SCOPE_SOURCE,"第六条")
     checks=rule_checks(SCOPE_QUERY,{},[Evidence("E1",scope)],{"core_claim":"范围","core_support":[{"chunk_id":scope.chunk_id}]})
     assert bool(missing_limits(response,checks,{"E1"})) is missing
+
+
+def test_other_items_frequency_does_not_become_a_requested_device_obligation():
+    item = chunk(0, "第一条烟具三件香水一天一次。", "第一条")
+    checks = rule_checks("烟具限量？", {}, [Evidence("E1", item)], {})
+    assert checks
+    assert {a["kind"] for c in checks for a in c["required_limits"]} == {"measure"}
+    assert not missing_limits("烟具3件。[E1]", checks, {"E1"})
+    assert missing_limits("烟具可以携带。[E1]", checks, {"E1"})
