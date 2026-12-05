@@ -36,8 +36,9 @@ scalar() { "${db[@]}" -Atc "$1"; }
 
 migrate
 migrate
-[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 6 ]]
+[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 7 ]]
 [[ $(scalar "SELECT to_regclass('chat_retrieval_attempts') IS NOT NULL") == t ]]
+[[ $(scalar "SELECT count(*) FROM workspaces WHERE code = 'demo'") == 1 ]]
 [[ $(scalar "SELECT workspace_code FROM documents WHERE document_id = 'ci-legacy-doc'") == demo ]]
 [[ $(scalar "SELECT text || ':' || vector_dims(embedding) FROM chunks WHERE chunk_id = 'ci-legacy-chunk'") == 'example text:1024' ]]
 [[ $(scalar "SELECT workspace_code IS NULL FROM chat_sessions WHERE session_id = 'ci-legacy-chat'") == t ]]
@@ -49,4 +50,4 @@ if migrate; then
   exit 1
 fi
 [[ $(scalar "SELECT to_regclass('ci_migration_rollback') IS NULL") == t ]]
-[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 6 ]]
+[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 7 ]]
