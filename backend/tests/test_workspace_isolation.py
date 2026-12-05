@@ -273,3 +273,22 @@ async def test_pgvector_retrieval_and_citations_are_scoped(db, set_rag_mode, mon
                 assert submission.fallback_started == (mode == "agent-fallback")
     finally:
         await app.state.chat_runner.close()
+
+
+@pytest.mark.asyncio
+async def test_workspace_lookup_and_explicit_registration(db):
+    app = main.create_app()
+    async with db() as session, session.begin():
+        session.add(Document(document_id="legacy_lookup", filename="old.pdf",
+                             status="READY", workspace_code="old-team"))
+    path = "/api/workspaces/current"
+    async with client(app) as http:
+        assert (await http.get(path)).status_code == 400
+        assert (await http.get(path, headers=DEMO)).json() == {"exists": True}
+        assert (await http.get(path, headers={"X-Workspace-Code": "old-team"})).json() == {"exists": True}
+        assert (await http.get(path, headers=A)).json() == {"exists": False}
+        assert (await http.get(path, headers=A)).json() == {"exists": False}
+        assert (await http.post(path, headers=A)).json() == {"exists": True}
+        assert (await http.post(path, headers=A)).json() == {"exists": True}
+        assert (await http.get(path, headers=A)).json() == {"exists": True}
+        assert (await http.get(path, headers=B)).json() == {"exists": False}

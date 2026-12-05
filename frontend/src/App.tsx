@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useI18n } from './i18n/I18nContext'
 import type { TranslationKey } from './i18n/zh-CN'
 import {
-  getDocuments,
+  getDocuments, workspaceExists, createWorkspace,
   uploadDocument,
   deleteDocument,
   sendChatMessage,
@@ -1061,8 +1061,9 @@ function WorkspaceEntry() {
   })
   const [input, setInput] = useState(workspace)
   const [editing, setEditing] = useState(!workspace)
-  const [entryError, setEntryError] = useState<'required' | 'invalid' | null>(null)
+  const [entryError, setEntryError] = useState<'required' | 'invalid' | 'failed' | null>(null)
   const [pending, setPending] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const labels = locale === 'ko-KR'
     ? {
         title: '작업 공간 코드', entry: '작업 공간에 들어가기', enter: '들어가기',
@@ -1071,9 +1072,10 @@ function WorkspaceEntry() {
         guide: '팀에서 받은 코드를 입력하세요. 예시 문서를 보려면 demo를 사용하세요.',
         invalid: '영문 또는 숫자로 시작하며, 영문·숫자·하이픈·밑줄을 최대 32자까지 사용할 수 있습니다.',
         access: '별도 비밀번호는 설정하지 않습니다. 같은 코드를 아는 사람은 문서와 대화를 공유합니다.',
-        confirmTitle: '코드 확인',
-        enterHint: '이미 사용 중인 코드면 기존 작업 공간이 열리고, 새 코드면 빈 작업 공간이 열립니다.',
-        confirm: '이 코드 사용', back: '돌아가서 수정',
+        confirmTitle: '새 작업 공간을 만들까요?',
+        enterHint: '이 코드의 작업 공간이 없습니다. 새로 만들어 들어갈까요?',
+        busy: '처리 중…', failed: '작업 공간을 확인할 수 없습니다. 다시 시도해 주세요.',
+        confirm: '만들고 들어가기', back: '돌아가서 수정',
       }
     : {
         title: '工作区代码', entry: '进入工作区', enter: '进入',
@@ -1082,18 +1084,41 @@ function WorkspaceEntry() {
         guide: '输入团队提供的代码。想查看示例文档，可以输入 demo。',
         invalid: '工作区代码须以字母或数字开头，最多 32 位，可包含字母、数字、连字符和下划线。',
         access: '无需设置密码。知道同一代码的人会共享该工作区的文档和会话。',
-        confirmTitle: '确认工作区代码',
-        enterHint: '代码已在使用时进入已有工作区，未使用过的代码会打开空工作区。',
-        confirm: '使用此代码', back: '返回修改',
+        confirmTitle: '是否新建工作区？',
+        enterHint: '这个代码还没有对应的工作区。是否新建并进入？',
+        busy: '处理中…', failed: '暂时无法确认工作区，请重试。',
+        confirm: '新建并进入', back: '返回修改',
       }
 
-  const confirmCode = () => {
-    const code = input.trim().toLowerCase()
+  const enterWorkspace = (code: string) => {
+    window.sessionStorage.setItem(workspaceStorageKey, code)
+    setWorkspace(code)
+    setPending(null)
+    setEditing(false)
+  }
+
+  const submitWorkspace = async (create: boolean) => {
+    const code = create ? pending ?? '' : input.trim().toLowerCase()
     if (!workspaceFormat.test(code)) {
       setEntryError(code ? 'invalid' : 'required')
       return
     }
-    setPending(code)
+    setBusy(true)
+    setEntryError(null)
+    try {
+      if (create) {
+        await createWorkspace(code)
+        enterWorkspace(code)
+      } else if (await workspaceExists(code)) {
+        enterWorkspace(code)
+      } else {
+        setPending(code)
+      }
+    } catch {
+      setEntryError('failed')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const entryForm = editing && (
@@ -1111,20 +1136,21 @@ function WorkspaceEntry() {
           <div className="workspace-entry-form">
             <p className="workspace-entry-code">{pending}</p>
             <p>{labels.enterHint}</p>
+            {entryError && <p role="alert">{labels[entryError]}</p>}
             <div className="workspace-entry-actions">
-              <Button type="button" onClick={() => setPending(null)}>{labels.back}</Button>
-              <Button type="button" variant="primary" onClick={() => {
-                window.sessionStorage.setItem(workspaceStorageKey, pending)
-                setWorkspace(pending)
+              <Button type="button" disabled={busy} onClick={() => {
                 setPending(null)
-                setEditing(false)
-              }}>{labels.confirm}</Button>
+                setEntryError(null)
+              }}>{labels.back}</Button>
+              <Button type="button" variant="primary" disabled={busy} onClick={() => void submitWorkspace(true)}>
+                {busy ? labels.busy : labels.confirm}
+              </Button>
             </div>
           </div>
         ) : (
           <form className="workspace-entry-form" noValidate onSubmit={(event) => {
             event.preventDefault()
-            confirmCode()
+            void submitWorkspace(false)
           }}>
             <label htmlFor="workspace-code">{labels.title}</label>
             <input
@@ -1136,6 +1162,7 @@ function WorkspaceEntry() {
               autoCapitalize="none"
               spellCheck={false}
               required
+              disabled={busy}
               aria-invalid={entryError !== null}
               aria-describedby={entryError ? 'workspace-code-guide workspace-code-error' : 'workspace-code-guide'}
               onChange={(event) => {
@@ -1147,8 +1174,8 @@ function WorkspaceEntry() {
             {entryError && <p id="workspace-code-error" role="alert">{labels[entryError]}</p>}
             <p className="workspace-entry-note">{labels.access}</p>
             <div className="workspace-entry-actions">
-              {workspace && <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{labels.cancel}</Button>}
-              <Button type="submit" variant="primary">{labels.enter}</Button>
+              {workspace && <Button type="button" variant="ghost" disabled={busy} onClick={() => setEditing(false)}>{labels.cancel}</Button>}
+              <Button type="submit" variant="primary" disabled={busy}>{busy ? labels.busy : labels.enter}</Button>
             </div>
           </form>
         )}

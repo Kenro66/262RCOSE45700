@@ -20,7 +20,7 @@ it('requires a workspace code, retains it on reload, and resets chat when switch
 
     await user.type(screen.getByLabelText('工作区代码'), ' test1 ')
     await user.click(screen.getByRole('button', { name: '进入' }))
-    await user.click(screen.getByRole('button', { name: '使用此代码' }))
+    await user.click(screen.getByRole('button', { name: '新建并进入' }))
     expect(screen.getByText('工作区代码 · test1')).toBeVisible()
     expect(window.sessionStorage.getItem(key)).toBe('test1')
 
@@ -40,12 +40,12 @@ it('requires a workspace code, retains it on reload, and resets chat when switch
     await user.clear(newWorkspaceInput)
     await user.type(newWorkspaceInput, 'test2')
     await user.click(screen.getByRole('button', { name: '进入' }))
-    expect(screen.getByRole('heading', { name: '确认工作区代码' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: '是否新建工作区？' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: '返回修改' }))
     expect(screen.getByLabelText('工作区代码')).toHaveValue('test2')
     expect(window.sessionStorage.getItem(key)).toBe('test1')
     await user.click(screen.getByRole('button', { name: '进入' }))
-    await user.click(screen.getByRole('button', { name: '使用此代码' }))
+    await user.click(screen.getByRole('button', { name: '新建并进入' }))
     expect(screen.getByText('工作区代码 · test2')).toBeVisible()
     expect(screen.getByRole('textbox')).toHaveValue('')
     expect(window.sessionStorage.getItem(key)).toBe('test2')

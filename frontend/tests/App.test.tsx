@@ -648,8 +648,21 @@ it('requires a valid code before requesting data and switches to the new workspa
   const oldDocument = { ...readyDocument, filename: 'Only test1.pdf' }
   const newDocument = { ...readyDocument, filename: 'Only test2.pdf' }
   const fetcher = mockApi()
+  let failLookup = true
+  let failCreate = true
   fetcher.mockImplementation(async (url, options) => {
     const code = new Headers(options?.headers).get('X-Workspace-Code')
+    if (url === '/api/workspaces/current') {
+      if (options?.method === 'POST' && failCreate) {
+        failCreate = false
+        return Response.json({ exists: false })
+      }
+      if (code === 'test1' && failLookup) {
+        failLookup = false
+        return Response.json({})
+      }
+      return Response.json({ exists: code === 'test1' || options?.method === 'POST' })
+    }
     if (url === '/api/documents') {
       return Response.json([code === 'test1' ? oldDocument : newDocument])
     }
@@ -667,17 +680,24 @@ it('requires a valid code before requesting data and switches to the new workspa
   await user.clear(input)
   await user.type(input, ' Test1 ')
   await user.click(screen.getByRole('button', { name: '进入' }))
-  expect(screen.getByRole('heading', { name: '确认工作区代码' })).toBeVisible()
-  await user.click(screen.getByRole('button', { name: '使用此代码' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('暂时无法确认工作区')
+  expect(screen.queryByRole('heading', { name: '是否新建工作区？' })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '进入' }))
   await screen.findByText('Only test1.pdf')
+  expect(screen.queryByRole('heading', { name: '是否新建工作区？' })).not.toBeInTheDocument()
   expect(window.sessionStorage.getItem('policy-ai.workspace-code')).toBe('test1')
   await user.click(screen.getByRole('button', { name: '切换工作区' }))
   const nextInput = screen.getByLabelText('工作区代码')
   await user.clear(nextInput)
   await user.type(nextInput, 'test2')
   await user.click(screen.getByRole('button', { name: '进入' }))
-  expect(screen.getByRole('heading', { name: '确认工作区代码' })).toBeVisible()
-  await user.click(screen.getByRole('button', { name: '使用此代码' }))
+  await screen.findByRole('heading', { name: '是否新建工作区？' })
+  expect(fetcher.mock.calls.some(([url, options]) =>
+    url === '/api/workspaces/current' && options?.method === 'POST')).toBe(false)
+  await user.click(screen.getByRole('button', { name: '新建并进入' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('暂时无法确认工作区')
+  expect(window.sessionStorage.getItem('policy-ai.workspace-code')).toBe('test1')
+  await user.click(screen.getByRole('button', { name: '新建并进入' }))
   await screen.findByText('Only test2.pdf')
   expect(screen.queryByText('Only test1.pdf')).not.toBeInTheDocument()
   expect(fetcher.mock.calls.filter(([url]) => url === '/api/chat/sessions').map(([, options]) =>
