@@ -38,6 +38,24 @@ export async function apiRequest<T>(
   return data as T
 }
 
+const previewWorkspaces = new Set(['demo'])
+
+export async function workspaceExists(code: string): Promise<boolean> {
+  if (mockChatEnabled) return previewWorkspaces.has(code)
+  const result = await apiRequest<{ exists: boolean }>('/workspaces/current', {}, code)
+  if (typeof result?.exists !== 'boolean') throw new Error('Invalid workspace lookup response')
+  return result.exists
+}
+
+export async function createWorkspace(code: string): Promise<void> {
+  if (mockChatEnabled) {
+    previewWorkspaces.add(code)
+    return
+  }
+  const result = await apiRequest<{ exists: boolean }>('/workspaces/current', { method: 'POST' }, code)
+  if (result?.exists !== true) throw new Error('Invalid workspace creation response')
+}
+
 // ========================================
 // C1：Documents 文件列表接口
 // 对应 Issue #8 的 GET /api/documents

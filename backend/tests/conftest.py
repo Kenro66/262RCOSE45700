@@ -73,7 +73,7 @@ else:
     database.SessionFactory = async_sessionmaker(PG_ENGINE, expire_on_commit=False)
 
 _TABLES = ("chat_retrieval_attempts", "chat_submissions", "chat_questions", "chat_sessions",
-           "chunks", "ParsedPage", "documents")
+           "chunks", "ParsedPage", "documents", "workspaces")
 
 
 @pytest_asyncio.fixture()
