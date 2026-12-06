@@ -1,8 +1,11 @@
 """Independent development cases, never the Formal30 evaluation corpus."""
 
+import json
+from pathlib import Path
+
 import pytest
 
-from app.contracts import ChatStatus, Citation
+from app.contracts import ChatStatus, Citation, Chunk, SearchHit
 from app.qa.agent import agent_answer
 from app.qa.agent.conditions import ConditionConflict, confirmed_conditions
 from app.qa.agent.policy_scope import policy_scope_action
@@ -101,10 +104,58 @@ async def test_known_korean_scope_cannot_be_requested_again():
         {'field': 'destination_country', 'question': '국가?', 'type': 'select', 'options': ['CN', 'KR']},
         {'field': 'direction', 'question': '방향?', 'type': 'select', 'options': ['INBOUND', 'OUTBOUND']},
     ]}
-    import json
     llm = MockLLM(answer='물품은 신고해야 합니다.[E1]', overrides={
         'check_conditions': json.dumps(repeated), 'check_applicability': json.dumps(repeated)})
     result = await agent_answer(question, 'known-scope-development', **dependencies(llm))
     assert result.response.status == ChatStatus.ANSWERED
     assert result.state.clarification_count == 0 and result.state.retrieval_count == 1
     assert result.state.question == question
+
+
+DEVELOPMENT_ANSWERS = json.loads((Path(__file__).parent / 'fixtures/pr99_final_development_answers.json').read_text(encoding='utf8'))
+
+
+@pytest.mark.parametrize('row', DEVELOPMENT_ANSWERS, ids=['ko-frequency-initial', 'ko-frequency-repair', 'ko-perfume'])
+def test_exact_final_development_outputs_do_not_require_irrelevant_limits(row):
+    evidence = [Evidence(e['evidence_id'], (SearchHit if 'score' in e['hit'] else Chunk).model_validate(e['hit']))
+                for e in row['evidence']]
+    checks = rule_checks(row['question'], row['known'], evidence, row['audit'], row['documents'])
+    assert checks
+    assert not missing_limits(row['answer'], checks, {e.evidence_id for e in evidence})
+    if row['label'].startswith('DEV-KO-RESUME'):
+        assert all(a['unit'] != 'usd' for c in checks for a in c['required_limits'])
+
+
+@pytest.mark.parametrize('question', ['여행자가 휴대하는 향수의 면세 한도는 몇 mL인가요?', '旅客携带香水的免税限量？'])
+def test_perfume_limit_is_required_without_borrowing_general_allowance(question):
+    evidence = [Evidence('E1', hit(text='향수100밀리리터.')), Evidence('E2', hit(2, text='여행자 휴대품 미화800달러.'))]
+    checks = rule_checks(question, {}, evidence, {})
+    assert checks and {c['evidence_id'] for c in checks} == {'E1'}
+    assert missing_limits('향수 면세 가능.[E1]', checks, {'E1'})
+    assert not missing_limits('향수100밀리리터.[E1]', checks, {'E1'})
+
+
+def test_generic_allowance_query_still_requires_its_amount():
+    checks = rule_checks('여행자 휴대품 기본 면세 한도는?', {}, [Evidence('E1', hit(text='여행자 휴대품 기본 면세 한도 미화800달러.'))], {})
+    assert checks and missing_limits('면세 가능.[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('tail', [
+    '해당 면세 한도의 이용 횟수는 1일 1회로 제한되지 않습니다',
+    '해당 면세 한도는 1일 1회 제한이 없습니다',
+])
+def test_frequency_usage_count_denial_cannot_pass(tail):
+    checks = rule_checks('장비 한도는?', {}, [Evidence('E1', hit(text='장비1개; 하루 한 번.'))], {})
+    assert missing_limits('장비1개[E1]. ' + tail + '[E1].', checks, {'E1'})
+
+
+def test_korean_subitems_do_not_let_alcohol_exception_hide_perfume():
+    source = '가. 술: 전체 용량 2리터. 다만, 별도 제한.\n나. 향수: 100밀리리터.\n'
+    checks = rule_checks('향수 한도는?', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and missing_limits('향수 면세 가능.[E1]', checks, {'E1'})
+    assert not missing_limits('향수: 100밀리리터.[E1]', checks, {'E1'})
+
+
+def test_colon_label_cannot_transfer_different_item_amount():
+    checks = rule_checks('장비 한도는?', {}, [Evidence('E1', hit(text='장비: 2개.'))], {})
+    assert checks and missing_limits('장비 한도: 카트리지 2개.[E1]', checks, {'E1'})

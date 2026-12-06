@@ -32,7 +32,7 @@ FREQUENCY = re.compile(
     r"(?:최대|총|한도)?(?P<kc>" + NUMBER + r")(?:회|번)|"
     r"(?P<word>하루|일주일|한달)(?:에|당)?(?:최대|총)?(?P<wc>" + NUMBER + r")(?:회|번)")
 STOP = {"免税", "限量", "限额", "数量", "上限", "不超过", "以下", "最多", "一般", "旅客",
-        "한도", "이하", "이상", "까지", *UNIT}
+        "한도", "이하", "이상", "까지", "여행자", "휴대", "면세", "범위", "하는", "인가요", *UNIT}
 EXCEPTION = re.compile(r"^(?:其中|但是|但|除|例外|不适用|다만|단[,，:]?|제외|예외)")
 
 # Comparison-only vocabulary: no policy amounts, frequencies or state rewrites.
@@ -50,8 +50,9 @@ SUBJECTS = {
     "cartridge": r"烟弹|카트리지|팟",
     "alcohol": r"酒精饮料|酒类|주류|술",
     "cash": r"现金|현금",
+    "perfume": r"香水|향수",
 }
-ROW = re.compile(r"(?m)^[ \t]*(?:[（(]\d+[）)]|\d+\.(?!\d)|[①②③④⑤⑥⑦⑧⑨⑩])")
+ROW = re.compile(r"(?m)^[ \t]*(?:[（(]\d+[）)]|\d+\.(?!\d)|[가나다라마바사아자차카타파하]\.[ \t]+|[①②③④⑤⑥⑦⑧⑨⑩])")
 HEADING = re.compile(r"(?m)^[ \t]*\d+[ \t]*\r?\n[^\n，,；;。]{1,24}(?:\r?\n|$)")
 
 
@@ -146,7 +147,14 @@ def measure_subjects(prefix: str) -> list[str]:
             break
     # Labels before a colon are not the measured item (and can coincidentally
     # overlap the question); keep the local noun phrase after that boundary.
-    prefix = re.split(r"[:：]", prefix)[-1]
+    labelled = re.split(r"[:：]", prefix)
+    prefix = labelled[-1]
+    if len(labelled) > 1 and not any(re.search(p, prefix) for p in SUBJECTS.values()):
+        # "향수: 100ml" names the item before the colon, while "질문: 장비
+        # 2개" names it after. Only recognized item labels may be inherited.
+        heads = [key for key, pattern in SUBJECTS.items() if re.search(pattern, labelled[-2])]
+        if heads:
+            prefix = labelled[-2] + prefix
     prefix = re.sub(r'^(?:或者|或|또는|혹은)', '', prefix)
     named = sorted((m.start(), key) for key, pattern in SUBJECTS.items()
                    for m in re.finditer(pattern, prefix))
@@ -508,11 +516,11 @@ def referenced_frequency(span: str) -> str | None:
         return text
     prefix = re.match(
         r'(?:且|并且|同时)?(?:该|上述|这些)(?:免税)?(?:限量|额度|规定)(?:限制|仅限|限|为|是)?|'
-        r'(?:또한|그리고)?(?:해당|위|상기)(?:면세)?한도(?:는|은)?', text)
+        r'(?:또한|그리고)?(?:해당|위|상기)(?:면세)?한도(?:의이용횟수)?(?:는|은)?', text)
     if prefix:
         tail = text[prefix.end():]
         match = FREQUENCY.match(tail)
-        if match and re.fullmatch(r'(?:만이용가능합니다|으로제한됩니다|만가능합니다|만허용됩니다)?', tail[match.end():]):
+        if match and re.fullmatch(r'(?:만이용가능합니다|(?:으)?로제한됩니다|만가능합니다|만허용됩니다)?', tail[match.end():]):
             return match[0]
     return None
 
