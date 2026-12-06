@@ -1,0 +1,8 @@
+{
+  "provenance": "Exact first and repair answers from one real Gemma HTTP control on 2026-12-06, commit 048fa81. Both were falsely rejected; offline regression only, not a successful rerun.",
+  "question": "成年经常出入境人员进入中国内地，电子烟烟具、烟弹和烟液的免税限量分别是多少？是否有使用频次限制？",
+  "answers": [
+    "成年经常出入境人员进入中国内地，电子烟烟具的免税限量为1个 [E1]，电子烟烟弹（液态雾化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）的免税限量为1个 [E1]，合计烟液容量不超过2毫升 [E1]；且该免税限量限一天一次 [E1]。",
+    "成年经常出入境人员进入中国内地，电子烟烟具的免税限量为1个 [E1]，电子烟烟弹（液态雾化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）的免税限量为1个 [E1]，合计烟液容量不超过2毫升 [E1]；且该免税限量限制一天一次 [E1]。"
+  ]
+}
