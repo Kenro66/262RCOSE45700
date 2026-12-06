@@ -8,6 +8,7 @@ responsibility of the existing evidence decision, not an invented default rule.
 import re
 import unicodedata
 from decimal import Decimal
+from datetime import date
 from difflib import SequenceMatcher
 
 from ..citation import Evidence, _conclusion_units
@@ -193,7 +194,7 @@ def constraint_relation(clause: str, start: int, end: int) -> str:
     """Recognize literal directional/negative modifiers; bare limits are maxima."""
     prefix, suffix = clause[:start], clause[end:]
     if re.match(r'(?:를|을)?초과', suffix):
-        return 'max' if re.search(r'초과할수없|초과해서는안|초과하지못', suffix) else 'greater'
+        return 'max' if re.search(r'초과할수없|초과해서는안|초과하지못|초과하면안|초과해서안', suffix) else 'greater'
     if re.search(r'不受|不限|无需|没有.*限制|不适用|제한없|적용되지않', prefix + suffix):
         return 'denied'
     if re.search(r'至少|不低于|不少于|不得少于|最低|최소', prefix) or re.match(r'以上|이상', suffix):
@@ -255,18 +256,34 @@ def source_units(text: str) -> list[str]:
     return [text[a:b] for a, b in zip(boundaries, boundaries[1:]) if text[a:b].strip()]
 
 
-def applicable_units(text: str, question: str) -> list[str]:
+def repealed(unit: str, as_of: date) -> bool:
+    """A dated repeal is evaluated at the supplied run date, not as timeless."""
+    if not re.search(r'(?<!未)(?<!不)废止|已失效|폐지된|효력상실', unit):
+        return False
+    dated = re.search(r'(\d{4})\s*年(?:\s*(\d{1,2})\s*月)?(?:\s*(\d{1,2})\s*日)?\s*(?:起|开始)?(?:废止|失效)', unit)
+    if dated:
+        try:
+            effective = date(int(dated[1]), int(dated[2] or 1), int(dated[3] or 1))
+        except ValueError:
+            return False  # An invalid date does not prove that a rule expired.
+        return effective <= as_of
+    return not bool(re.search(r'将于|将被|拟于|拟废止', unit))
+
+
+def applicable_units(text: str, question: str, *, as_of: date | None = None) -> list[str]:
     """Filter explicit age/lifecycle scope at clause boundaries, not chunk scope.
 
     Comparison views are original substrings. The Evidence and citation quote
     retain the whole original chunk, including historical annotations.
     """
     result = []
+    as_of = as_of or date.today()
     for row in source_units(text):
         if re.search(r'废止|失效|폐지|효력상실|适用于.*成年|(?:^|[。\n])(?:未)?成年旅客', row):
             groups: list[str] = []
-            for match in re.finditer(r'[^。！？!?]+[。！？!?]*', row):
-                sentence = match.group()
+            sentences = [part for match in re.finditer(r'[^。！？!?]+[。！？!?]*', row)
+                         for part in re.split(r'(?<=[，,；;])(?=(?:旧|原)(?:办法|规定|条款))', match.group())]
+            for sentence in sentences:
                 attached_scope = not limits(sentence) and (
                     re.search(r'^\s*适用于', sentence) or
                     re.search(r'^\s*\d{4}\s*年.*(?:废止|失效)', sentence))
@@ -278,7 +295,7 @@ def applicable_units(text: str, question: str) -> list[str]:
         else:
             groups = [row]
         for unit in groups:
-            if re.search(r'(?<!未)(?<!不)废止|已失效|폐지된|효력상실', unit):
+            if repealed(unit, as_of):
                 continue
             source_age = age_scope(unit, applicability_only=True)
             if source_age and age_scope(question) and source_age != age_scope(question):
@@ -426,11 +443,32 @@ def support_signature(check: dict) -> tuple:
 
 def age_scope(text: str, *, applicability_only: bool = False) -> str:
     if applicability_only:
+        text = ROW.sub('', text, count=1)
         text = ' '.join(re.findall(r'(?:适用于|适用对象为)[^，,；;。\n]+', text)
                         + re.findall(r'^\s*(?:未)?成年旅客', text))
     if re.search(r'未成年|미성년', text):
         return 'minor'
     return 'adult' if re.search(r'成年|성인', text) else ''
+
+
+def conflicting_direction(required: dict, found: dict) -> bool:
+    """Reject an opposing bound, without rejecting compatible lower/upper pairs."""
+    if required['kind'] != found['kind'] or required['unit'] != found['unit']:
+        return False
+    left, right = required.get('relation'), found.get('relation')
+    if right == 'denied':
+        return left != 'denied'
+    if left == right:
+        return False
+    if required['kind'] == 'frequency' and required['period'] != found['period']:
+        return False
+    key = 'value' if required['kind'] == 'measure' else 'count'
+    limit, claim = Decimal(required[key]), Decimal(found[key])
+    if left == 'max' and right in {'min', 'greater'}:
+        return claim >= limit
+    if left == 'min' and right in {'max', 'less'}:
+        return claim <= limit
+    return claim == limit and left != right
 
 
 def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None = None) -> list[dict]:
@@ -477,6 +515,10 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         absent = [atom for atom in check["required_limits"] if not required_subjects or not all(
             any(atom == found and any(same_subject(required, name) for name in names)
                 for found, names in present) for required in required_subjects)]
-        if absent:
-            missing.append({**check, "missing_limits": absent})
+        conflicts = [found for found, names in present if any(
+            any(same_subject(required, name) for required in required_subjects for name in names)
+            and conflicting_direction(atom, found)
+            for atom in check['required_limits'])]
+        if absent or conflicts:
+            missing.append({**check, "missing_limits": absent, "conflicting_limits": conflicts})
     return missing

@@ -743,3 +743,70 @@ async def test_korean_reverse_repairs_once_to_valid_upper_bound():
     result, _ = await run_rule('한국 입국 장비 한도는?', '장비는 3개를 초과할 수 없습니다.', llm, country='KR')
     assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
     assert len(generated(llm)) == 2
+
+
+def test_korean_conditional_prohibition_is_an_upper_bound():
+    checks = rule_checks('한국 입국 장비 한도는?', {},
+                         [Evidence('E1', hit(text='장비는 3개를 초과하면 안 됩니다.'))], {})
+    assert checks
+    assert not missing_limits('장비 3개 이하입니다.[E1]', checks, {'E1'})
+    assert missing_limits('장비 3개 초과 반입이 가능합니다.[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('prefix1,prefix2', [('（1）', '（2）'), ('1. ', '2. '), ('①', '②')])
+def test_numbered_age_rules_select_adult_clause(prefix1, prefix2):
+    source = f'{prefix1}成年旅客，设备2个。\n{prefix2}未成年旅客，设备3个。'
+    checks = rule_checks('成年旅客设备限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备3个。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('source', [
+    '设备限量2个，2099年起废止。',
+    '设备限量2个，旧办法同时废止。',
+])
+def test_future_repeal_or_other_act_note_does_not_clear_current_limit(source):
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备可携带。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('answer', [
+    '设备最多3个。[E1] 设备也可以超过3个。[E1]',
+    '设备也可以超过3个。[E1] 设备最多3个。[E1]',
+    '设备最多3个，但设备至少3个。[E1]',
+])
+def test_correct_sentence_does_not_mask_conflicting_claim(answer):
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备不得超过3个。'))], {})
+    assert missing_limits(answer, checks, {'E1'})
+    assert not missing_limits('设备最多3个。[E1] 设备不得超过3个。[E1]', checks, {'E1'})
+
+
+def test_compatible_lower_and_upper_bounds_are_not_contradictions():
+    checks = rule_checks('设备数量范围？', {}, [Evidence('E1', hit(text='设备至少1个，设备最多3个。'))], {})
+    assert checks and not missing_limits('设备至少1个，设备最多3个。[E1]', checks, {'E1'})
+
+
+def test_repeal_effective_date_is_evaluated_at_explicit_reference_date():
+    from datetime import date
+    from app.qa.agent.completeness import applicable_units
+    source = '设备2个，2099年12月31日起废止。'
+    assert applicable_units(source, '设备限量？', as_of=date(2099, 12, 30))
+    assert not applicable_units(source, '设备限量？', as_of=date(2099, 12, 31))
+    assert applicable_units('设备2个，旧办法同时废止。', '设备限量？', as_of=date(2100, 1, 1))
+
+
+@pytest.mark.parametrize('repair', [True, False])
+@pytest.mark.asyncio
+async def test_contradictory_answer_repairs_once_or_safely_refuses(repair):
+    bad = '设备最多3个。[E1] 设备也可以超过3个。[E1]'
+    good = '设备最多3个。[E1]'
+    llm = LimitLLM('设备最多3个。', bad, good if repair else None)
+    result, _ = await run_rule('中国入境设备限量？', '设备不得超过3个。', llm)
+    assert result.response.status == (ChatStatus.ANSWERED if repair else ChatStatus.INSUFFICIENT_EVIDENCE)
+    assert len(generated(llm)) == 2
+    feedback = generated(llm)[1]['validation_feedback']['completeness_feedback']
+    assert any(c.get('conflicting_limits') for c in feedback)
+    assert result.state.retrieval_count == 1
