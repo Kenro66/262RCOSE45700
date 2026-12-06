@@ -841,3 +841,19 @@ def test_frequency_anaphora_cannot_borrow_reference_or_expand_narrow_scope(tail)
 def test_same_reference_unrelated_rule_breaks_frequency_anaphora():
     checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备2个；一天一次。'))], {})
     assert missing_limits('设备2个[E1]。现金500美元[E1]。该限量一天一次[E1]。', checks, {'E1'})
+
+
+@pytest.mark.parametrize('tail,valid', [
+    ('해당 한도는 하루 한 번[E1].', True),
+    ('위 면세 한도는 하루 한 번[E1].', True),
+    ('상기 한도는 하루 한 번[E1].', True),
+    ('해당 한도는 하루 한 번[E2].', False),
+    ('해당 한도는 하루 한 번 제한이 없습니다[E1].', False),
+    ('장비만 하루 한 번[E1].', False),
+])
+def test_korean_cited_frequency_anaphora_preserves_scope_and_reference(tail, valid):
+    checks = rule_checks('장비와 카트리지 한도는?', {},
+                         [Evidence('E1', hit(text='장비와 카트리지 각각 1개; 하루 한 번.'))], {})
+    assert checks
+    answer = '장비 1개[E1], 카트리지 1개[E1]. ' + tail
+    assert (not missing_limits(answer, checks, {'E1', 'E2'})) == valid
