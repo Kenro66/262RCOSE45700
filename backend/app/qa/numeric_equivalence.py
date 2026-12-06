@@ -3,6 +3,8 @@ import re
 import unicodedata
 from decimal import Decimal
 
+from .measurements import metric_value
+
 NUM = r"(?:[0-9]+(?:,[0-9]{3})*(?:[.][0-9]+)?|[零〇一二两三四五六七八九十百千万亿兆]+|[일이삼사오육칠팔구십백천]+|열여덟|스물|다섯|여섯|한|두|세|네)"
 UNITS = {"元人民币":"cny", "人民币":"cny", "위안":"cny", "rmb":"cny", "元":"cny",
          "美元":"usd", "달러":"usd", "usd":"usd", "韩元":"krw", "원":"krw",
@@ -12,7 +14,7 @@ UNITS = {"元人民币":"cny", "人民币":"cny", "위안":"cny", "rmb":"cny", "
 LITERAL = re.compile(r"(?<![0-9零〇一二两三四五六七八九十百千万亿兆일이삼사오육칠팔구십백천])(?P<sign>[+−-]|负|正|마이너스)?(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")", re.I)
 OBJECTS = {"baggage":r"行李物品|휴대품|휴대물품", "minor":r"未成年人|미성년자", "device":r"设备|装置|烟具|장비|기기",
            "liquid":r"烟液|액상|액체", "postal":r"寄递物品|우편물", "cash":r"现金|현금", "cartridge":r"烟弹|카트리지|팟",
-           "cigarette":r"香烟|卷烟|담배", "cigar":r"雪茄|시가", "tobacco":r"烟丝|잎담배", "perfume":r"香水|향수", "alcohol":r"酒精饮料|酒类|주류|술"}
+           "cigarette":r"香烟|卷烟|(?<!전자)담배", "cigar":r"雪茄|시가", "tobacco":r"烟丝|잎담배", "perfume":r"香水|향수", "alcohol":r"酒精饮料|酒类|주류|술"}
 ROLES = {"nonresident":r"非居民旅客|비거주(?:자)?여행자", "resident":r"(?<!非)居民旅客|(?<!비)거주(?:자)?여행자"}
 
 
@@ -76,19 +78,30 @@ def literals(text: str) -> list[dict]:
         context=text[start:end]
         before = text[max(start,m.start()-12):m.start()]
         tail = text[m.end():]
-        annotation = re.match(r"^[(]([a-z]+)[)]", tail)
+        annotation = re.match(r"^[(]([a-z가-힣]+)[)]", tail)
         if annotation and UNITS.get(annotation[1]) == UNITS[m["unit"].lower()]:
             tail = tail[annotation.end():]  # Only the same explicit currency alias.
         if value is not None:
             tail = equivalent_annotation_tail(text, m, value, tail)
         bound = comparison(before, tail[:24])
         objects = literal_object(context, m.start()-start, m.end()-start)
+        if start and re.fullmatch(r"(?:总值|金额|数量|总量)(?:不超过|超过|最多|至少)?", context[:m.start()-start]):
+            prior_start = max(text.rfind(mark, 0, start-1) for mark in "，,；;。!?！？") + 1
+            prior = text[prior_start:start-1]
+            if not LITERAL.search(prior):
+                carried = literal_object(prior + context, len(prior)+m.start()-start, len(prior)+m.end()-start)
+                if carried:
+                    objects = carried
         # Role is chosen from the closest preceding category, not all categories
         # elsewhere in the same source sentence.
         role_start=max(text.rfind(mark,0,m.start()) for mark in "；;。!?！？")+1
         roles=[(match.start(),key) for key,pattern in ROLES.items() for match in re.finditer(pattern,text[role_start:m.start()])]
         role=max(roles)[1] if roles else None
-        found.append({"value":value,"unit":UNITS[m["unit"].lower()],"bound":bound,
+        unit = UNITS[m["unit"].lower()]
+        if value is not None:
+            canonical, unit = metric_value(str(value), unit)
+            value = Decimal(canonical)
+        found.append({"value":value,"unit":unit,"bound":bound,
                       "objects":objects,"role":role,"notation":m["num"],
                       "start":m.start(),"end":m.end(),"number_end":m.end("num"),"context":context,
                       "nominal":bound == "eq" and _nominal_fragment(context, m.start()-start, m.end()-start),
@@ -136,6 +149,7 @@ def literal_object(context: str, begin: int, end: int) -> set[str]:
     suffix = re.sub(r"^(?:以内|以下|以上|이하|이내|이상|미만|초과)", "", suffix)
     suffix = re.sub(r"(?:\[e[0-9]+\])", "", suffix)
     suffix = re.sub(r"^(?:的|분의)", "", suffix).strip(".。")
+    suffix = re.sub(r"^(?:海关)?(?:予以)?免税放行$", "", suffix)
     suffix = re.sub(r"^物品(?:应当申报|须申报|需要申报)?$", "", suffix)
     if not re.fullmatch(r"(?:한도|수량)?(?:입니다|이다|입니다만|만|까지|이내입니다|이하입니다|이상입니다)?", suffix):
         trailing = re.match(r"[\u3400-\u9fff]{2,}|[가-힣]{2,}", suffix)
@@ -160,7 +174,7 @@ def equivalent(candidate: dict, sources: list[dict]) -> bool:
                and (candidate["bound"] == s["bound"] or (
                    candidate.get("nominal") and candidate["notation"] == s["notation"]))
                and candidate["role"] == s["role"]
-               and (candidate["objects"] in s.get("object_options", [s["objects"]]) or not candidate["objects"])]
+               and (all(option in s.get("object_options", [s["objects"]]) for option in candidate.get("object_options", [candidate["objects"]])) or not candidate["objects"])]
     if candidate["objects"]:
         return bool(matches)
     # An omitted item can refer to a single unambiguous unit-bearing rule.

@@ -1,0 +1,2788 @@
+{
+  "provenance": "Exact real-r01 HTTP outputs, 2026-12-06; failed outputs retained",
+  "cases": [
+    {
+      "qid": "P020",
+      "question": "非居民旅客入境中国内地，拟留在境内的行李物品一般免税总值是多少人民币以内？",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.7637001048415899
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000021",
+              "document_id": "CN01",
+              "page_number": 4,
+              "text": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。",
+              "score": 0.6742474429982281
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.6713408823602677
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.6322112114240707
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN01_C000013",
+              "document_id": "CN01",
+              "page_number": 3,
+              "text": "3\n品免税限量表》规定的限量标准。\n超过规定免税数额的行李物品，仅对超过部分征税，但\n对不可分割的单件物品应当全额征税。",
+              "score": 0.6280388644922144
+            }
+          },
+          {
+            "evidence_id": "E6",
+            "hit": {
+              "schema_version": "1.0",
+              "chunk_id": "CN01_C000016",
+              "document_id": "CN01",
+              "chunk_index": 16,
+              "page_index": 2,
+              "page_number": 3,
+              "text": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "section_title": "第十四条",
+              "language": "zh",
+              "token_count": 41,
+              "char_count": 55,
+              "content_hash": "sha256:a94c90ce95a2bb3181255b89d2ce1fe43aee36c28ce5a8167a76d6ebc61b0c54"
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'non-resident traveler' is provided in the text, but the term is used as a category.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Certain traveler categories (minors, frequent travelers, crew) and specific items/situations have different rules.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000021"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The rule specifically applies to non-resident travelers entering the mainland.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The core value is provided, along with essential restrictions regarding personal use and specific traveler categories.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000016"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            },
+            "CN01_C000021": {
+              "evidence_id": "E2",
+              "quote": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。"
+            },
+            "CN01_C000016": {
+              "evidence_id": "E6",
+              "quote": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "chunk_id": "CN01_C000016",
+              "evidence_id": "E6",
+              "source_unit": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "required_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ]
+            },
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "非居民旅客"
+              },
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E4",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "(二)总值两千元人民币以内的寄递物品",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "总值"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "非居民旅客"
+              },
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E4",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "或者总值超过两千元人民币的不可分割单件寄递物品",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny",
+                  "relation": "greater"
+                }
+              ],
+              "required_subjects": [
+                "总值超过"
+              ],
+              "branch_scope": ""
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "chunk_id": "CN01_C000016",
+              "evidence_id": "E6",
+              "source_unit": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "required_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ],
+              "missing_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ]
+            },
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "非居民旅客"
+              },
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E4",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "或者总值超过两千元人民币的不可分割单件寄递物品",
+              "required_limits": [
+                {
+                  "relation": "greater",
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny"
+                }
+              ],
+              "required_subjects": [
+                "总值超过"
+              ],
+              "branch_scope": "",
+              "missing_limits": [
+                {
+                  "relation": "greater",
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny"
+                }
+              ],
+              "conflicting_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny",
+                  "relation": "max"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行 [E1]。",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "P020",
+      "question": "非居民旅客入境中国内地，拟留在境内的行李物品一般免税总值是多少人民币以内？",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.7637001048415899
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000021",
+              "document_id": "CN01",
+              "page_number": 4,
+              "text": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。",
+              "score": 0.6742474429982281
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.6713408823602677
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.6322112114240707
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN01_C000013",
+              "document_id": "CN01",
+              "page_number": 3,
+              "text": "3\n品免税限量表》规定的限量标准。\n超过规定免税数额的行李物品，仅对超过部分征税，但\n对不可分割的单件物品应当全额征税。",
+              "score": 0.6280388644922144
+            }
+          },
+          {
+            "evidence_id": "E6",
+            "hit": {
+              "schema_version": "1.0",
+              "chunk_id": "CN01_C000016",
+              "document_id": "CN01",
+              "chunk_index": 16,
+              "page_index": 2,
+              "page_number": 3,
+              "text": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "section_title": "第十四条",
+              "language": "zh",
+              "token_count": 41,
+              "char_count": 55,
+              "content_hash": "sha256:a94c90ce95a2bb3181255b89d2ce1fe43aee36c28ce5a8167a76d6ebc61b0c54"
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'non-resident traveler' is provided in the text, but the term is used as a category.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Certain traveler categories (minors, frequent travelers, crew) and specific items/situations have different rules.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000021"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The rule specifically applies to non-resident travelers entering the mainland.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The core value is provided, along with essential restrictions regarding personal use and specific traveler categories.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000016"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            },
+            "CN01_C000021": {
+              "evidence_id": "E2",
+              "quote": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。"
+            },
+            "CN01_C000016": {
+              "evidence_id": "E6",
+              "quote": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "chunk_id": "CN01_C000016",
+              "evidence_id": "E6",
+              "source_unit": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "required_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ]
+            },
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "非居民旅客"
+              },
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E4",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "(二)总值两千元人民币以内的寄递物品",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "总值"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "非居民旅客"
+              },
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E4",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "或者总值超过两千元人民币的不可分割单件寄递物品",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny",
+                  "relation": "greater"
+                }
+              ],
+              "required_subjects": [
+                "总值超过"
+              ],
+              "branch_scope": ""
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "chunk_id": "CN01_C000016",
+              "evidence_id": "E6",
+              "source_unit": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "required_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ],
+              "missing_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ]
+            },
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "非居民旅客"
+              },
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E4",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "或者总值超过两千元人民币的不可分割单件寄递物品",
+              "required_limits": [
+                {
+                  "relation": "greater",
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny"
+                }
+              ],
+              "required_subjects": [
+                "总值超过"
+              ],
+              "branch_scope": "",
+              "missing_limits": [
+                {
+                  "relation": "greater",
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny"
+                }
+              ],
+              "conflicting_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2000",
+                  "unit": "cny",
+                  "relation": "max"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行 [E1]；该免税数额以内的进境物品仅限于个人自用，不得用于商业用途 [E6]。",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "P020_KO",
+      "question": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 일반 면세 총액은 인민폐 얼마 이내인가요?",
+      "state": {
+        "conditions": {
+          "direction": "INBOUND",
+          "destination_country": "CN"
+        },
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.6861533300693834
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.6217243155733986
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN03_C000002",
+              "document_id": "CN03",
+              "page_number": 3,
+              "text": "（六）携带超过规定数额货币现钞的；\n（七）携带其他依法需要书面申报行李物品的。\n五、进出境人员可以通过微信或支付宝“海关进出境人员指\n尖服务”小程序、互联网网页（npc.chinaport.gov.cn）等渠道预先\n填写行李物品电子申报数据，进出境时，在申报台等指定地点确\n认相关数据，并接受海关验核，办理相应手续。\n六、携带暂时进出境的行李物品，需要向海关书面申报登记的，\n参照本公告第三条至第五条执行。\n本公告自2025 年4 月1 日起施行。海关总署公告2007 年第\n72 号（关于在全国各对外开放口岸实行新的进出境旅客申报制度\n的公告）同时废止。\n特此公告。\n附件：中华人民共和国海关进出境人员行李物品申报单\n（式样）\n海关总署\n2025 年3 月31 日",
+              "score": 0.6123800508749465
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN02_C000013",
+              "document_id": "CN02",
+              "page_number": 3,
+              "text": "（六）携带超过规定数额货币现钞的；\n（七）携带超过规定免税数额或者限量要求物品的；\n（八）携带货物、货样、广告品的；\n（九）以分离运输方式运进行李物品的；\n（十）携带其他依法需要书面申报行李物品的。",
+              "score": 0.6036006325005364
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN03_C000001",
+              "document_id": "CN03",
+              "page_number": 2,
+              "text": "（一）携带禁止进境物品的；\n（二）携带限制进境物品超过限额、限量要求或者应当提交许\n可证件以及其他证明材料的；\n（三）携带动植物、动植物产品和其他检疫物的；\n（四）携带血液等人体组织、病原微生物、生物制品等关系公\n共卫生安全的物品的；\n（五）携带受到检疫传染病污染或者存在传播检疫传染病风险\n的物品的；\n（六）携带超过规定数额货币现钞的；\n（七）携带超过规定免税数额或者限量要求物品的；\n（八）携带货物、货样、广告品的；\n（九）以分离运输方式运进行李物品的；\n（十）携带其他依法需要书面申报行李物品的。\n四、出境人员有下列情形之一的，应当如实填报纸质《申报单》\n或电子申报数据，并接受海关验核，办理相应手续：\n（一）携带禁止出境物品的；\n（二）携带限制出境物品超过限额、限量要求或者应当提交许\n可证件以及其他证明材料的；\n（三）携带货物、货样、广告品的；\n（四）携带血液等人体组织、病原微生物、生物制品等关系公\n共卫生安全的物品的；\n（五）携带受到检疫传染病污染或者存在传播检疫传染病风险\n的物品的；",
+              "score": 0.5960548164811851
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN02": {
+            "document_id": "CN02",
+            "filename": "中华人民共和国海关进出境行李物品监管办法.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 10,
+            "uploaded_at": "2026-11-24T07:59:42.505782Z",
+            "country": "CN",
+            "direction": "BOTH",
+            "effective_date": "2025-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER"
+            ]
+          },
+          "CN03": {
+            "document_id": "CN03",
+            "filename": "关于进出境人员行李物品申报有关事宜的公告.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 3,
+            "uploaded_at": "2026-11-24T07:59:44.033333Z",
+            "country": "CN",
+            "direction": "BOTH",
+            "effective_date": "2025-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 일반 면세 총액은 인민폐 2,000위안 이내입니다.",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'non-resident traveler' is provided, but the term is used to categorize the limit.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Frequent travelers and minors are limited to essential travel items only.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The rule specifically distinguishes between resident and non-resident travelers.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The core limit is explicitly stated for non-resident travelers intending to leave items in China.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            }
+          },
+          "rule_checks": [],
+          "core_claim_missing_limits": []
+        }
+      },
+      "generated": {
+        "answer": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 일반 면세 총액은 인민폐 2,000위안 이내입니다 [E1]. 다만, 자주 출입국하는 인원이나 18세 미만의 미성년자의 경우, 해관은 오직 여행 필수품에 대해서만 면세 통관을 허용합니다 [E1].",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "KO_FREQUENCY",
+      "question": "성인으로서 자주 출입국하는 여행자가 중국 본토에 입국할 때 전자담배 기기, 카트리지, 액상의 면세 한도는 각각 얼마인가요? 해당 한도의 이용 횟수 제한도 한국어로 알려 주세요.",
+      "state": {
+        "conditions": {
+          "direction": "INBOUND",
+          "destination_country": "CN"
+        },
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.7065233691875055
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "KR01_C000039",
+              "document_id": "KR01",
+              "page_number": 9,
+              "text": "3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우\n5. 비거주자(다만, 제2조제12호에 따른 우범여행자는 제외한다)가 현재 사용 중인 물품으로서 직접 휴대하여 수\n입하는 스틸 및 활동사진 카메라, 슬라이드 또는 필름 프로젝터와 그 부속품, 망원경, 휴대용 테이프녹음기 및\nCD재생기, 휴대용 라디오수신기, 휴대전화, 휴대용 TV세트, 휴대용 타자기, 휴대용 개인용 컴퓨터와 그 부분품,\n휴대용 전자계산기, 유모차, 장애인용 휠체어\n② 제1항제2호에도 불구하고 만 19세 미만인 자가 반입하는 술 및 담배에 대해서는 관세를 면제하지 않으며, 우\n범여행자 및 쿠리어가 반입하는 술은 1ℓ 이하로서 미화 60달러 이하의 것 1병만 면세한다.\n③ 제1항제2호의 경우, 법 제196조제1항제1호 단서에 따라 입국장인도장에서 인도받거나 제2항에 따른 보세판\n매장에서 구매한 내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도 면세범위에서 해당 내국물품의 구",
+              "score": 0.6905658982835059
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.6806729410875557
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "KR01_C000038",
+              "document_id": "KR01",
+              "page_number": 9,
+              "text": "제19조(면세범위) ① 법 제96조제1항제1호, 제97조제1항 및 규칙 제48조제1항부터 제3항까지의 규정에 따라 여행\n자가 반입하는 휴대품 중 다음 각 호의 어느 하나에 해당하는 물품은 기본면세범위와 관계없이 관세를 면제한다.\n1. 국내에서 반출된 제4조제2항제3호에 따른 신변용품 및 신변장식용품\n2. 다음 각 목의 물품. 이 경우 단위당 용량 또는 금액이 제1항제2호 각 목에 따른 기준을 초과하여 과세하는 경\n우에는 해당 물품의 가격을 과세가격으로 한다.\n가. 술: 전체 용량 2리터(ℓ) 이하(총 가격이 미화 400달러 이하의 것으로 한정한다). 다만, 반입한 술의 합계 용량\n또는 총 가격이 면세범위를 초과한 경우라도 면세범위 내의 술(병 기준)은 면세할 수 있으며 그 외 면세범위\n를 초과하는 구간에 있는 술은 전체 취득가격에 대하여 과세한다.\n나. 담배: 규칙 제48조제3항에 따른 면세범위\n다. 향수: 100밀리리터(㎖) 또는 이에 준하는 부피 또는 중량 이내의 것(예: 100g, 3.4oz 등)\n3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우",
+              "score": 0.6758489575926265
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "KR02_C000111",
+              "document_id": "KR02",
+              "page_number": 27,
+              "text": "품이 휴대품 또는 별송품에 포함되어 있는 경우에는 기본면세범위에서 해당\n농림축산물 등에 대하여 관세청장이 따로 정한 면세한도를 적용할 수 있다.<신설 2012. 2. 28., 2014. 9. 2., 2018. 3.\n21., 2019. 3. 20., 2020. 3. 13., 2021. 3. 16., 2022. 9. 6.>\n③제2항에도 불구하고 술ㆍ담배ㆍ향수에 대해서는 기본면세범위와 관계없이 다음 표(이하 이 항에서 “별도면세범\n위”라 한다)에 따라 관세를 면제하되, 19세 미만인 사람(19세가 되는 해의 1월 1일을 맞이한 사람은 제외한다)이 반\n입하는 술ㆍ담배에 대해서는 관세를 면제하지 않고, 법 제196조제1항제1호 단서 및 같은 조 제2항에 따라 구매한\n내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도면세범위에서 해당 내국물품의 구매수량을 공제한다.\n이 경우 해당 물품이 다음 표의 면세한도를 초과하여 관세를 부과하는 경우에는 해당 물품의 가격을 과세가격으로\n한다.<개정 2018. 9. 20., 2019. 3. 20., 2020. 3. 13., 2022. 9. 5., 2023. 5. 1., 2023. 12. 29., 2025. 3. 21.>\n④ 삭제<2021. 3. 16.>\n⑤ 삭제<2021. 3. 16.>\n⑥법 제96조제1항제1호에 따른 별송품은 천재지변 등 부득이한 사유가 있는 경우를 제외하고는 여행자가 입국한\n날부터 6월 이내에 도착한 것이어야 한다.<개정 2012. 2. 28., 2015. 2. 6., 2021. 3. 16.>\n⑦ 삭제<2021. 3. 16.>\n[제목개정 2021. 3. 16.]",
+              "score": 0.6730712640754121
+            }
+          }
+        ],
+        "documents": {
+          "KR01": {
+            "document_id": "KR01",
+            "filename": "여행자 및 승무원 휴대품 통관에 관한 고시(관세청고시)(제2026-16호)(20260401) (1).pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 21,
+            "uploaded_at": "2026-11-24T07:59:19.313269Z",
+            "country": "KR",
+            "direction": "BOTH",
+            "effective_date": "2026-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "KR02": {
+            "document_id": "KR02",
+            "filename": "관세법 시행규칙(재정경제부령)(제00042호)(20260731) (1).pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 48,
+            "uploaded_at": "2026-11-24T07:59:37.346233Z",
+            "country": "KR",
+            "direction": "BOTH",
+            "effective_date": "2026-07-31",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000028"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'frequent traveler' is required to answer the limit question, as the category is explicitly named in the rule.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Minors (under 18) are excluded from these tax-free regulations.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The user specifically asked about 'frequent travelers' (经常出入境人员), which has a different limit than general travelers.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "All requested components (device, cartridge, liquid, and frequency) are explicitly provided in the source for the specified traveler category.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000028": {
+              "evidence_id": "E1",
+              "quote": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "电子烟烟具1个",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "1",
+                  "unit": "count",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "device"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "电子烟烟弹(液态雾化物)或者烟弹与烟具组合销售的产品(包括一次性电子烟等)1个",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "1",
+                  "unit": "count",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "cartridge"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "合计烟液容量不超过2毫升",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2",
+                  "unit": "ml",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "liquid"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "限一天一次",
+              "required_limits": [
+                {
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "device",
+                "cartridge",
+                "liquid"
+              ],
+              "branch_scope": ""
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "限一天一次",
+              "required_limits": [
+                {
+                  "relation": "max",
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1"
+                }
+              ],
+              "required_subjects": [
+                "device",
+                "cartridge",
+                "liquid"
+              ],
+              "branch_scope": "",
+              "missing_limits": [
+                {
+                  "relation": "max",
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1"
+                }
+              ],
+              "conflicting_limits": []
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "중국 본토에 입국하는 성인 자주 출입국 여행자의 전자담배 면세 한도는 전자담배 기기 1개, 전자담배 카트리지(액상 무화물) 또는 카트리지와 기기 조합 판매 제품(일회용 전자담배 등 포함) 1개이며, 총 액상 용량은 2밀리리터(ml)를 초과할 수 없습니다 [E1]. 해당 면세 한도의 이용 횟수는 1일 1회로 제한됩니다 [E1].",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "KO_FREQUENCY",
+      "question": "성인으로서 자주 출입국하는 여행자가 중국 본토에 입국할 때 전자담배 기기, 카트리지, 액상의 면세 한도는 각각 얼마인가요? 해당 한도의 이용 횟수 제한도 한국어로 알려 주세요.",
+      "state": {
+        "conditions": {
+          "direction": "INBOUND",
+          "destination_country": "CN"
+        },
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.7065233691875055
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "KR01_C000039",
+              "document_id": "KR01",
+              "page_number": 9,
+              "text": "3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우\n5. 비거주자(다만, 제2조제12호에 따른 우범여행자는 제외한다)가 현재 사용 중인 물품으로서 직접 휴대하여 수\n입하는 스틸 및 활동사진 카메라, 슬라이드 또는 필름 프로젝터와 그 부속품, 망원경, 휴대용 테이프녹음기 및\nCD재생기, 휴대용 라디오수신기, 휴대전화, 휴대용 TV세트, 휴대용 타자기, 휴대용 개인용 컴퓨터와 그 부분품,\n휴대용 전자계산기, 유모차, 장애인용 휠체어\n② 제1항제2호에도 불구하고 만 19세 미만인 자가 반입하는 술 및 담배에 대해서는 관세를 면제하지 않으며, 우\n범여행자 및 쿠리어가 반입하는 술은 1ℓ 이하로서 미화 60달러 이하의 것 1병만 면세한다.\n③ 제1항제2호의 경우, 법 제196조제1항제1호 단서에 따라 입국장인도장에서 인도받거나 제2항에 따른 보세판\n매장에서 구매한 내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도 면세범위에서 해당 내국물품의 구",
+              "score": 0.6905658982835059
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.6806729410875557
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "KR01_C000038",
+              "document_id": "KR01",
+              "page_number": 9,
+              "text": "제19조(면세범위) ① 법 제96조제1항제1호, 제97조제1항 및 규칙 제48조제1항부터 제3항까지의 규정에 따라 여행\n자가 반입하는 휴대품 중 다음 각 호의 어느 하나에 해당하는 물품은 기본면세범위와 관계없이 관세를 면제한다.\n1. 국내에서 반출된 제4조제2항제3호에 따른 신변용품 및 신변장식용품\n2. 다음 각 목의 물품. 이 경우 단위당 용량 또는 금액이 제1항제2호 각 목에 따른 기준을 초과하여 과세하는 경\n우에는 해당 물품의 가격을 과세가격으로 한다.\n가. 술: 전체 용량 2리터(ℓ) 이하(총 가격이 미화 400달러 이하의 것으로 한정한다). 다만, 반입한 술의 합계 용량\n또는 총 가격이 면세범위를 초과한 경우라도 면세범위 내의 술(병 기준)은 면세할 수 있으며 그 외 면세범위\n를 초과하는 구간에 있는 술은 전체 취득가격에 대하여 과세한다.\n나. 담배: 규칙 제48조제3항에 따른 면세범위\n다. 향수: 100밀리리터(㎖) 또는 이에 준하는 부피 또는 중량 이내의 것(예: 100g, 3.4oz 등)\n3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우",
+              "score": 0.6758489575926265
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "KR02_C000111",
+              "document_id": "KR02",
+              "page_number": 27,
+              "text": "품이 휴대품 또는 별송품에 포함되어 있는 경우에는 기본면세범위에서 해당\n농림축산물 등에 대하여 관세청장이 따로 정한 면세한도를 적용할 수 있다.<신설 2012. 2. 28., 2014. 9. 2., 2018. 3.\n21., 2019. 3. 20., 2020. 3. 13., 2021. 3. 16., 2022. 9. 6.>\n③제2항에도 불구하고 술ㆍ담배ㆍ향수에 대해서는 기본면세범위와 관계없이 다음 표(이하 이 항에서 “별도면세범\n위”라 한다)에 따라 관세를 면제하되, 19세 미만인 사람(19세가 되는 해의 1월 1일을 맞이한 사람은 제외한다)이 반\n입하는 술ㆍ담배에 대해서는 관세를 면제하지 않고, 법 제196조제1항제1호 단서 및 같은 조 제2항에 따라 구매한\n내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도면세범위에서 해당 내국물품의 구매수량을 공제한다.\n이 경우 해당 물품이 다음 표의 면세한도를 초과하여 관세를 부과하는 경우에는 해당 물품의 가격을 과세가격으로\n한다.<개정 2018. 9. 20., 2019. 3. 20., 2020. 3. 13., 2022. 9. 5., 2023. 5. 1., 2023. 12. 29., 2025. 3. 21.>\n④ 삭제<2021. 3. 16.>\n⑤ 삭제<2021. 3. 16.>\n⑥법 제96조제1항제1호에 따른 별송품은 천재지변 등 부득이한 사유가 있는 경우를 제외하고는 여행자가 입국한\n날부터 6월 이내에 도착한 것이어야 한다.<개정 2012. 2. 28., 2015. 2. 6., 2021. 3. 16.>\n⑦ 삭제<2021. 3. 16.>\n[제목개정 2021. 3. 16.]",
+              "score": 0.6730712640754121
+            }
+          }
+        ],
+        "documents": {
+          "KR01": {
+            "document_id": "KR01",
+            "filename": "여행자 및 승무원 휴대품 통관에 관한 고시(관세청고시)(제2026-16호)(20260401) (1).pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 21,
+            "uploaded_at": "2026-11-24T07:59:19.313269Z",
+            "country": "KR",
+            "direction": "BOTH",
+            "effective_date": "2026-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "KR02": {
+            "document_id": "KR02",
+            "filename": "관세법 시행규칙(재정경제부령)(제00042호)(20260731) (1).pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 48,
+            "uploaded_at": "2026-11-24T07:59:37.346233Z",
+            "country": "KR",
+            "direction": "BOTH",
+            "effective_date": "2026-07-31",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000028"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'frequent traveler' is required to answer the limit question, as the category is explicitly named in the rule.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Minors (under 18) are excluded from these tax-free regulations.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The user specifically asked about 'frequent travelers' (经常出入境人员), which has a different limit than general travelers.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "All requested components (device, cartridge, liquid, and frequency) are explicitly provided in the source for the specified traveler category.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000028": {
+              "evidence_id": "E1",
+              "quote": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "电子烟烟具1个",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "1",
+                  "unit": "count",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "device"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "电子烟烟弹(液态雾化物)或者烟弹与烟具组合销售的产品(包括一次性电子烟等)1个",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "1",
+                  "unit": "count",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "cartridge"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "合计烟液容量不超过2毫升",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2",
+                  "unit": "ml",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "liquid"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "限一天一次",
+              "required_limits": [
+                {
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "device",
+                "cartridge",
+                "liquid"
+              ],
+              "branch_scope": ""
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 결합 제품) 1개, 총 액상 용량 2ml 이하이며, 이는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "direction": "INBOUND",
+                "destination_country": "CN",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "限一天一次",
+              "required_limits": [
+                {
+                  "relation": "max",
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1"
+                }
+              ],
+              "required_subjects": [
+                "device",
+                "cartridge",
+                "liquid"
+              ],
+              "branch_scope": "",
+              "missing_limits": [
+                {
+                  "relation": "max",
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1"
+                }
+              ],
+              "conflicting_limits": []
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 전자담배 기기 1개, 전자담배 카트리지(액상 무화물) 또는 카트리지와 기기 조합 판매 제품(일회용 전자담배 등 포함) 1개이며, 합계 액상 용량은 2毫升(밀리리터)를 초과할 수 없습니다 [E1]. 해당 면세 한도는 하루에 한 번(限一天一次)으로 제한됩니다 [E1].",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "P020",
+      "question": "非居民旅客入境中国内地，拟留在境内的行李物品一般免税总值是多少人民币以内？",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.7637001048415899
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000021",
+              "document_id": "CN01",
+              "page_number": 4,
+              "text": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。",
+              "score": 0.6742474429982281
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.6713408823602677
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.6322112114240707
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN01_C000013",
+              "document_id": "CN01",
+              "page_number": 3,
+              "text": "3\n品免税限量表》规定的限量标准。\n超过规定免税数额的行李物品，仅对超过部分征税，但\n对不可分割的单件物品应当全额征税。",
+              "score": 0.6280388644922144
+            }
+          },
+          {
+            "evidence_id": "E6",
+            "hit": {
+              "schema_version": "1.0",
+              "chunk_id": "CN01_C000016",
+              "document_id": "CN01",
+              "chunk_index": 16,
+              "page_index": 2,
+              "page_number": 3,
+              "text": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "section_title": "第十四条",
+              "language": "zh",
+              "token_count": 41,
+              "char_count": 55,
+              "content_hash": "sha256:a94c90ce95a2bb3181255b89d2ce1fe43aee36c28ce5a8167a76d6ebc61b0c54"
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'non-resident traveler' is provided in the text, but the term is used as a category.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Certain personnel (frequent travelers, minors, crew) and specific types of items or travelers have different rules.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000021"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The rule specifically applies to non-resident travelers intending to leave items in mainland China.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The answer provides the general tax-free value limit and mentions the requirement for personal use.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000016"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            },
+            "CN01_C000021": {
+              "evidence_id": "E2",
+              "quote": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。"
+            },
+            "CN01_C000016": {
+              "evidence_id": "E6",
+              "quote": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "chunk_id": "CN01_C000016",
+              "evidence_id": "E6",
+              "source_unit": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "required_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ]
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行。",
+              "chunk_id": "CN01_C000016",
+              "evidence_id": "E6",
+              "source_unit": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "required_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ],
+              "missing_limits": [
+                {
+                  "kind": "condition",
+                  "name": "personal_use"
+                },
+                {
+                  "kind": "condition",
+                  "name": "noncommercial"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "进境非居民旅客携带拟留在境内的行李物品，总值两千元人民币以内海关予以免税放行 [E1]；该免税数额以内的进境物品仅限于个人自用，不得用于商业用途 [E6]。",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "P020_KO",
+      "question": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 일반 면세 총액은 인민폐 얼마 이내인가요?",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.6598822283885206
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.5843786148347958
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN03_C000002",
+              "document_id": "CN03",
+              "page_number": 3,
+              "text": "（六）携带超过规定数额货币现钞的；\n（七）携带其他依法需要书面申报行李物品的。\n五、进出境人员可以通过微信或支付宝“海关进出境人员指\n尖服务”小程序、互联网网页（npc.chinaport.gov.cn）等渠道预先\n填写行李物品电子申报数据，进出境时，在申报台等指定地点确\n认相关数据，并接受海关验核，办理相应手续。\n六、携带暂时进出境的行李物品，需要向海关书面申报登记的，\n参照本公告第三条至第五条执行。\n本公告自2025 年4 月1 日起施行。海关总署公告2007 年第\n72 号（关于在全国各对外开放口岸实行新的进出境旅客申报制度\n的公告）同时废止。\n特此公告。\n附件：中华人民共和国海关进出境人员行李物品申报单\n（式样）\n海关总署\n2025 年3 月31 日",
+              "score": 0.5811596762442792
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.5696488792332041
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN01_C000027",
+              "document_id": "CN01",
+              "page_number": 6,
+              "text": "6\n附表1\n进境物品关税、增值税、消费税综合税率表\n类别\n进境物品名称\n综合税率（%）\n1\n书报、刊物、教育用影视资料；计算机、视频\n摄录一体机、数字照相机、摄像机等信息技术\n产品；食品、饮料（不含酒精饮料）；金银；家\n具；玩具，游戏品、节日或其他娱乐用品；药\n品\n注1\n13\n2\n运动用品（不含高尔夫球及球具）、钓鱼用品；\n纺织品及其制成品；自行车；类别1、3 中未包\n含的其他商品\n20\n3\n注2\n烟草制品、酒精饮料；贵重首饰及珠宝玉石；\n高尔夫球及球具；高档手表；高档化妆品；电\n池\n50\n注：1.对国家规定减按3%征收进口环节增值税的进口药品，按照进口货物税率征税。\n2.类别3 所列商品的具体范围与消费税征收范围一致。",
+              "score": 0.5640754883154363
+            }
+          },
+          {
+            "evidence_id": "E6",
+            "hit": {
+              "schema_version": "1.0",
+              "chunk_id": "CN01_C000016",
+              "document_id": "CN01",
+              "chunk_index": 16,
+              "page_index": 2,
+              "page_number": 3,
+              "text": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "section_title": "第十四条",
+              "language": "zh",
+              "token_count": 41,
+              "char_count": 55,
+              "content_hash": "sha256:a94c90ce95a2bb3181255b89d2ce1fe43aee36c28ce5a8167a76d6ebc61b0c54"
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN03": {
+            "document_id": "CN03",
+            "filename": "关于进出境人员行李物品申报有关事宜的公告.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 3,
+            "uploaded_at": "2026-11-24T07:59:44.033333Z",
+            "country": "CN",
+            "direction": "BOTH",
+            "effective_date": "2025-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다.",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'non-resident traveler' is required to answer the value of the limit.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Frequent travelers, minors, and crew members are subject to different restrictions (only necessary items are duty-free), which changes the general value limit.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The rule specifically distinguishes between resident and non-resident travelers regarding the duty-free allowance for items intended to remain in China.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The core limit for non-resident travelers is explicitly stated, along with the necessary condition that the items be intended to remain in the country.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E4",
+              "source_unit": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "required_limits": [],
+              "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits"
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E4",
+              "source_unit": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "required_limits": [],
+              "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits",
+              "missing_limits": []
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 의도로 휴대하는 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다 [E1]. 다만, 18세 미만의 미성년자나 자주 출입국하는 인원의 경우에는 여행에 필수적인 물품에 대해서만 면세 통관이 허용됩니다 [E1]. 또한, 이러한 면세 범위 내의 입국 물품은 개인 자용으로만 제한되며 상업적 용도로 사용할 수 없습니다 [E6].",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "P020_KO",
+      "question": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 일반 면세 총액은 인민폐 얼마 이내인가요?",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.6598822283885206
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.5843786148347958
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN03_C000002",
+              "document_id": "CN03",
+              "page_number": 3,
+              "text": "（六）携带超过规定数额货币现钞的；\n（七）携带其他依法需要书面申报行李物品的。\n五、进出境人员可以通过微信或支付宝“海关进出境人员指\n尖服务”小程序、互联网网页（npc.chinaport.gov.cn）等渠道预先\n填写行李物品电子申报数据，进出境时，在申报台等指定地点确\n认相关数据，并接受海关验核，办理相应手续。\n六、携带暂时进出境的行李物品，需要向海关书面申报登记的，\n参照本公告第三条至第五条执行。\n本公告自2025 年4 月1 日起施行。海关总署公告2007 年第\n72 号（关于在全国各对外开放口岸实行新的进出境旅客申报制度\n的公告）同时废止。\n特此公告。\n附件：中华人民共和国海关进出境人员行李物品申报单\n（式样）\n海关总署\n2025 年3 月31 日",
+              "score": 0.5811596762442792
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.5696488792332041
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN01_C000027",
+              "document_id": "CN01",
+              "page_number": 6,
+              "text": "6\n附表1\n进境物品关税、增值税、消费税综合税率表\n类别\n进境物品名称\n综合税率（%）\n1\n书报、刊物、教育用影视资料；计算机、视频\n摄录一体机、数字照相机、摄像机等信息技术\n产品；食品、饮料（不含酒精饮料）；金银；家\n具；玩具，游戏品、节日或其他娱乐用品；药\n品\n注1\n13\n2\n运动用品（不含高尔夫球及球具）、钓鱼用品；\n纺织品及其制成品；自行车；类别1、3 中未包\n含的其他商品\n20\n3\n注2\n烟草制品、酒精饮料；贵重首饰及珠宝玉石；\n高尔夫球及球具；高档手表；高档化妆品；电\n池\n50\n注：1.对国家规定减按3%征收进口环节增值税的进口药品，按照进口货物税率征税。\n2.类别3 所列商品的具体范围与消费税征收范围一致。",
+              "score": 0.5640754883154363
+            }
+          },
+          {
+            "evidence_id": "E6",
+            "hit": {
+              "schema_version": "1.0",
+              "chunk_id": "CN01_C000016",
+              "document_id": "CN01",
+              "chunk_index": 16,
+              "page_index": 2,
+              "page_number": 3,
+              "text": "第十四条本办法第十一条、第十二条、第十三条规定\n的免税数额以内的进境物品，仅限于个人自用，不得用于商\n业用途。",
+              "section_title": "第十四条",
+              "language": "zh",
+              "token_count": 41,
+              "char_count": 55,
+              "content_hash": "sha256:a94c90ce95a2bb3181255b89d2ce1fe43aee36c28ce5a8167a76d6ebc61b0c54"
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN03": {
+            "document_id": "CN03",
+            "filename": "关于进出境人员行李物品申报有关事宜的公告.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 3,
+            "uploaded_at": "2026-11-24T07:59:44.033333Z",
+            "country": "CN",
+            "direction": "BOTH",
+            "effective_date": "2025-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다.",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definition of 'non-resident traveler' is required to answer the value of the limit.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Frequent travelers, minors, and crew members are subject to different restrictions (only necessary items are duty-free), which changes the general value limit.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The rule specifically distinguishes between resident and non-resident travelers regarding the duty-free allowance for items intended to remain in China.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The core limit for non-resident travelers is explicitly stated, along with the necessary condition that the items be intended to remain in the country.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E4",
+              "source_unit": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "required_limits": [],
+              "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits"
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E4",
+              "source_unit": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "required_limits": [],
+              "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits",
+              "missing_limits": []
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "비거주 여행자가 중국 본토에 입국할 때 중국 내에 남겨 둘 의도로 휴대하는 휴대품의 면세 총액은 인민폐 2,000위안 이내입니다 [E1]. 다만, 18세 미만의 미성년자나 자주 출입국하는 인원의 경우에는 여행에 필수적인 물품에 대해서만 면세 통관이 허용됩니다 [E1]. 또한, 입국 운송 수단 근무자의 경우 서비스 기간 중 필수적인 물품에 대해서만 면세 통관이 허용됩니다 [E1]. 이러한 면세 범위 내의 입국 물품은 개인 자용으로만 제한되며 상업적 용도로 사용할 수 없습니다 [E6].",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "SCOPE_NEG",
+      "question": "非居民旅客入境中国内地，对寄递物品的总值条件是否适用于行李物品？",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.7420440181415062
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.6736095729805057
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000021",
+              "document_id": "CN01",
+              "page_number": 4,
+              "text": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。",
+              "score": 0.6675124961107979
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN02_C000046",
+              "document_id": "CN02",
+              "page_number": 9,
+              "text": "第三十四条法律、行政法规、国务院的规定或者国务院有\n关部门依据法律、行政法规的授权作出的规定，对下列进出境行\n李物品另有规定的，从其规定：\n（一）享有外交、领事特权与豁免的人员携带进出境的；\n（二）非居民长期旅客（含常驻人员）、境外登山团体和个\n人、回国高层次留学人才、来华工作海外科技专家等特定人员携\n带进出境的；\n（三）进出海南自由贸易港以及其他海关会同有关部门监管\n的特殊区域的；\n（四）其他根据法律、行政法规以及相关部门根据法律、行\n政法规授权规定的。\n前款第一项享有外交、领事特权与豁免的人员应当主动出示\n护照、签证或者相关证明文件，海关核实后给予相应礼遇。",
+              "score": 0.64971566503364
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN01_C000023",
+              "document_id": "CN01",
+              "page_number": 4,
+              "text": "第二十条本办法下列用语的含义：\n（一）行李物品，是指进出境人员携带的合理自用物品，\n包括随身携带、分离运输物品等。\n（二）寄递物品，是指个人以邮件或者快件形式寄递进出境的个人自用物品，不含跨境电子商务零售进口商品。\n（三）其他物品，是指常驻机构，享有外交特权和豁免",
+              "score": 0.6475093819173043
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN02": {
+            "document_id": "CN02",
+            "filename": "中华人民共和国海关进出境行李物品监管办法.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 10,
+            "uploaded_at": "2026-11-24T07:59:42.505782Z",
+            "country": "CN",
+            "direction": "BOTH",
+            "effective_date": "2025-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "非居民旅客入境中国内地的行李物品与寄递物品适用不同的总值条件：行李物品拟留在境内的总值两千元人民币以内予以免税放行，而寄递物品的总值两千元人民币以内（或不可分割单件）可按照简易征收办法征税。",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            },
+            {
+              "chunk_id": "CN01_C000006"
+            }
+          ],
+          "definitions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Definitions of 'luggage items' and 'postal items' are critical to distinguishing which value condition applies.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000023"
+              }
+            ]
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Specific categories of travelers or items may have different rules.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000021"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The question specifically asks about non-resident travelers entering mainland China.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The evidence distinguishes between 'luggage items' (carried by the traveler) and 'postal items' (sent via mail/express), each with its own value conditions for tax treatment.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000006"
+              },
+              {
+                "chunk_id": "CN01_C000023"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            },
+            "CN01_C000006": {
+              "evidence_id": "E2",
+              "quote": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。"
+            },
+            "CN01_C000023": {
+              "evidence_id": "E5",
+              "quote": "第二十条本办法下列用语的含义：\n（一）行李物品，是指进出境人员携带的合理自用物品，\n包括随身携带、分离运输物品等。\n（二）寄递物品，是指个人以邮件或者快件形式寄递进出境的个人自用物品，不含跨境电子商务零售进口商品。\n（三）其他物品，是指常驻机构，享有外交特权和豁免"
+            },
+            "CN01_C000021": {
+              "evidence_id": "E3",
+              "quote": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "非居民旅客入境中国内地的行李物品与寄递物品适用不同的总值条件：行李物品拟留在境内的总值两千元人民币以内予以免税放行，而寄递物品的总值两千元人民币以内（或不可分割单件）可按照简易征收办法征税。",
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E2",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "required_limits": [
+                {
+                  "kind": "scope_relation",
+                  "from": "postal",
+                  "to": "baggage",
+                  "polarity": "not_applicable"
+                }
+              ]
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "非居民旅客入境中国内地的行李物品与寄递物品适用不同的总值条件：行李物品拟留在境内的总值两千元人民币以内予以免税放行，而寄递物品的总值两千元人民币以内（或不可分割单件）可按照简易征收办法征税。",
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E2",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "required_limits": [
+                {
+                  "kind": "scope_relation",
+                  "from": "postal",
+                  "to": "baggage",
+                  "polarity": "not_applicable"
+                }
+              ],
+              "missing_limits": [
+                {
+                  "kind": "scope_relation",
+                  "from": "postal",
+                  "to": "baggage",
+                  "polarity": "not_applicable"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "非居民旅客入境中国内地时，寄递物品的总值条件不适用于行李物品 [E2][E5]。行李物品是指进出境人员携带的合理自用物品，包括随身携带、分离运输物品等 [E5]；寄递物品是指个人以邮件或者快件形式寄递进出境的个人自用物品 [E5]。两者适用不同的规定：进境非居民旅客携带拟留在境内的总值两千元人民币以内的行李物品，海关予以免税放行 [E1]；而对于寄递物品，总值两千元人民币以内，或者总值超过两千元人民币的不可分割单件寄递物品，在经海关审核确属个人合理自用的情况下，按照简易征收办法合并征收关税、增值税、消费税 [E2]。",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "SCOPE_NEG",
+      "question": "非居民旅客入境中国内地，对寄递物品的总值条件是否适用于行李物品？",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.7420440181415062
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "CN01_C000006",
+              "document_id": "CN01",
+              "page_number": 1,
+              "text": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "score": 0.6736095729805057
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000021",
+              "document_id": "CN01",
+              "page_number": 4,
+              "text": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。",
+              "score": 0.6675124961107979
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "CN02_C000046",
+              "document_id": "CN02",
+              "page_number": 9,
+              "text": "第三十四条法律、行政法规、国务院的规定或者国务院有\n关部门依据法律、行政法规的授权作出的规定，对下列进出境行\n李物品另有规定的，从其规定：\n（一）享有外交、领事特权与豁免的人员携带进出境的；\n（二）非居民长期旅客（含常驻人员）、境外登山团体和个\n人、回国高层次留学人才、来华工作海外科技专家等特定人员携\n带进出境的；\n（三）进出海南自由贸易港以及其他海关会同有关部门监管\n的特殊区域的；\n（四）其他根据法律、行政法规以及相关部门根据法律、行\n政法规授权规定的。\n前款第一项享有外交、领事特权与豁免的人员应当主动出示\n护照、签证或者相关证明文件，海关核实后给予相应礼遇。",
+              "score": 0.64971566503364
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "CN01_C000023",
+              "document_id": "CN01",
+              "page_number": 4,
+              "text": "第二十条本办法下列用语的含义：\n（一）行李物品，是指进出境人员携带的合理自用物品，\n包括随身携带、分离运输物品等。\n（二）寄递物品，是指个人以邮件或者快件形式寄递进出境的个人自用物品，不含跨境电子商务零售进口商品。\n（三）其他物品，是指常驻机构，享有外交特权和豁免",
+              "score": 0.6475093819173043
+            }
+          }
+        ],
+        "documents": {
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN02": {
+            "document_id": "CN02",
+            "filename": "中华人民共和国海关进出境行李物品监管办法.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 10,
+            "uploaded_at": "2026-11-24T07:59:42.505782Z",
+            "country": "CN",
+            "direction": "BOTH",
+            "effective_date": "2025-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "非居民旅客入境中国内地的行李物品与寄递物品适用不同的总值条件：行李物品拟留在境内的总值两千元人民币以内予以免税放行，而寄递物品的总值两千元人民币以内（或不可分割单件）可按照简易征收办法征税。",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000012"
+            },
+            {
+              "chunk_id": "CN01_C000006"
+            }
+          ],
+          "definitions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Definitions of 'luggage items' and 'postal items' are critical to distinguishing which value condition applies.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000023"
+              }
+            ]
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "Specific categories of travelers or items may have different rules.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000021"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The question specifically asks about non-resident travelers entering mainland China.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The evidence distinguishes between 'luggage items' (carried by the traveler) and 'postal items' (sent via mail/express), each with its own value conditions for tax treatment.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000012"
+              },
+              {
+                "chunk_id": "CN01_C000006"
+              },
+              {
+                "chunk_id": "CN01_C000023"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000012": {
+              "evidence_id": "E1",
+              "quote": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物"
+            },
+            "CN01_C000006": {
+              "evidence_id": "E2",
+              "quote": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。"
+            },
+            "CN01_C000023": {
+              "evidence_id": "E5",
+              "quote": "第二十条本办法下列用语的含义：\n（一）行李物品，是指进出境人员携带的合理自用物品，\n包括随身携带、分离运输物品等。\n（二）寄递物品，是指个人以邮件或者快件形式寄递进出境的个人自用物品，不含跨境电子商务零售进口商品。\n（三）其他物品，是指常驻机构，享有外交特权和豁免"
+            },
+            "CN01_C000021": {
+              "evidence_id": "E3",
+              "quote": "第十八条对下列进境物品征免税事宜另有规定的，从\n其规定：\n（一）常驻机构，享有外交特权和豁免的外国机构、国\n际组织及其人员，境外登山团体和个人，非居民长期旅客，\n回国高层次留学人才和来华工作海外科技专家等特定机构、\n团体或者人员的进境物品；\n（二）印刷品以及音像制品等特殊类型的进境物品；\n（三）通过设有口岸进境免税店的口岸携带进境的行李\n物品；\n（四）海南自由贸易港、横琴粤澳深度合作区、中国—\n哈萨克斯坦霍尔果斯国际边境合作中心等特殊区域相关的\n进境物品；\n（五）来自特定国家或者地区的进境物品。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "非居民旅客入境中国内地的行李物品与寄递物品适用不同的总值条件：行李物品拟留在境内的总值两千元人民币以内予以免税放行，而寄递物品的总值两千元人民币以内（或不可分割单件）可按照简易征收办法征税。",
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E2",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "required_limits": [
+                {
+                  "kind": "scope_relation",
+                  "from": "postal",
+                  "to": "baggage",
+                  "polarity": "not_applicable"
+                }
+              ]
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "非居民旅客入境中国内地的行李物品与寄递物品适用不同的总值条件：行李物品拟留在境内的总值两千元人民币以内予以免税放行，而寄递物品的总值两千元人民币以内（或不可分割单件）可按照简易征收办法征税。",
+              "chunk_id": "CN01_C000006",
+              "evidence_id": "E2",
+              "source_unit": "第六条下列进境物品，经海关审核确属个人合理自用\n的，按照简易征收办法合并征收关税、增值税、消费税：\n（一）行李物品；\n（二）总值两千元人民币以内的寄递物品，或者总值超\n过两千元人民币的不可分割单件寄递物品。",
+              "required_limits": [
+                {
+                  "kind": "scope_relation",
+                  "from": "postal",
+                  "to": "baggage",
+                  "polarity": "not_applicable"
+                }
+              ],
+              "missing_limits": [
+                {
+                  "kind": "scope_relation",
+                  "from": "postal",
+                  "to": "baggage",
+                  "polarity": "not_applicable"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "非居民旅客入境中国内地时，寄递物品的总值条件不适用于行李物品 [E2][E5]。行李物品是指进出境人员携带的合理自用物品，包括随身携带、分离运输物品等 [E5]；寄递物品是指个人以邮件或者快件形式寄递进出境的个人自用物品 [E5]。两者适用不同的规定：进境非居民旅客携带拟留在境内的总值两千元人民币以内的行李物品，海关予以免税放行 [E1]；而对于寄递物品，总值两千元人民币以内，或者总值超过两千元人民币的不可分割单件寄递物品，在经海关审核确属个人合理自用的情况下，按照简易征收办法合并征收关税、增值税、消费税 [E2]。",
+        "insufficient_evidence": false
+      }
+    },
+    {
+      "qid": "KO_FREQUENCY",
+      "question": "성인으로서 자주 출입국하는 여행자가 중국 본토에 입국할 때 전자담배 기기, 카트리지, 액상의 면세 한도는 각각 얼마인가요? 해당 한도의 이용 횟수 제한도 한국어로 알려 주세요.",
+      "state": {
+        "conditions": {},
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "hit": {
+              "chunk_id": "CN01_C000028",
+              "document_id": "CN01",
+              "page_number": 7,
+              "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+              "score": 0.7052250611245486
+            }
+          },
+          {
+            "evidence_id": "E2",
+            "hit": {
+              "chunk_id": "KR01_C000039",
+              "document_id": "KR01",
+              "page_number": 9,
+              "text": "3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우\n5. 비거주자(다만, 제2조제12호에 따른 우범여행자는 제외한다)가 현재 사용 중인 물품으로서 직접 휴대하여 수\n입하는 스틸 및 활동사진 카메라, 슬라이드 또는 필름 프로젝터와 그 부속품, 망원경, 휴대용 테이프녹음기 및\nCD재생기, 휴대용 라디오수신기, 휴대전화, 휴대용 TV세트, 휴대용 타자기, 휴대용 개인용 컴퓨터와 그 부분품,\n휴대용 전자계산기, 유모차, 장애인용 휠체어\n② 제1항제2호에도 불구하고 만 19세 미만인 자가 반입하는 술 및 담배에 대해서는 관세를 면제하지 않으며, 우\n범여행자 및 쿠리어가 반입하는 술은 1ℓ 이하로서 미화 60달러 이하의 것 1병만 면세한다.\n③ 제1항제2호의 경우, 법 제196조제1항제1호 단서에 따라 입국장인도장에서 인도받거나 제2항에 따른 보세판\n매장에서 구매한 내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도 면세범위에서 해당 내국물품의 구",
+              "score": 0.679979519848938
+            }
+          },
+          {
+            "evidence_id": "E3",
+            "hit": {
+              "chunk_id": "CN01_C000012",
+              "document_id": "CN01",
+              "page_number": 2,
+              "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+              "score": 0.6719617834159535
+            }
+          },
+          {
+            "evidence_id": "E4",
+            "hit": {
+              "chunk_id": "KR02_C000111",
+              "document_id": "KR02",
+              "page_number": 27,
+              "text": "품이 휴대품 또는 별송품에 포함되어 있는 경우에는 기본면세범위에서 해당\n농림축산물 등에 대하여 관세청장이 따로 정한 면세한도를 적용할 수 있다.<신설 2012. 2. 28., 2014. 9. 2., 2018. 3.\n21., 2019. 3. 20., 2020. 3. 13., 2021. 3. 16., 2022. 9. 6.>\n③제2항에도 불구하고 술ㆍ담배ㆍ향수에 대해서는 기본면세범위와 관계없이 다음 표(이하 이 항에서 “별도면세범\n위”라 한다)에 따라 관세를 면제하되, 19세 미만인 사람(19세가 되는 해의 1월 1일을 맞이한 사람은 제외한다)이 반\n입하는 술ㆍ담배에 대해서는 관세를 면제하지 않고, 법 제196조제1항제1호 단서 및 같은 조 제2항에 따라 구매한\n내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도면세범위에서 해당 내국물품의 구매수량을 공제한다.\n이 경우 해당 물품이 다음 표의 면세한도를 초과하여 관세를 부과하는 경우에는 해당 물품의 가격을 과세가격으로\n한다.<개정 2018. 9. 20., 2019. 3. 20., 2020. 3. 13., 2022. 9. 5., 2023. 5. 1., 2023. 12. 29., 2025. 3. 21.>\n④ 삭제<2021. 3. 16.>\n⑤ 삭제<2021. 3. 16.>\n⑥법 제96조제1항제1호에 따른 별송품은 천재지변 등 부득이한 사유가 있는 경우를 제외하고는 여행자가 입국한\n날부터 6월 이내에 도착한 것이어야 한다.<개정 2012. 2. 28., 2015. 2. 6., 2021. 3. 16.>\n⑦ 삭제<2021. 3. 16.>\n[제목개정 2021. 3. 16.]",
+              "score": 0.6638591294540543
+            }
+          },
+          {
+            "evidence_id": "E5",
+            "hit": {
+              "chunk_id": "KR01_C000038",
+              "document_id": "KR01",
+              "page_number": 9,
+              "text": "제19조(면세범위) ① 법 제96조제1항제1호, 제97조제1항 및 규칙 제48조제1항부터 제3항까지의 규정에 따라 여행\n자가 반입하는 휴대품 중 다음 각 호의 어느 하나에 해당하는 물품은 기본면세범위와 관계없이 관세를 면제한다.\n1. 국내에서 반출된 제4조제2항제3호에 따른 신변용품 및 신변장식용품\n2. 다음 각 목의 물품. 이 경우 단위당 용량 또는 금액이 제1항제2호 각 목에 따른 기준을 초과하여 과세하는 경\n우에는 해당 물품의 가격을 과세가격으로 한다.\n가. 술: 전체 용량 2리터(ℓ) 이하(총 가격이 미화 400달러 이하의 것으로 한정한다). 다만, 반입한 술의 합계 용량\n또는 총 가격이 면세범위를 초과한 경우라도 면세범위 내의 술(병 기준)은 면세할 수 있으며 그 외 면세범위\n를 초과하는 구간에 있는 술은 전체 취득가격에 대하여 과세한다.\n나. 담배: 규칙 제48조제3항에 따른 면세범위\n다. 향수: 100밀리리터(㎖) 또는 이에 준하는 부피 또는 중량 이내의 것(예: 100g, 3.4oz 등)\n3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우",
+              "score": 0.6586486725871589
+            }
+          }
+        ],
+        "documents": {
+          "KR01": {
+            "document_id": "KR01",
+            "filename": "여행자 및 승무원 휴대품 통관에 관한 고시(관세청고시)(제2026-16호)(20260401) (1).pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 21,
+            "uploaded_at": "2026-11-24T07:59:19.313269Z",
+            "country": "KR",
+            "direction": "BOTH",
+            "effective_date": "2026-04-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "KR02": {
+            "document_id": "KR02",
+            "filename": "관세법 시행규칙(재정경제부령)(제00042호)(20260731) (1).pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 48,
+            "uploaded_at": "2026-11-24T07:59:37.346233Z",
+            "country": "KR",
+            "direction": "BOTH",
+            "effective_date": "2026-07-31",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          },
+          "CN01": {
+            "document_id": "CN01",
+            "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+            "status": "READY",
+            "error_message": null,
+            "page_count": 7,
+            "uploaded_at": "2026-11-24T07:59:41.566631Z",
+            "country": "CN",
+            "direction": "INBOUND",
+            "effective_date": "2024-12-01",
+            "applicable_persons": [
+              "GENERAL_TRAVELER",
+              "RESIDENT_TRAVELER",
+              "NON_RESIDENT_TRAVELER",
+              "FREQUENT_TRAVELER",
+              "CREW",
+              "MINOR"
+            ]
+          }
+        },
+        "evidence_check_result": {
+          "verdict": "SUFFICIENT",
+          "core_claim": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품/일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml 이내입니다. 이 한도는 1일 1회로 제한됩니다.",
+          "core_support": [
+            {
+              "chunk_id": "CN01_C000028"
+            }
+          ],
+          "definitions": {
+            "status": "not_required",
+            "affects_core": false,
+            "reason": "No specific definitions for the terms were requested or required to change the core limit.",
+            "support": []
+          },
+          "exceptions": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The rules do not apply to minors under 18 years old.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "applicability": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "The requested limits apply specifically to frequent travelers (经常出入境人员) entering mainland China.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "complete_answer": {
+            "status": "supported",
+            "affects_core": true,
+            "reason": "All requested components (device, cartridge, liquid limits and frequency) are explicitly provided in the source.",
+            "support": [
+              {
+                "chunk_id": "CN01_C000028"
+              }
+            ]
+          },
+          "missing_evidence": [],
+          "accepted_sufficient": true,
+          "trusted_support": {
+            "CN01_C000028": {
+              "evidence_id": "E1",
+              "quote": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。"
+            }
+          },
+          "rule_checks": [
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품/일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml 이내입니다. 이 한도는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "电子烟烟具1个",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "1",
+                  "unit": "count",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "device"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품/일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml 이내입니다. 이 한도는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "电子烟烟弹(液态雾化物)或者烟弹与烟具组合销售的产品(包括一次性电子烟等)1个",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "1",
+                  "unit": "count",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "cartridge"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품/일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml 이내입니다. 이 한도는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "合计烟液容量不超过2毫升",
+              "required_limits": [
+                {
+                  "kind": "measure",
+                  "value": "2",
+                  "unit": "ml",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "liquid"
+              ],
+              "branch_scope": ""
+            },
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품/일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml 이내입니다. 이 한도는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "限一天一次",
+              "required_limits": [
+                {
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1",
+                  "relation": "max"
+                }
+              ],
+              "required_subjects": [
+                "device",
+                "cartridge",
+                "liquid"
+              ],
+              "branch_scope": ""
+            }
+          ],
+          "core_claim_missing_limits": [
+            {
+              "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품/일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml 이내입니다. 이 한도는 1일 1회로 제한됩니다.",
+              "applicability": {
+                "destination_country": "CN",
+                "direction": "INBOUND",
+                "traveler_status": "经常出入境人员"
+              },
+              "chunk_id": "CN01_C000028",
+              "evidence_id": "E1",
+              "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+              "exceptions_for_scope_review": [],
+              "comparison_clause": "限一天一次",
+              "required_limits": [
+                {
+                  "relation": "max",
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1"
+                }
+              ],
+              "required_subjects": [
+                "device",
+                "cartridge",
+                "liquid"
+              ],
+              "branch_scope": "",
+              "missing_limits": [
+                {
+                  "relation": "max",
+                  "kind": "frequency",
+                  "period": "1",
+                  "unit": "day",
+                  "count": "1"
+                }
+              ],
+              "conflicting_limits": []
+            }
+          ]
+        }
+      },
+      "generated": {
+        "answer": "중국 본토에 입국하는 자주 출입국하는 성인 여행자의 전자담배 면세 한도는 전자담배 기기 1개, 전자담배 카트리지(액상 무화물 또는 카트리지와 기기 조합 판매 제품, 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2밀리리터 이내입니다 [E1]. 해당 면세 한도의 이용 횟수는 1일 1회로 제한됩니다 [E1].",
+        "insufficient_evidence": false
+      }
+    }
+  ]
+}

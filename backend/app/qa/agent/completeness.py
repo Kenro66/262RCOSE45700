@@ -13,6 +13,7 @@ from difflib import SequenceMatcher
 
 from ..citation import Evidence, _conclusion_units
 from ..evidence_completion import _article_body, _local_references
+from ..measurements import metric_value
 from .conditions import comparison_policy_countries
 
 NUMBER = r"(?:\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万]+|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|십|한|두|세|네)"
@@ -32,7 +33,7 @@ FREQUENCY = re.compile(
     r"(?:최대|총|한도)?(?P<kc>" + NUMBER + r")(?:회|번)|"
     r"(?P<word>하루|일주일|한달)(?:에|당)?(?:최대|총)?(?P<wc>" + NUMBER + r")(?:회|번)")
 STOP = {"免税", "限量", "限额", "数量", "上限", "不超过", "以下", "最多", "一般", "旅客",
-        "한도", "이하", "이상", "까지", *UNIT}
+        "한도", "이하", "이상", "까지", "여행자", "휴대", "면세", "범위", "하는", "인가요", *UNIT}
 EXCEPTION = re.compile(r"^(?:其中|但是|但|除|例外|不适用|다만|단[,，:]?|제외|예외)")
 
 # Comparison-only vocabulary: no policy amounts, frequencies or state rewrites.
@@ -52,8 +53,9 @@ SUBJECTS = {
     "cash": r"现金|현금",
     "baggage": r"行李物品|휴대품|휴대물품",
     "postal": r"寄递物品|우편물",
+    "perfume": r"香水|향수",
 }
-ROW = re.compile(r"(?m)^[ \t]*(?:[（(]\d+[）)]|\d+\.(?!\d)|[①②③④⑤⑥⑦⑧⑨⑩])")
+ROW = re.compile(r"(?m)^[ \t]*(?:[（(]\d+[）)]|\d+\.(?!\d)|[가나다라마바사아자차카타파하]\.[ \t]+|[①②③④⑤⑥⑦⑧⑨⑩])")
 HEADING = re.compile(r"(?m)^[ \t]*\d+[ \t]*\r?\n[^\n，,；;。]{1,24}(?:\r?\n|$)")
 
 
@@ -90,7 +92,8 @@ def limits(text: str) -> list[dict[str, str]]:
     for match in MEASURE.finditer(normalized):
         value = number(match["value"])
         if value is not None:
-            found.append({"kind": "measure", "value": value, "unit": UNIT[match["unit"].lower()]})
+            value, unit = metric_value(value, UNIT[match['unit'].lower()])
+            found.append({"kind": "measure", "value": value, "unit": unit})
     for match in FREQUENCY.finditer(normalized):
         period: str | None
         if match["word"]:
@@ -147,7 +150,14 @@ def measure_subjects(prefix: str) -> list[str]:
             break
     # Labels before a colon are not the measured item (and can coincidentally
     # overlap the question); keep the local noun phrase after that boundary.
-    prefix = re.split(r"[:：]", prefix)[-1]
+    labelled = re.split(r"[:：]", prefix)
+    prefix = labelled[-1]
+    if len(labelled) > 1 and not any(re.search(p, prefix) for p in SUBJECTS.values()):
+        # "향수: 100ml" names the item before the colon, while "질문: 장비
+        # 2개" names it after. Only recognized item labels may be inherited.
+        heads = [key for key, pattern in SUBJECTS.items() if re.search(pattern, labelled[-2])]
+        if heads:
+            prefix = labelled[-2] + prefix
     prefix = re.sub(r'^(?:或者|或|또는|혹은)', '', prefix)
     named = sorted((m.start(), key) for key, pattern in SUBJECTS.items()
                    for m in re.finditer(pattern, prefix))
@@ -172,6 +182,11 @@ def requested_subject(name: str, target: str) -> bool:
 def requested_target(question: str, known: dict) -> str:
     text = question + ' ' + str(known.get('item_name', ''))
     target = subject(text)
+    # Generic carry verbs must not erase a named baggage category; a specific
+    # item question still must not inherit the general baggage allowance.
+    if not any(re.search(pattern, text) for key, pattern in SUBJECTS.items() if key != "baggage"):
+        if re.search(SUBJECTS["baggage"], compact(text)):
+            target += "baggage"
     # A category-only query asks about its source-listed components. An
     # explicit component query must not acquire all of its siblings.
     if re.search(r'电子烟|전자담배', text) and not any(
@@ -224,7 +239,7 @@ def constraint_relation(clause: str, start: int, end: int) -> str:
     prefix, suffix = clause[:start], clause[end:]
     if re.match(r'(?:를|을)?초과', suffix):
         return 'max' if re.search(r'초과할수없|초과해서는안|초과하지못|초과하면안|초과해서안', suffix) else 'greater'
-    if re.search(r'不受|不限|无需|没有.*限制|不适用|제한없|적용되지않', prefix + suffix):
+    if re.search(r'不受|不限|无需|没有.*限制|不适用|제한(?:이|은)?없|적용되지않', prefix + suffix):
         return 'denied'
     if re.search(r'至少|不低于|不少于|不得少于|最低|최소', prefix) or re.match(r'以上|이상', suffix):
         return 'min'
@@ -359,6 +374,10 @@ def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str]
         item_subject = subject(" ".join(positive))
         if not anchor(item_subject, target):
             continue
+        requested = {key for key in SUBJECTS if key in target}
+        bindings = [name for _, names in bound_atoms(" ".join(positive)) for name in names]
+        if requested and any(name in SUBJECTS for name in bindings) and not any(name in requested for name in bindings):
+            continue  # A table heading is not the subject of its item-level limits.
         header = re.split(r"[，,；;。]", unit)[0]
         row_roles = roles(header)
         if row_roles:
@@ -527,7 +546,11 @@ def referenced_frequency(span: str) -> str | None:
     if prefix:
         tail = text[prefix.end():]
         match = FREQUENCY.match(tail)
-        if match and re.fullmatch(r'(?:만이용가능합니다|으로제한됩니다|만가능합니다|만허용됩니다)?', tail[match.end():]):
+        if match and tail[match.end():].startswith('('):
+            annotation = re.match(r"\(([^()]*)\)", tail[match.end():])
+            if annotation and limits(annotation[1]) == limits(match[0]):
+                tail = tail[:match.end()] + tail[match.end()+annotation.end():]
+        if match and re.fullmatch(r'(?:만이용가능합니다|(?:으)?로제한됩니다|만가능합니다|만허용됩니다)?', tail[match.end():]):
             return match[0]
     return None
 

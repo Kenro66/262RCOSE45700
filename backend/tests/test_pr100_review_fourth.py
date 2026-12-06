@@ -153,3 +153,25 @@ def test_legacy_measure_state_keeps_comparator_and_input_immutable():
     assert not missing_limits("设备3件。[E1]", checks, {"E1"})
     assert missing_limits("设备至少3件。[E1]", checks, {"E1"})
     assert "relation" not in checks[0]["required_limits"][0]
+
+
+@pytest.mark.parametrize("response,invalid", [
+    ("设备1日1次。[E1]", False),
+    ("장비 1일 1회.[E1]", False),
+    ("장비 하루 한 번.[E1]", False),
+    ("设备1周1次。[E1]", True),
+    ("设备1日2次。[E1]", True),
+    ("장비 1일 1회 제한이 없습니다.[E1]", True),
+    ("设备-1日1次。[E1]", True),
+])
+def test_frequency_equivalence_preserves_period_count_and_negation(response, invalid):
+    assert has_unsupported_numbers(response, citation("设备一天一次。")) is invalid
+
+
+@pytest.mark.parametrize("response,invalid", [
+    ("寄递物品，总值2000元以内。[E1]", False),
+    ("香水，总值2000元以内。[E1]", True),
+    ("行李物品，总值2000元以内。[E1]", True),
+])
+def test_quantity_continuation_cannot_borrow_another_items_allowance(response, invalid):
+    assert has_unsupported_numbers(response, citation("寄递物品总值两千元以内。")) is invalid
