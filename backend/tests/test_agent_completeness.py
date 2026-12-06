@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from app.contracts import ChatStatus
+from app.contracts import ChatStatus, Chunk
 from app.qa.agent import agent_answer
 from app.qa.agent.completeness import limits, missing_limits, rule_checks
 from app.qa.citation import Evidence
@@ -857,3 +857,66 @@ def test_korean_cited_frequency_anaphora_preserves_scope_and_reference(tail, val
     assert checks
     answer = '장비 1개[E1], 카트리지 1개[E1]. ' + tail
     assert (not missing_limits(answer, checks, {'E1', 'E2'})) == valid
+
+
+REAL_KOREAN = json.loads((Path(__file__).parent / 'fixtures/pr99_real_korean_answers.json').read_text(encoding='utf8'))
+
+
+@pytest.mark.parametrize('answer', REAL_KOREAN['answers'])
+def test_real_korean_outputs_preserve_item_frequency_and_policy_scope(answer):
+    evidence = [Evidence(e['evidence_id'], (SearchHit if 'score' in e['hit'] else Chunk).model_validate(e['hit']))
+                for e in REAL_KOREAN['evidence']]
+    checks = rule_checks(REAL_KOREAN['question'], REAL_KOREAN['known'], evidence,
+                         REAL_KOREAN['audit'], REAL_KOREAN['documents'])
+    assert checks and {c['chunk_id'] for c in checks} == {'CN01_C000028'}
+    assert not missing_limits(answer, checks, {'E1'})
+
+
+@pytest.mark.parametrize('tail', [
+    '해당 한도는 하루에 한 번만 이용 가능합니다',
+    '해당 한도는 하루에 한 번으로 제한됩니다',
+])
+def test_real_korean_frequency_suffix_does_not_accept_negation_or_wrong_citation(tail):
+    checks = rule_checks('장비 한도는?', {}, [Evidence('E1', hit(text='장비 1개; 하루 한 번.'))], {})
+    assert not missing_limits('장비 1개[E1]. ' + tail + '[E1].', checks, {'E1'})
+    assert missing_limits('장비 1개[E1]. ' + tail + '[E2].', checks, {'E1', 'E2'})
+    assert missing_limits('장비 1개[E1]. ' + tail + '라는 제한은 없습니다[E1].', checks, {'E1'})
+
+
+def test_parenthetical_product_definition_does_not_discharge_missing_cartridge():
+    checks = rule_checks('카트리지 한도는?', {}, [Evidence('E1', hit(text='카트리지 1개.'))], {})
+    assert not missing_limits('카트리지(액상 또는 기기 조합 제품, 일회용 포함) 1개[E1].', checks, {'E1'})
+    assert missing_limits('기기(카트리지 포함) 1개[E1].', checks, {'E1'})
+
+
+@pytest.mark.parametrize('answer', ['장비(제한없음) 3개[E1].', '장비(최대 4개)[E1].'])
+def test_parenthetical_negation_and_quantities_are_not_erased(answer):
+    checks = rule_checks('장비 한도는?', {}, [Evidence('E1', hit(text='장비 3개.'))], {})
+    assert missing_limits(answer, checks, {'E1'})
+
+
+@pytest.mark.parametrize('country,direction,question,expected', [
+    ('KR', 'BOTH', '中国入境设备限量？', {'chunk_1'}),
+    ('CN', 'OUTBOUND', '中国入境设备限量？', {'chunk_1'}),
+    (None, None, '中国入境设备限量？', {'chunk_1', 'chunk_2'}),
+    ('KR', 'BOTH', '比较中国和韩国的免税政策，设备限量？', {'chunk_1', 'chunk_2'}),
+])
+def test_rule_check_metadata_scope_retains_unknown_and_bilateral_evidence(country, direction, question, expected):
+    evidence = [Evidence('E1', hit(text='设备2个。')), Evidence('E2', hit(2, text='设备3个。'))]
+    docs = {'doc_1': document(), 'doc_2': document(2, country=country, direction=direction)}
+    checks = rule_checks(question, {'destination_country': 'CN', 'direction': 'INBOUND'}, evidence, {}, docs)
+    assert {c['chunk_id'] for c in checks} == expected
+
+
+@pytest.mark.asyncio
+async def test_real_korean_output_through_agent_with_unrelated_retrieved_country():
+    answer = REAL_KOREAN['answers'][0]
+    source = REAL_KOREAN['evidence'][0]['hit']['text']
+    llm = LimitLLM(CLAIM, answer)
+    deps = dependencies(llm, [[hit(text=source), hit(2, text='장비 3개, 현금 60달러.')]],
+                        {'doc_1': document(), 'doc_2': document(2, country='KR')})
+    result = await agent_answer(REAL_KOREAN['question'], 'korean-regression',
+                               conditions={'destination_country': 'CN', 'direction': 'INBOUND'}, **deps)
+    assert result.response.status == ChatStatus.ANSWERED
+    assert len(generated(llm)) == 1
+    assert all(c['chunk_id'] == 'chunk_1' for c in generated(llm)[0]['rule_checks'])

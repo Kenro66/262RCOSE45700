@@ -12,6 +12,7 @@ from datetime import date
 from difflib import SequenceMatcher
 
 from ..citation import Evidence, _conclusion_units
+from .conditions import comparison_policy_countries
 
 NUMBER = r"(?:\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万]+|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|십|한|두|세|네)"
 UNIT = {
@@ -134,6 +135,13 @@ def measure_subjects(prefix: str) -> list[str]:
     an explicit 'each' may give several named items the same limit. A bare
     number has no item and cannot discharge another item's obligation.
     """
+    # Ignore product glosses only for noun binding; retain their original text
+    # for quantity and polarity parsing in bound_atoms.
+    for _ in range(prefix.count('(')):
+        previous = prefix
+        prefix = re.sub(r'\([^()]*\)', lambda m: '' if not limits(m[0]) else m[0], prefix)
+        if prefix == previous:
+            break
     # Labels before a colon are not the measured item (and can coincidentally
     # overlap the question); keep the local noun phrase after that boundary.
     prefix = re.split(r"[:：]", prefix)[-1]
@@ -173,7 +181,18 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
     """Literal measures/frequencies with local item context; no source mutation."""
     result: list[tuple[dict[str, str], list[str]]] = []
     previous_subjects: list[str] = list(context or [])
-    for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(text)):
+    normalized = compact(text)
+    # Commas inside a product definition cannot detach its head from its amount.
+    depth, start = 0, 0
+    clauses = []
+    for i, char in enumerate(normalized):
+        depth += int(char == '(') - int(char == ')' and depth > 0)
+        if depth == 0 and (char in '，,；;。！？!?' or (
+                char == '.' and not normalized[i+1:i+2].isdigit())):
+            clauses.append(normalized[start:i])
+            start = i + 1
+    clauses.append(normalized[start:])
+    for clause in clauses:
         end = 0
         for match in MEASURE.finditer(clause):
             subjects = measure_subjects(clause[end:match.start()])
@@ -352,7 +371,8 @@ def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str]
     return [unit for i, unit in enumerate(matched) if i not in ambiguous_rows], unresolved or bool(ambiguous_rows)
 
 
-def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dict) -> list[dict]:
+def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dict,
+                documents: dict | None = None) -> list[dict]:
     """Attach recognizable limits to a grounded conclusion and exact source unit.
 
     Bind rows by their source boundary, explicit role and item, without treating
@@ -366,6 +386,14 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         return []  # Invalid audit support is not authority to invent a source.
     result: list[dict] = []
     for item in evidence:
+        metadata = (documents or {}).get(item.hit.document_id, {})
+        country, direction = known.get('destination_country'), known.get('direction')
+        if (country in {'CN', 'KR'} and not comparison_policy_countries(question)
+                and metadata.get('country') in {'CN', 'KR'} and metadata['country'] != country):
+            continue
+        if (direction in {'INBOUND', 'OUTBOUND'} and metadata.get('direction') in {'INBOUND', 'OUTBOUND'}
+                and metadata['direction'] != direction):
+            continue
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
         units, unresolved = bound_units(question, known, applicable_units(item.hit.text, question))
@@ -479,8 +507,11 @@ def referenced_frequency(span: str) -> str | None:
     prefix = re.match(
         r'(?:且|并且|同时)?(?:该|上述|这些)(?:免税)?(?:限量|额度|规定)(?:限制|仅限|限|为|是)?|'
         r'(?:또한|그리고)?(?:해당|위|상기)(?:면세)?한도(?:는|은)?', text)
-    if prefix and FREQUENCY.fullmatch(text[prefix.end():]):
-        return text[prefix.end():]
+    if prefix:
+        tail = text[prefix.end():]
+        match = FREQUENCY.match(tail)
+        if match and re.fullmatch(r'(?:만이용가능합니다|으로제한됩니다|만가능합니다|만허용됩니다)?', tail[match.end():]):
+            return match[0]
     return None
 
 
