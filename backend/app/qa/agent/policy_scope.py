@@ -27,7 +27,7 @@ POLICY = r"(?:海关|政策|法规|税收办法|通关规定|免税规定|세관
 def normalize_korean_border_regions(question: str) -> str:
     """Comparison view only: mainland qualifiers retain the named policy country."""
     return re.sub(r'(?<![가-힣A-Za-z])(' + NAME.pattern + r')\s+(?:본토|대륙)'
-                  r'(?=(?:에|으로|로|에서)\s*(?:입국|출국))', r'\1', question)
+                  r'(?=(?:(?:에|으로|로|에서)\s*|\s+)(?:입국|출국))', r'\1', question)
 
 
 def question_policy_countries(question: str) -> tuple[set[str], set[str]]:

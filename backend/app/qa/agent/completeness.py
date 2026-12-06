@@ -27,7 +27,7 @@ PERIOD = {"天": "day", "日": "day", "周": "week", "星期": "week", "个月":
           "일": "day", "주": "week", "개월": "month", "월": "month", "년": "year"}
 FREQUENCY = re.compile(
     r"(?:每|限)?(?P<p>" + NUMBER + r")?(?P<u>星期|个月|天|日|周|月|年)(?:内|中)?"
-    r"(?:最多|至多|不超过|限|仅)?(?P<c>" + NUMBER + r")(?:次|回)|"
+    r"(?:最多|至多|不得超过|不超过|限|仅)?(?P<c>" + NUMBER + r")(?:次|回)|"
     r"(?:매)?(?P<kp>" + NUMBER + r")?(?P<ku>개월|일|주|월|년)(?:마다|에|당)?"
     r"(?:최대|총|한도)?(?P<kc>" + NUMBER + r")(?:회|번)|"
     r"(?P<word>하루|일주일|한달)(?:에|당)?(?:최대|총)?(?P<wc>" + NUMBER + r")(?:회|번)")
@@ -231,7 +231,7 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
             end = match.end()
         for match in FREQUENCY.finditer(clause):
             prefix = clause[end:match.start()] if match.start() >= end else clause[:match.start()]
-            prefix = re.sub(r"^(?:이하|이상|이며|이고|입니다|은|는|에|당|최대|총|만|및)*$", "", prefix)
+            prefix = re.sub(r"^(?:이하|이상|이며|이고|입니다|은|는|에|당|최대|총|만|및|且|并且|并|仅限|限|上述限量|该限量)*$", "", prefix)
             subjects = measure_subjects(prefix) if prefix else previous_subjects
             result.extend(({**atom, 'relation': constraint_relation(clause, match.start(), match.end())}, subjects)
                           for atom in limits(match.group()))
@@ -241,6 +241,8 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
 def constraint_relation(clause: str, start: int, end: int) -> str:
     """Recognize literal directional/negative modifiers; bare limits are maxima."""
     prefix, suffix = clause[:start], clause[end:]
+    if re.search(r'严禁超过|禁止超过|不得超过|초과금지|초과하면안|초과해서는안|초과할수없', prefix):
+        return 'max'
     if re.match(r'(?:를|을)?초과', suffix):
         return 'max' if re.search(r'초과할수없|초과해서는안|초과하지못|초과하면안|초과해서안', suffix) else 'greater'
     if re.search(r'不受|不限|无需|没有.*限制|不适用|제한(?:이|은)?없|적용되지않', prefix + suffix):
@@ -420,12 +422,13 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         if (country in {'CN', 'KR'} and not comparison_policy_countries(question)
                 and metadata.get('country') in {'CN', 'KR'} and metadata['country'] != country):
             continue
-        if (direction in {'INBOUND', 'OUTBOUND'} and metadata.get('direction') in {'INBOUND', 'OUTBOUND'}
+        if (not comparison_policy_countries(question) and direction in {'INBOUND', 'OUTBOUND'} and metadata.get('direction') in {'INBOUND', 'OUTBOUND'}
                 and metadata['direction'] != direction):
             continue
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
-        units, unresolved = bound_units(question, known, applicable_units(item.hit.text, question))
+        scope_question = question + (' ' + str(known.get('age', '')) if age_scope(str(known.get('age', ''))) else '')
+        units, unresolved = bound_units(scope_question, known, applicable_units(item.hit.text, scope_question))
         if unresolved:
             result.append({"conclusion": claim, "applicability": dict(known),
                            "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
@@ -443,6 +446,9 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
             marker = re.search(r'其中[，,]?\s*自香港', compact(unit))
             override = ({n for _, names in bound_atoms(compact(unit)[marker.end():]) for n in names}
                         if scope == 'HK_MO' and marker is not None else set())
+            frequency_override = ({n for a, names in bound_atoms(compact(unit)[marker.end():])
+                                   if a['kind'] == 'frequency' for n in names}
+                                  if scope == 'HK_MO' and marker is not None else set())
             in_exception = False
             exceptions = [c for c in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)) if EXCEPTION.match(c)]
             for clause in clauses(branch):
@@ -461,9 +467,10 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                 frequencies = [(a, names) for a, names in bindings if a["kind"] == "frequency"]
                 # An immediately attached bare frequency is in the same selected
                 # rule row. A new noun/category or exception cannot inherit it.
-                bare_frequency = bool(FREQUENCY.fullmatch(clause.removesuffix("만허용한다").removesuffix("만가능하다")))
+                bare_frequency = bool(referenced_frequency(clause) or FREQUENCY.fullmatch(clause.removesuffix("만허용한다").removesuffix("만가능하다")))
                 required = measures + (
-                    [(a, [n for n in (names or previous_subjects) if requested_subject(n, target)])
+                    [(a, [n for n in (names or previous_subjects) if requested_subject(n, target)
+                           and (in_exception or n not in frequency_override)])
                      for a, names in frequencies]
                     if relevant or (previous_subjects and bare_frequency) else [])
                 for atom, names in required:
@@ -566,6 +573,7 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
                       and support_signature(c) == support_signature(check)]
         allowed = {c['evidence_id'] for c in equivalent}
         candidates: list[tuple[dict[str, str], list[str]]] = []
+        uncited: list[tuple[dict[str, str], list[str]]] = []
         contexts: dict[str, list[str]] = {}
         context_groups: dict[str, set[tuple[str, str]]] = {}
         for unit in _conclusion_units(answer):
@@ -599,6 +607,7 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
                         contexts.pop(eid, None)
                         context_groups.pop(eid, None)
                 end = cited.end()
+            uncited.extend(bound_atoms(unit[end:]))
         present = candidates
         required_subjects = check.get("required_subjects", subject(check.get("comparison_clause", "")))
         if isinstance(required_subjects, str):
@@ -606,9 +615,14 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         absent = [atom for atom in check["required_limits"] if not required_subjects or not all(
             any(atom == found and any(same_subject(required, name) for name in names)
                 for found, names in present) for required in required_subjects)]
-        conflicts = [found for found, names in present if any(
+        conflicts = [found for found, names in present + uncited if any(
             any(same_subject(required, name) for required in required_subjects for name in names)
-            and conflicting_direction(atom, found)
+            and conflicting_direction(atom, found) and not any(
+                found in other['required_limits'] and not other.get('binding_error')
+                and other.get('source_scope') == check.get('source_scope')
+                and (valid_ids is None or other['evidence_id'] in valid_ids)
+                and any(same_subject(a, b) for a in names for b in other.get('required_subjects', []))
+                for other in checks)
             for atom in check['required_limits'])]
         if absent or conflicts:
             missing.append({**check, "missing_limits": absent, "conflicting_limits": conflicts})

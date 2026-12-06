@@ -255,6 +255,11 @@ def comparison_policy_countries(question: str) -> tuple[str, ...]:
         return ()
     if not re.search(r"比较|对比|相比|区别|差异|不同|不一样|是否相同|哪一套|分别|비교|차이|다른|달라|같은|각각|compare|difference", question, re.I):
         return ()
+    borders = re.findall(r'(中国|韩国)\s*(?:入境|出境)|'
+                         r'(중국|한국)(?:에|에서)?\s*(?:입국|출국)', question)
+    if (re.search(r'比较|对比|相比|区别|差异|비교|차이|compare|difference', question, re.I)
+            and {('CN' if (a or b) in ('中国', '중국') else 'KR') for a, b in borders} == {'CN', 'KR'}):
+        return ('CN', 'KR')
     policy = r"资料|政策|规定|法规|海关|通关|免税|자료|정책|규정|세관|통관|면세"
     if re.search(r"中韩\s*(?:" + policy + r")", question):
         return ("CN", "KR")

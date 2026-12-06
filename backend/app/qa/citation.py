@@ -116,7 +116,15 @@ def has_unsupported_numbers(text: str, citations: Sequence[Citation]) -> bool:
     """Limited numeral check, not verification of subject, units or legal meaning."""
     quoted_numbers = {citation.evidence_id: _numbers(citation.quote) for citation in citations}
     quoted_metrics = {citation.evidence_id: {value for _, value in metric_matches(citation.quote)} for citation in citations}
+    spans = []
     for unit in _conclusion_units(text):
+        start = 0
+        for cited in re.finditer(r'(?:\[E\d+\]\s*)+', unit):
+            spans.append(unit[start:cited.end()])
+            start = cited.end()
+        if unit[start:].strip():
+            spans.append(unit[start:])
+    for unit in spans:
         supported = set()
         metrics = set()
         for marker in REFERENCE.findall(unit):
@@ -126,6 +134,8 @@ def has_unsupported_numbers(text: str, citations: Sequence[Citation]) -> bool:
         # check. Other numbers (ages, money, dates, frequencies) stay literal.
         remaining = unicodedata.normalize('NFKC', REFERENCE.sub('', unit)).casefold()
         for match, value in reversed(list(metric_matches(remaining))):
+            if Decimal(value[0]) < 0:
+                return True
             if value in metrics:
                 remaining = remaining[:match.start()] + remaining[match.end():]
         if not _numbers(remaining).issubset(supported):
