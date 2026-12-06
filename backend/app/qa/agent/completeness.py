@@ -12,6 +12,7 @@ from datetime import date
 from difflib import SequenceMatcher
 
 from ..citation import Evidence, _conclusion_units
+from ..measurements import metric_value
 from .conditions import comparison_policy_countries
 
 NUMBER = r"(?:\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万]+|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|십|한|두|세|네)"
@@ -87,7 +88,8 @@ def limits(text: str) -> list[dict[str, str]]:
     for match in MEASURE.finditer(normalized):
         value = number(match["value"])
         if value is not None:
-            found.append({"kind": "measure", "value": value, "unit": UNIT[match["unit"].lower()]})
+            value, unit = metric_value(value, UNIT[match['unit'].lower()])
+            found.append({"kind": "measure", "value": value, "unit": unit})
     for match in FREQUENCY.finditer(normalized):
         period: str | None
         if match["word"]:
@@ -214,7 +216,7 @@ def constraint_relation(clause: str, start: int, end: int) -> str:
     prefix, suffix = clause[:start], clause[end:]
     if re.match(r'(?:를|을)?초과', suffix):
         return 'max' if re.search(r'초과할수없|초과해서는안|초과하지못|초과하면안|초과해서안', suffix) else 'greater'
-    if re.search(r'不受|不限|无需|没有.*限制|不适用|제한없|적용되지않', prefix + suffix):
+    if re.search(r'不受|不限|无需|没有.*限制|不适用|제한(?:이|은)?없|적용되지않', prefix + suffix):
         return 'denied'
     if re.search(r'至少|不低于|不少于|不得少于|最低|최소', prefix) or re.match(r'以上|이상', suffix):
         return 'min'

@@ -24,12 +24,19 @@ NAME = re.compile("|".join(re.escape(s) for s in sorted(COUNTRIES, key=len, reve
 POLICY = r"(?:海关|政策|法规|税收办法|通关规定|免税规定|세관|정책|규정|관세)"
 
 
+def normalize_korean_border_regions(question: str) -> str:
+    """Comparison view only: mainland qualifiers retain the named policy country."""
+    return re.sub(r'(?<![가-힣A-Za-z])(' + NAME.pattern + r')\s+(?:본토|대륙)'
+                  r'(?=(?:에|으로|로|에서)\s*(?:입국|출국))', r'\1', question)
+
+
 def question_policy_countries(question: str) -> tuple[set[str], set[str]]:
     """Return explicit policy targets and all mentions; mentions never set scope.
 
     A named customs-policy target takes priority over border legs in a route.
     Mixed border legs without an explicit policy target remain ambiguous.
     """
+    question = normalize_korean_border_regions(question)
     mentioned: set[str] = set()
     policies: set[str] = set()
     borders: set[str] = set()
