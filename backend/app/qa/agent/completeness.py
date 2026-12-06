@@ -476,7 +476,9 @@ def referenced_frequency(span: str) -> str | None:
     text = compact(span).strip('，,；;。！？!?.')
     if FREQUENCY.fullmatch(text):
         return text
-    prefix = re.match(r'(?:且|并且|同时)?(?:该|上述|这些)(?:免税)?(?:限量|额度|规定)(?:限制|仅限|限|为|是)?', text)
+    prefix = re.match(
+        r'(?:且|并且|同时)?(?:该|上述|这些)(?:免税)?(?:限量|额度|规定)(?:限制|仅限|限|为|是)?|'
+        r'(?:또한|그리고)?(?:해당|위|상기)(?:면세)?한도(?:는|은)?', text)
     if prefix and FREQUENCY.fullmatch(text[prefix.end():]):
         return text[prefix.end():]
     return None
