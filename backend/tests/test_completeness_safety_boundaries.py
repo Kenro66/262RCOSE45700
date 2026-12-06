@@ -12,7 +12,7 @@ from test_agent_graph import hit
 
 
 def test_unrecognized_number_and_invalid_repeal_date_do_not_invent_facts():
-    assert number('万') is None
+    assert number('亿') is None
     assert not repealed('2024年13月40日废止', date(2026, 12, 6))
 
 

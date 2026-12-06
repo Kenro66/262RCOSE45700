@@ -78,6 +78,9 @@ def number(text: str | None) -> str | None:
         elif char in "十百千":
             total += (pending or 1) * {"十": 10, "百": 100, "千": 1000}[char]
             pending = 0
+        elif char == '万':
+            total = (total + pending or 1) * 10000
+            pending = 0
         else:
             return None
     return str(total + pending)
@@ -187,27 +190,43 @@ def requested_target(question: str, known: dict) -> str:
     return target
 
 
-def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[str, str], list[str]]]:
-    """Literal measures/frequencies with local item context; no source mutation."""
-    result: list[tuple[dict[str, str], list[str]]] = []
-    previous_subjects: list[str] = list(context or [])
+def clauses(text: str) -> list[str]:
+    """Split only outside parentheses, shared by source and answer parsing."""
     normalized = compact(text)
     # Commas inside a product definition cannot detach its head from its amount.
     depth, start = 0, 0
-    clauses = []
+    parts = []
     for i, char in enumerate(normalized):
         depth += int(char == '(') - int(char == ')' and depth > 0)
         if depth == 0 and (char in '，,；;。！？!?' or (
                 char == '.' and not normalized[i+1:i+2].isdigit())):
-            clauses.append(normalized[start:i])
+            parts.append(normalized[start:i])
             start = i + 1
-    clauses.append(normalized[start:])
-    for clause in clauses:
+    parts.append(normalized[start:])
+    return parts
+
+
+def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[str, str], list[str]]]:
+    """Literal measures/frequencies with local item context; no source mutation."""
+    result: list[tuple[dict[str, str], list[str]]] = []
+    previous_subjects: list[str] = list(context or [])
+    for clause in clauses(text):
         end = 0
+        local_subjects: list[str] = []
         for match in MEASURE.finditer(clause):
-            subjects = measure_subjects(clause[end:match.start()])
-            result.extend(({**atom, 'relation': constraint_relation(clause, match.start(), match.end())}, subjects)
+            prefix = clause[end:match.start()]
+            subjects = measure_subjects(prefix)
+            if local_subjects and re.fullmatch(r'(?:이상|이하|부터|까지|에서|및|에서부터|至|到|以上|以下)*', prefix):
+                subjects = local_subjects
+            # A prior quantity's suffix belongs to that quantity, not the next.
+            local = clause[end:]
+            if end:
+                local = re.sub(r'^(?:이상|이하|以上|以下)', '', local)
+            local_match = MEASURE.search(local)
+            assert local_match is not None
+            result.extend(({**atom, 'relation': constraint_relation(local, local_match.start(), local_match.end())}, subjects)
                           for atom in limits(match.group()))
+            local_subjects = subjects
             previous_subjects = list(dict.fromkeys(previous_subjects + subjects))
             end = match.end()
         for match in FREQUENCY.finditer(clause):
@@ -426,7 +445,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                         if scope == 'HK_MO' and marker is not None else set())
             in_exception = False
             exceptions = [c for c in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)) if EXCEPTION.match(c)]
-            for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(branch)):
+            for clause in clauses(branch):
                 if scope == 'HK_MO' and clause.startswith('自香港'):
                     in_exception = True
                 # The existing audit must resolve exception applicability. Never
@@ -451,6 +470,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                     if not names:
                         continue
                     result.append({"conclusion": claim, "applicability": dict(known),
+                        "source_scope": (metadata.get('country'), metadata.get('direction')),
                         "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
                         "source_unit": unit, "exceptions_for_scope_review": exceptions,
                         "comparison_clause": clause, "required_limits": [atom],
@@ -462,6 +482,16 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                     # trailing row-wide frequency; a new identity does.
                     if roles(clause):
                         previous_subjects = []
+    if selected:
+        trusted = selected | {s['chunk_id'] for s in audit.get('applicability', {}).get('support', [])}
+        supported_subjects = {n for c in result if c['chunk_id'] in selected for n in c.get('required_subjects', [])}
+        equivalent_support = {support_signature(c) for c in result if c['chunk_id'] in trusted and not c.get('binding_error')}
+        # Unselected alternative limits for an already supported item need
+        # applicability evidence. Independent requested items still cannot be
+        # erased merely because core_support omitted them.
+        result = [c for c in result if c['chunk_id'] in trusted or (not c.get('binding_error') and
+                  support_signature(c) in equivalent_support) or not
+                  supported_subjects.intersection(c.get('required_subjects', []))]
     return result
 
 
@@ -473,7 +503,7 @@ def support_signature(check: dict) -> tuple:
     header = re.split(r'[，,；;。]', check['source_unit'])[0]
     qualifiers = tuple(compact(c) for c in re.split(r'[，,；;。]', check['source_unit'])
                        if re.search(r'仅|只限|限于|必须|不得|如果|除|但|其中|不适用|未满|自用|适用于|成年|성인|미성년', c))
-    return (text, tuple(sorted(roles(header))), qualifiers, check.get('branch_scope'),
+    return (text, tuple(sorted(roles(header))), qualifiers, check.get('branch_scope'), tuple(check.get('source_scope', ())),
             tuple(sorted(check['applicability'].items())),
             tuple(tuple(sorted(a.items())) for a in check['required_limits']),
             tuple(check.get('required_subjects', [])))
@@ -497,7 +527,8 @@ def conflicting_direction(required: dict, found: dict) -> bool:
     if right == 'denied':
         return left != 'denied'
     if left == right:
-        return False
+        key = 'value' if required['kind'] == 'measure' else 'count'
+        return required[key] != found[key] and (required['kind'] != 'frequency' or required['period'] == found['period'])
     if required['kind'] == 'frequency' and required['period'] != found['period']:
         return False
     key = 'value' if required['kind'] == 'measure' else 'count'
