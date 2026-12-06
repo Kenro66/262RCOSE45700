@@ -10,6 +10,7 @@ import unicodedata
 
 from ..contracts import Chunk, Citation, DocumentRecord, DocumentStatus, SearchHit
 from .evidence_completion import SupplementalEvidence
+from .measurements import metric_matches
 
 
 REFERENCE = re.compile(r"\[E\d+\]")
@@ -114,10 +115,19 @@ def _numbers(text: str) -> set:
 def has_unsupported_numbers(text: str, citations: Sequence[Citation]) -> bool:
     """Limited numeral check, not verification of subject, units or legal meaning."""
     quoted_numbers = {citation.evidence_id: _numbers(citation.quote) for citation in citations}
+    quoted_metrics = {citation.evidence_id: {value for _, value in metric_matches(citation.quote)} for citation in citations}
     for unit in _conclusion_units(text):
         supported = set()
+        metrics = set()
         for marker in REFERENCE.findall(unit):
             supported.update(quoted_numbers.get(marker[1:-1], set()))
-        if not _numbers(unit).issubset(supported):
+            metrics.update(quoted_metrics.get(marker[1:-1], set()))
+        # Remove only exact, citation-backed metric quantities from the numeral
+        # check. Other numbers (ages, money, dates, frequencies) stay literal.
+        remaining = unicodedata.normalize('NFKC', REFERENCE.sub('', unit)).casefold()
+        for match, value in reversed(list(metric_matches(remaining))):
+            if value in metrics:
+                remaining = remaining[:match.start()] + remaining[match.end():]
+        if not _numbers(remaining).issubset(supported):
             return True
     return False
