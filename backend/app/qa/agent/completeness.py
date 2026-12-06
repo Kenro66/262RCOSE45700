@@ -15,7 +15,7 @@ from ..citation import Evidence, _conclusion_units
 from ..measurements import metric_value
 from .conditions import comparison_policy_countries
 
-NUMBER = r"(?:[+\-−]?\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万]+|열두|열한|열|스물|[일이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|한|두|세|네)"
+NUMBER = r"(?:(?:(?<![0-9.])[+\-−])?\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万]+|열두|열한|열|스물|[일이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|한|두|세|네)"
 UNIT = {
     "毫升": "ml", "밀리리터": "ml", "ml": "ml", "升": "l", "리터": "l", "l": "l",
     "克": "g", "그램": "g", "g": "g", "千克": "kg", "킬로그램": "kg", "kg": "kg",
@@ -420,6 +420,9 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     if selected and not any(item.hit.chunk_id in selected for item in evidence):
         return []  # Invalid audit support is not authority to invent a source.
     result: list[dict] = []
+    definition_audit = audit.get('definitions', {})
+    definition_ids = selected | {s['chunk_id'] for s in definition_audit.get('support', [])
+                                 if definition_audit.get('status') == 'supported'}
     for item in evidence:
         metadata = (documents or {}).get(item.hit.document_id, {})
         country, direction = known.get('destination_country'), known.get('direction')
@@ -432,11 +435,18 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
         age = str(known.get('age', ''))
+        if negated_age(age) or negated_age(question):
+            result.append({'conclusion': claim, 'applicability': dict(known), 'chunk_id': item.hit.chunk_id,
+                           'evidence_id': item.evidence_id, 'source_unit': item.hit.text, 'required_limits': [],
+                           'binding_error': 'A negated or uncertain age category is not an affirmative adulthood fact'})
+            continue
         category = age_scope(age)
         numeric_age = re.fullmatch(r'(\d+)(?:岁|세)?', compact(age))
         if not category and numeric_age:
+            definition_text = ' '.join(e.hit.text for e in evidence if e.hit.document_id == item.hit.document_id
+                                       and (e.hit.chunk_id == item.hit.chunk_id or e.hit.chunk_id in definition_ids))
             definitions = re.findall(r'(?:年满|满)(\d+)岁(?:为|是|属于)成年(?:旅客)?|'
-                                     r'(\d+)세이상(?:은|이면)?성인', compact(item.hit.text))
+                                     r'(\d+)세이상(?:은|이면)?성인', compact(definition_text))
             thresholds = {int(a or b) for a, b in definitions}
             if len(thresholds) == 1 and int(numeric_age[1]) >= next(iter(thresholds)):
                 category = 'adult'
@@ -446,8 +456,9 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
             result.append({"conclusion": claim, "applicability": dict(known),
                            "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
                            "source_unit": item.hit.text, "required_limits": [],
-                           "required_subjects": [n for n in SUBJECTS if requested_subject(n, target)
-                                                 and requested_subject(n, subject(item.hit.text))],
+                           "required_subjects": list(dict.fromkeys(n for atom, names in bound_atoms(item.hit.text)
+                                                     if atom['kind'] == 'measure' for n in names
+                                                     if requested_subject(n, target))),
                            "binding_error": "Applicable traveler category cannot be established; do not guess a rule or borrow its limits"})
         for unit in units:
             branch, scope, origin_missing = applicable_branch(unit, question, known)
@@ -514,7 +525,8 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         # erased merely because core_support omitted them.
         result = [c for c in result if c['chunk_id'] in trusted or (not c.get('binding_error') and
                   support_signature(c) in equivalent_support) or not
-                  (c.get('required_subjects') and set(c['required_subjects']).issubset(supported_subjects))]
+                  (c.get('required_subjects') and all(any(same_subject(a, b) for b in supported_subjects)
+                                                     for a in c['required_subjects']))]
     return result
 
 
@@ -532,7 +544,14 @@ def support_signature(check: dict) -> tuple:
             tuple(check.get('required_subjects', [])))
 
 
+def negated_age(text: str) -> bool:
+    return bool(re.search(r'(?:不是|并非|不属于|是不是|是否)(?:未)?成年|'
+                          r'(?:미성년|성인)(?:이|은|는|인지)?(?:아니|아닌|아닙|않)', compact(text)))
+
+
 def age_scope(text: str, *, applicability_only: bool = False) -> str:
+    if negated_age(text):
+        return ''
     if applicability_only:
         text = ROW.sub('', text, count=1)
         text = ' '.join(re.findall(r'(?:适用于|适用对象为)[^，,；;。\n]+', text)
