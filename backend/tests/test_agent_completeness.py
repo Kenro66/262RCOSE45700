@@ -810,3 +810,34 @@ async def test_contradictory_answer_repairs_once_or_safely_refuses(repair):
     feedback = generated(llm)[1]['validation_feedback']['completeness_feedback']
     assert any(c.get('conflicting_limits') for c in feedback)
     assert result.state.retrieval_count == 1
+
+
+REAL_FREQUENCY_ANSWERS = json.loads((Path(__file__).parent / 'fixtures/pr99_real_frequency_answers.json').read_text(encoding='utf8'))
+
+
+@pytest.mark.parametrize('answer', REAL_FREQUENCY_ANSWERS['answers'])
+@pytest.mark.asyncio
+async def test_exact_real_segmented_references_and_frequency_anaphora(answer):
+    checks = rule_checks(REAL_FREQUENCY_ANSWERS['question'], {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert not missing_limits(answer, checks, {'E1'})
+    llm = LimitLLM(CLAIM, answer)
+    result, _ = await run_rule(REAL_FREQUENCY_ANSWERS['question'], REAL_TABLE['hit']['text'], llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == answer
+    assert len(generated(llm)) == 1 and result.state.retrieval_count == 1
+
+
+@pytest.mark.parametrize('tail', [
+    '且该免税限量限一天一次。[E2]',
+    '只有烟具每天一次。[E1]',
+    '且该免税限量不受一天一次限制。[E1]',
+])
+def test_frequency_anaphora_cannot_borrow_reference_or_expand_narrow_scope(tail):
+    checks = rule_checks(ALL_ITEMS_QUESTION, {}, [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    answer = '烟具1个[E1]，烟弹1个[E1]，烟液2毫升[E1]。' + tail
+    assert missing_limits(answer, checks, {'E1', 'E2'})
+
+
+def test_same_reference_unrelated_rule_breaks_frequency_anaphora():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备2个；一天一次。'))], {})
+    assert missing_limits('设备2个[E1]。现金500美元[E1]。该限量一天一次[E1]。', checks, {'E1'})

@@ -471,6 +471,17 @@ def conflicting_direction(required: dict, found: dict) -> bool:
     return claim == limit and left != right
 
 
+def referenced_frequency(span: str) -> str | None:
+    """Accept only bare or explicit anaphoric frequency tails, not item claims."""
+    text = compact(span).strip('，,；;。！？!?.')
+    if FREQUENCY.fullmatch(text):
+        return text
+    prefix = re.match(r'(?:且|并且|同时)?(?:该|上述|这些)(?:免税)?(?:限量|额度|规定)(?:限制|仅限|限|为|是)?', text)
+    if prefix and FREQUENCY.fullmatch(text[prefix.end():]):
+        return text[prefix.end():]
+    return None
+
+
 def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None = None) -> list[dict]:
     missing = []
     for check in checks:
@@ -482,6 +493,7 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         allowed = {c['evidence_id'] for c in equivalent}
         candidates: list[tuple[dict[str, str], list[str]]] = []
         contexts: dict[str, list[str]] = {}
+        context_groups: dict[str, set[tuple[str, str]]] = {}
         for unit in _conclusion_units(answer):
             if valid_ids is None:
                 candidates.extend(bound_atoms(unit))
@@ -495,18 +507,23 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
                 ids = set(re.findall(r'E\d+', cited.group()))
                 for eid in ids & valid_ids:
                     span = unit[end:cited.start()]
-                    bindings = bound_atoms(span, contexts.get(eid))
-                    # Only a bare frequency sentence may inherit prior items.
-                    bare = compact(span).strip('，,；;。！？!?.')
-                    if not FREQUENCY.fullmatch(bare):
-                        bindings = bound_atoms(span)
+                    frequency = referenced_frequency(span)
+                    bindings = bound_atoms(frequency, contexts.get(eid)) if frequency else bound_atoms(span)
                     if eid in allowed:
                         candidates.extend(bindings)
                     named = [n for atom, names in bindings if atom['kind'] == 'measure' for n in names]
                     if named:
-                        contexts[eid] = list(dict.fromkeys(named))
-                    elif not FREQUENCY.fullmatch(bare):
+                        groups = {(c['chunk_id'], c['source_unit']) for c in checks
+                                  if c['evidence_id'] == eid and not c.get('binding_error')
+                                  and any(atom in c['required_limits'] and any(
+                                      same_subject(a, b) for a in names for b in c.get('required_subjects', []))
+                                      for atom, names in bindings if atom['kind'] == 'measure')}
+                        prior = contexts.get(eid, []) if groups & context_groups.get(eid, set()) else []
+                        contexts[eid] = list(dict.fromkeys(prior + named)) if groups else []
+                        context_groups[eid] = groups
+                    elif not frequency:
                         contexts.pop(eid, None)
+                        context_groups.pop(eid, None)
                 end = cited.end()
         present = candidates
         required_subjects = check.get("required_subjects", subject(check.get("comparison_clause", "")))
