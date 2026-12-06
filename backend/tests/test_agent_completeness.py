@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from app.contracts import ChatStatus
+from app.contracts import ChatStatus, Chunk
 from app.qa.agent import agent_answer
 from app.qa.agent.completeness import limits, missing_limits, rule_checks
 from app.qa.citation import Evidence
@@ -584,3 +584,339 @@ def test_vague_or_alternative_origins_are_not_invented(text):
     checks = rule_checks(f'一般成年旅客{text}，烟丝限量？', {},
                          [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
     assert any(c.get('binding_error') for c in checks)
+
+
+def test_electronic_category_expands_independently_of_cash():
+    source = SearchHit.model_validate(REAL_TABLE['hit'])
+    checks = rule_checks('经常出入境人员电子烟和现金限量分别是多少？', {}, [Evidence('E1', source),
+        Evidence('E2', hit(text='现金限量500美元。').model_copy(update={'chunk_id': 'cash'}))], {})
+    assert missing_limits('现金500美元。[E2]', checks, {'E2'})
+    assert not missing_limits('烟具1个，烟弹1个，烟液2毫升，一天一次。[E1] 现金500美元。[E2]', checks, {'E1', 'E2'})
+
+
+def test_hong_kong_airport_is_an_explicit_origin():
+    checks = rule_checks('一般成年旅客从香港国际机场乘飞机入境中国，烟丝限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('烟丝250克。[E1]', checks, {'E1'})
+
+
+def test_age_scope_cannot_be_borrowed_from_duplicate_amount():
+    checks = rule_checks('成年旅客设备限量？', {}, [Evidence('E1', hit(text='设备限量2个。适用于成年旅客。')),
+        Evidence('E2', hit(text='设备限量2个。适用于未成年旅客。').model_copy(update={'chunk_id': 'minor'}))], {})
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备2个。[E2]', checks, {'E2'})
+
+
+@pytest.mark.parametrize('answer', ['设备至少3个。[E1]', '设备超过3个。[E1]', '设备不受3个限制。[E1]'])
+def test_quantity_relation_and_negation_are_not_interchangeable(answer):
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备不得超过3个。'))], {})
+    assert missing_limits(answer, checks, {'E1'})
+    assert not missing_limits('设备最多3个。[E1]', checks, {'E1'})
+
+
+def test_frequency_denial_does_not_satisfy_frequency_limit():
+    checks = rule_checks('经常出入境人员电子烟烟具限量？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert missing_limits('烟具1个。[E1] 烟具不受每天一次限制。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('origin', ['', '从香港入境中国'])
+def test_cash_region_exception_does_not_override_device(origin):
+    source = '普通旅客，设备限量2个，现金500美元。其中自香港入境的旅客，现金200美元。'
+    checks = rule_checks(f'普通旅客{origin}，设备限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备可以免税。[E1]', checks, {'E1'})
+
+
+def test_unselected_explicitly_repealed_source_is_not_required():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='现行规定：设备限量2个。')),
+        Evidence('E2', hit(text='已废止条款：设备限量3个。').model_copy(update={'chunk_id': 'old'}))],
+        {'core_claim': '设备2个。', 'core_support': [{'chunk_id': 'chunk_1'}]})
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备3个。[E2]', checks, {'E2'})
+
+
+def test_item_alternative_does_not_clear_explicit_role():
+    checks = rule_checks('普通旅客从韩国入境，可以携带烟丝或者电子烟烟具各多少？', {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('烟丝500克，烟具2个。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('good', ['设备不得超过3个。[E1]', '设备最多3个。[E1]'])
+@pytest.mark.asyncio
+async def test_reversed_limit_is_repaired_once(good):
+    llm = LimitLLM('设备限量3个。', '设备至少3个。[E1]', good)
+    result, _ = await run_rule('中国入境设备限量？', '设备不得超过3个。', llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
+    assert len(generated(llm)) == 2 and result.state.retrieval_count == 1
+
+
+@pytest.mark.asyncio
+async def test_reversed_limit_still_wrong_after_repair_is_refused():
+    llm = LimitLLM('设备限量3个。', '设备至少3个。[E1]')
+    result, _ = await run_rule('中国入境设备限量？', '设备不得超过3个。', llm)
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert len(generated(llm)) == 2
+
+
+def test_lower_and_upper_limits_remain_distinct():
+    checks = rule_checks('设备最低数量？', {}, [Evidence('E1', hit(text='设备至少3个。'))], {})
+    assert not missing_limits('设备不少于3个。[E1]', checks, {'E1'})
+    assert missing_limits('设备最多3个。[E1]', checks, {'E1'})
+
+
+def test_region_exception_retains_other_items_when_both_are_requested():
+    checks = rule_checks('普通旅客从香港入境，设备和现金限量？', {},
+        [Evidence('E1', hit(text='普通旅客，设备2个，现金500美元。其中自香港入境的旅客，现金200美元。'))], {})
+    assert not missing_limits('设备2个，现金200美元。[E1]', checks, {'E1'})
+    assert missing_limits('现金200美元。[E1]', checks, {'E1'})
+    assert missing_limits('设备2个，现金500美元。[E1]', checks, {'E1'})
+
+
+def test_korean_post_quantity_upper_bound_and_reverse():
+    checks = rule_checks('한국 입국 장비 한도는?', {},
+                         [Evidence('E1', hit(text='장비는 3개를 초과할 수 없습니다.'))], {})
+    assert checks
+    assert not missing_limits('장비 3개 이하입니다.[E1]', checks, {'E1'})
+    assert missing_limits('장비 3개 초과 반입이 가능합니다.[E1]', checks, {'E1'})
+
+
+def test_regional_override_does_not_delete_sibling_shared_measure():
+    source = '普通旅客，烟具和烟弹各2个。其中自香港入境的旅客，烟弹1个。'
+    checks = rule_checks('普通旅客从香港入境，烟具和烟弹限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert missing_limits('烟弹1个。[E1]', checks, {'E1'})
+    assert not missing_limits('烟具2个，烟弹1个。[E1]', checks, {'E1'})
+
+
+def test_age_scopes_in_same_chunk_keep_applicable_rule():
+    source = '成年旅客，设备限量2个。未成年旅客，设备限量3个。'
+    checks = rule_checks('成年旅客设备限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备3个。[E1]', checks, {'E1'})
+
+
+def test_current_rule_survives_old_rule_repeal_note():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='现行条款：设备限量2个。旧办法已废止。')),
+        Evidence('E2', hit(text='设备限量3个，2024年废止。').model_copy(update={'chunk_id': 'old'}))],
+        {'core_claim': '设备2个。', 'core_support': [{'chunk_id': 'chunk_1'}]})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备3个。[E2]', checks, {'E2'})
+
+
+@pytest.mark.parametrize('question,good,bad', [
+    ('成年旅客设备限量？', '设备2个。[E1]', '设备3个。[E1]'),
+    ('未成年旅客设备限量？', '设备3个。[E1]', '设备2个。[E1]'),
+])
+def test_trailing_age_qualifier_selects_specific_clause(question, good, bad):
+    text = '设备限量2个。适用于成年旅客。设备限量3个。适用于未成年旅客。'
+    checks = rule_checks(question, {}, [Evidence('E1', hit(text=text))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits(good, checks, {'E1'})
+    assert missing_limits(bad, checks, {'E1'})
+
+
+def test_age_clause_keeps_its_separate_frequency_sentence():
+    text = '成年旅客，设备2个。一天一次。未成年旅客，设备3个。'
+    checks = rule_checks('成年旅客设备限量？', {}, [Evidence('E1', hit(text=text))], {})
+    assert missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert not missing_limits('设备2个，一天一次。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('source', ['设备3个，2024年废止。', '设备3个。2024年废止。'])
+def test_dated_repeal_never_becomes_a_required_limit(source):
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备2个。')),
+        Evidence('E2', hit(text=source).model_copy(update={'chunk_id': 'historical'}))], {})
+    assert checks and not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert all(c['evidence_id'] != 'E2' for c in checks)
+
+
+@pytest.mark.asyncio
+async def test_korean_reverse_repairs_once_to_valid_upper_bound():
+    bad = '장비 3개 초과 반입이 가능합니다.[E1]'
+    good = '장비는 3개를 초과할 수 없습니다.[E1]'
+    llm = LimitLLM('장비 3개 이하입니다.', bad, good)
+    result, _ = await run_rule('한국 입국 장비 한도는?', '장비는 3개를 초과할 수 없습니다.', llm, country='KR')
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == good
+    assert len(generated(llm)) == 2
+
+
+def test_korean_conditional_prohibition_is_an_upper_bound():
+    checks = rule_checks('한국 입국 장비 한도는?', {},
+                         [Evidence('E1', hit(text='장비는 3개를 초과하면 안 됩니다.'))], {})
+    assert checks
+    assert not missing_limits('장비 3개 이하입니다.[E1]', checks, {'E1'})
+    assert missing_limits('장비 3개 초과 반입이 가능합니다.[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('prefix1,prefix2', [('（1）', '（2）'), ('1. ', '2. '), ('①', '②')])
+def test_numbered_age_rules_select_adult_clause(prefix1, prefix2):
+    source = f'{prefix1}成年旅客，设备2个。\n{prefix2}未成年旅客，设备3个。'
+    checks = rule_checks('成年旅客设备限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备3个。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('source', [
+    '设备限量2个，2099年起废止。',
+    '设备限量2个，旧办法同时废止。',
+])
+def test_future_repeal_or_other_act_note_does_not_clear_current_limit(source):
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text=source))], {})
+    assert checks and not any(c.get('binding_error') for c in checks)
+    assert not missing_limits('设备2个。[E1]', checks, {'E1'})
+    assert missing_limits('设备可携带。[E1]', checks, {'E1'})
+
+
+@pytest.mark.parametrize('answer', [
+    '设备最多3个。[E1] 设备也可以超过3个。[E1]',
+    '设备也可以超过3个。[E1] 设备最多3个。[E1]',
+    '设备最多3个，但设备至少3个。[E1]',
+])
+def test_correct_sentence_does_not_mask_conflicting_claim(answer):
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备不得超过3个。'))], {})
+    assert missing_limits(answer, checks, {'E1'})
+    assert not missing_limits('设备最多3个。[E1] 设备不得超过3个。[E1]', checks, {'E1'})
+
+
+def test_compatible_lower_and_upper_bounds_are_not_contradictions():
+    checks = rule_checks('设备数量范围？', {}, [Evidence('E1', hit(text='设备至少1个，设备最多3个。'))], {})
+    assert checks and not missing_limits('设备至少1个，设备最多3个。[E1]', checks, {'E1'})
+
+
+def test_repeal_effective_date_is_evaluated_at_explicit_reference_date():
+    from datetime import date
+    from app.qa.agent.completeness import applicable_units
+    source = '设备2个，2099年12月31日起废止。'
+    assert applicable_units(source, '设备限量？', as_of=date(2099, 12, 30))
+    assert not applicable_units(source, '设备限量？', as_of=date(2099, 12, 31))
+    assert applicable_units('设备2个，旧办法同时废止。', '设备限量？', as_of=date(2100, 1, 1))
+
+
+@pytest.mark.parametrize('repair', [True, False])
+@pytest.mark.asyncio
+async def test_contradictory_answer_repairs_once_or_safely_refuses(repair):
+    bad = '设备最多3个。[E1] 设备也可以超过3个。[E1]'
+    good = '设备最多3个。[E1]'
+    llm = LimitLLM('设备最多3个。', bad, good if repair else None)
+    result, _ = await run_rule('中国入境设备限量？', '设备不得超过3个。', llm)
+    assert result.response.status == (ChatStatus.ANSWERED if repair else ChatStatus.INSUFFICIENT_EVIDENCE)
+    assert len(generated(llm)) == 2
+    feedback = generated(llm)[1]['validation_feedback']['completeness_feedback']
+    assert any(c.get('conflicting_limits') for c in feedback)
+    assert result.state.retrieval_count == 1
+
+
+REAL_FREQUENCY_ANSWERS = json.loads((Path(__file__).parent / 'fixtures/pr99_real_frequency_answers.json').read_text(encoding='utf8'))
+
+
+@pytest.mark.parametrize('answer', REAL_FREQUENCY_ANSWERS['answers'])
+@pytest.mark.asyncio
+async def test_exact_real_segmented_references_and_frequency_anaphora(answer):
+    checks = rule_checks(REAL_FREQUENCY_ANSWERS['question'], {},
+                         [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    assert not missing_limits(answer, checks, {'E1'})
+    llm = LimitLLM(CLAIM, answer)
+    result, _ = await run_rule(REAL_FREQUENCY_ANSWERS['question'], REAL_TABLE['hit']['text'], llm)
+    assert result.response.status == ChatStatus.ANSWERED and result.response.answer == answer
+    assert len(generated(llm)) == 1 and result.state.retrieval_count == 1
+
+
+@pytest.mark.parametrize('tail', [
+    '且该免税限量限一天一次。[E2]',
+    '只有烟具每天一次。[E1]',
+    '且该免税限量不受一天一次限制。[E1]',
+])
+def test_frequency_anaphora_cannot_borrow_reference_or_expand_narrow_scope(tail):
+    checks = rule_checks(ALL_ITEMS_QUESTION, {}, [Evidence('E1', SearchHit.model_validate(REAL_TABLE['hit']))], {})
+    answer = '烟具1个[E1]，烟弹1个[E1]，烟液2毫升[E1]。' + tail
+    assert missing_limits(answer, checks, {'E1', 'E2'})
+
+
+def test_same_reference_unrelated_rule_breaks_frequency_anaphora():
+    checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备2个；一天一次。'))], {})
+    assert missing_limits('设备2个[E1]。现金500美元[E1]。该限量一天一次[E1]。', checks, {'E1'})
+
+
+@pytest.mark.parametrize('tail,valid', [
+    ('해당 한도는 하루 한 번[E1].', True),
+    ('위 면세 한도는 하루 한 번[E1].', True),
+    ('상기 한도는 하루 한 번[E1].', True),
+    ('해당 한도는 하루 한 번[E2].', False),
+    ('해당 한도는 하루 한 번 제한이 없습니다[E1].', False),
+    ('장비만 하루 한 번[E1].', False),
+])
+def test_korean_cited_frequency_anaphora_preserves_scope_and_reference(tail, valid):
+    checks = rule_checks('장비와 카트리지 한도는?', {},
+                         [Evidence('E1', hit(text='장비와 카트리지 각각 1개; 하루 한 번.'))], {})
+    assert checks
+    answer = '장비 1개[E1], 카트리지 1개[E1]. ' + tail
+    assert (not missing_limits(answer, checks, {'E1', 'E2'})) == valid
+
+
+REAL_KOREAN = json.loads((Path(__file__).parent / 'fixtures/pr99_real_korean_answers.json').read_text(encoding='utf8'))
+
+
+@pytest.mark.parametrize('answer', REAL_KOREAN['answers'])
+def test_real_korean_outputs_preserve_item_frequency_and_policy_scope(answer):
+    evidence = [Evidence(e['evidence_id'], (SearchHit if 'score' in e['hit'] else Chunk).model_validate(e['hit']))
+                for e in REAL_KOREAN['evidence']]
+    checks = rule_checks(REAL_KOREAN['question'], REAL_KOREAN['known'], evidence,
+                         REAL_KOREAN['audit'], REAL_KOREAN['documents'])
+    assert checks and {c['chunk_id'] for c in checks} == {'CN01_C000028'}
+    assert not missing_limits(answer, checks, {'E1'})
+
+
+@pytest.mark.parametrize('tail', [
+    '해당 한도는 하루에 한 번만 이용 가능합니다',
+    '해당 한도는 하루에 한 번으로 제한됩니다',
+])
+def test_real_korean_frequency_suffix_does_not_accept_negation_or_wrong_citation(tail):
+    checks = rule_checks('장비 한도는?', {}, [Evidence('E1', hit(text='장비 1개; 하루 한 번.'))], {})
+    assert not missing_limits('장비 1개[E1]. ' + tail + '[E1].', checks, {'E1'})
+    assert missing_limits('장비 1개[E1]. ' + tail + '[E2].', checks, {'E1', 'E2'})
+    assert missing_limits('장비 1개[E1]. ' + tail + '라는 제한은 없습니다[E1].', checks, {'E1'})
+
+
+def test_parenthetical_product_definition_does_not_discharge_missing_cartridge():
+    checks = rule_checks('카트리지 한도는?', {}, [Evidence('E1', hit(text='카트리지 1개.'))], {})
+    assert not missing_limits('카트리지(액상 또는 기기 조합 제품, 일회용 포함) 1개[E1].', checks, {'E1'})
+    assert missing_limits('기기(카트리지 포함) 1개[E1].', checks, {'E1'})
+
+
+@pytest.mark.parametrize('answer', ['장비(제한없음) 3개[E1].', '장비(최대 4개)[E1].'])
+def test_parenthetical_negation_and_quantities_are_not_erased(answer):
+    checks = rule_checks('장비 한도는?', {}, [Evidence('E1', hit(text='장비 3개.'))], {})
+    assert missing_limits(answer, checks, {'E1'})
+
+
+@pytest.mark.parametrize('country,direction,question,expected', [
+    ('KR', 'BOTH', '中国入境设备限量？', {'chunk_1'}),
+    ('CN', 'OUTBOUND', '中国入境设备限量？', {'chunk_1'}),
+    (None, None, '中国入境设备限量？', {'chunk_1', 'chunk_2'}),
+    ('KR', 'BOTH', '比较中国和韩国的免税政策，设备限量？', {'chunk_1', 'chunk_2'}),
+])
+def test_rule_check_metadata_scope_retains_unknown_and_bilateral_evidence(country, direction, question, expected):
+    evidence = [Evidence('E1', hit(text='设备2个。')), Evidence('E2', hit(2, text='设备3个。'))]
+    docs = {'doc_1': document(), 'doc_2': document(2, country=country, direction=direction)}
+    checks = rule_checks(question, {'destination_country': 'CN', 'direction': 'INBOUND'}, evidence, {}, docs)
+    assert {c['chunk_id'] for c in checks} == expected
+
+
+@pytest.mark.asyncio
+async def test_real_korean_output_through_agent_with_unrelated_retrieved_country():
+    answer = REAL_KOREAN['answers'][0]
+    source = REAL_KOREAN['evidence'][0]['hit']['text']
+    llm = LimitLLM(CLAIM, answer)
+    deps = dependencies(llm, [[hit(text=source), hit(2, text='장비 3개, 현금 60달러.')]],
+                        {'doc_1': document(), 'doc_2': document(2, country='KR')})
+    result = await agent_answer(REAL_KOREAN['question'], 'korean-regression',
+                               conditions={'destination_country': 'CN', 'direction': 'INBOUND'}, **deps)
+    assert result.response.status == ChatStatus.ANSWERED
+    assert len(generated(llm)) == 1
+    assert all(c['chunk_id'] == 'chunk_1' for c in generated(llm)[0]['rule_checks'])

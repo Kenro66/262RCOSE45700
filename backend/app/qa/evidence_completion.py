@@ -316,7 +316,7 @@ def _reference_question(question: str | None) -> bool:
     # every association still requires an explicit local article reference.
     text = re.sub(r"\s+", "", question or "")
     return bool(re.search(r"免税", text) and re.search(r"额度|数额|金额|总值|限额|条件|范围", text)
-                or re.search(r"면세", text) and re.search(r"한도|금액|조건|범위", text))
+                or re.search(r"면세", text) and re.search(r"한도|금액|총액|총가액|조건|범위", text))
 
 
 def _article_body(text: str) -> tuple[str, int, str] | None:

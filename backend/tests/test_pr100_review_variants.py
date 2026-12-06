@@ -147,7 +147,10 @@ def test_unknown_qualitative_obligation_is_not_declared_satisfied():
 ])
 def test_synced_origin_scope_reads_persisted_and_korean_departure(question,known,expected,amount):
     from app.qa.agent.completeness import applicable_branch
-    selected,scope,unresolved=applicable_branch("普通旅客限额5000元，其中，自香港入境旅客限额3000元。",question,known)
+    selected,scope,unresolved=applicable_branch("普通旅客烟丝限额5000克，其中，自香港入境旅客烟丝限额3000克。",question + "烟丝限额？",known)
     assert scope==expected and not unresolved
     assert amount in selected
-    assert ("5000" if amount=="3000" else "3000") not in selected
+    # HK overrides are now projected per subject in rule_checks; this helper
+    # retains the main clause so unrelated sibling limits cannot be lost.
+    if expected == "NON_HK_MO":
+        assert "3000" not in selected

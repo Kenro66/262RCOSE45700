@@ -8,10 +8,12 @@ responsibility of the existing evidence decision, not an invented default rule.
 import re
 import unicodedata
 from decimal import Decimal
+from datetime import date
 from difflib import SequenceMatcher
 
 from ..citation import Evidence, _conclusion_units
 from ..evidence_completion import _article_body, _local_references
+from .conditions import comparison_policy_countries
 
 NUMBER = r"(?:\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千万]+|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|십|한|두|세|네)"
 UNIT = {
@@ -136,9 +138,17 @@ def measure_subjects(prefix: str) -> list[str]:
     an explicit 'each' may give several named items the same limit. A bare
     number has no item and cannot discharge another item's obligation.
     """
+    # Ignore product glosses only for noun binding; retain their original text
+    # for quantity and polarity parsing in bound_atoms.
+    for _ in range(prefix.count('(')):
+        previous = prefix
+        prefix = re.sub(r'\([^()]*\)', lambda m: '' if not limits(m[0]) else m[0], prefix)
+        if prefix == previous:
+            break
     # Labels before a colon are not the measured item (and can coincidentally
     # overlap the question); keep the local noun phrase after that boundary.
     prefix = re.split(r"[:：]", prefix)[-1]
+    prefix = re.sub(r'^(?:或者|或|또는|혹은)', '', prefix)
     named = sorted((m.start(), key) for key, pattern in SUBJECTS.items()
                    for m in re.finditer(pattern, prefix))
     if named:
@@ -165,7 +175,7 @@ def requested_target(question: str, known: dict) -> str:
     # A category-only query asks about its source-listed components. An
     # explicit component query must not acquire all of its siblings.
     if re.search(r'电子烟|전자담배', text) and not any(
-            re.search(pattern, text) for pattern in SUBJECTS.values()):
+            re.search(SUBJECTS[key], text) for key in ('device', 'cartridge', 'liquid')):
         target += 'devicecartridgeliquid'
     return target
 
@@ -174,19 +184,55 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
     """Literal measures/frequencies with local item context; no source mutation."""
     result: list[tuple[dict[str, str], list[str]]] = []
     previous_subjects: list[str] = list(context or [])
-    for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(text)):
+    normalized = compact(text)
+    # Commas inside a product definition cannot detach its head from its amount.
+    depth, start = 0, 0
+    clauses = []
+    for i, char in enumerate(normalized):
+        depth += int(char == '(') - int(char == ')' and depth > 0)
+        if depth == 0 and (char in '，,；;。！？!?' or (
+                char == '.' and not normalized[i+1:i+2].isdigit())):
+            clauses.append(normalized[start:i])
+            start = i + 1
+    clauses.append(normalized[start:])
+    for clause in clauses:
         end = 0
         for match in MEASURE.finditer(clause):
-            subjects = measure_subjects(clause[end:match.start()])
-            result.extend((atom, subjects) for atom in limits(match.group()))
+            prefix = clause[end:match.start()]
+            subjects = measure_subjects(prefix)
+            if re.fullmatch(r"(?:[（(][一二三四五六七八九十0-9]+[）)])?(?:或者|或)?(?:总值|总量|合计|金额|不超过|超过|最多|限额|的)*", prefix):
+                next_measure = MEASURE.search(clause, match.end())
+                tail = clause[match.end():next_measure.start() if next_measure else len(clause)]
+                named = sorted((m.start(), key) for key, pattern in SUBJECTS.items() for m in re.finditer(pattern, tail))
+                if named:
+                    subjects = [named[0][1]]
+            result.extend(({**atom, 'relation': constraint_relation(clause, match.start(), match.end())}, subjects)
+                          for atom in limits(match.group()))
             previous_subjects = list(dict.fromkeys(previous_subjects + subjects))
             end = match.end()
         for match in FREQUENCY.finditer(clause):
             prefix = clause[end:match.start()] if match.start() >= end else clause[:match.start()]
             prefix = re.sub(r"^(?:이하|이상|이며|이고|입니다|은|는|에|당|최대|총|만|및)*$", "", prefix)
             subjects = measure_subjects(prefix) if prefix else previous_subjects
-            result.extend((atom, subjects) for atom in limits(match.group()))
+            result.extend(({**atom, 'relation': constraint_relation(clause, match.start(), match.end())}, subjects)
+                          for atom in limits(match.group()))
     return result
+
+
+def constraint_relation(clause: str, start: int, end: int) -> str:
+    """Recognize literal directional/negative modifiers; bare limits are maxima."""
+    prefix, suffix = clause[:start], clause[end:]
+    if re.match(r'(?:를|을)?초과', suffix):
+        return 'max' if re.search(r'초과할수없|초과해서는안|초과하지못|초과하면안|초과해서안', suffix) else 'greater'
+    if re.search(r'不受|不限|无需|没有.*限制|不适用|제한없|적용되지않', prefix + suffix):
+        return 'denied'
+    if re.search(r'至少|不低于|不少于|不得少于|最低|최소', prefix) or re.match(r'以上|이상', suffix):
+        return 'min'
+    if re.search(r'(?<!不)(?<!未)(?<!得)超过|大于|초과', prefix):
+        return 'greater'
+    if re.search(r'少于|小于|미만', prefix) or re.match(r'未満|미만', suffix):
+        return 'less'
+    return 'max'
 
 
 def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, bool]:
@@ -208,6 +254,7 @@ def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, 
     # explicit origin construction, including countries outside the KR case.
     for match in re.finditer(r'(?:从|自)([^，,。；;？！!?]{1,32}?)(?:出发|入境|进入|进境)', question):
         departure = re.split(r'乘坐|搭乘|乘|搭|坐|经由|途经', match[1])[0]
+        departure = re.sub(r'(?:国际)?机场$', '', departure)
         if re.search(r'或|还是|以及|不是|并非', departure):
             continue
         if departure in {'香港', '澳门'}:
@@ -216,10 +263,18 @@ def applicable_branch(unit: str, question: str, known: dict) -> tuple[str, str, 
             origins.add('NON_HK_MO')
     for match in re.finditer(r'(홍콩|마카오|한국|일본|미국)에서', question):
         origins.add('HK_MO' if match[1] in {'홍콩', '마카오'} else 'NON_HK_MO')
+    main, special = text[:marker.start()], text[marker.start():].removeprefix('其中')
+    target = requested_target(question, known)
+    changed = {n for _, names in bound_atoms(special) for n in names}
+    affected = {n for n in changed if requested_subject(n, target)}
+    if not affected:
+        return main, '', False
     if origins == {'HK_MO'}:
-        return text[marker.start():].removeprefix('其中'), 'HK_MO', False
+        # Subject-level projection happens below; deleting a whole clause here
+        # loses siblings that share a measure with the overridden subject.
+        return main + special, 'HK_MO', False
     if origins == {'NON_HK_MO'}:
-        return text[:marker.start()], 'NON_HK_MO', False
+        return main, 'NON_HK_MO', False
     return '', 'UNRESOLVED_ORIGIN', True
 
 
@@ -230,13 +285,62 @@ def source_units(text: str) -> list[str]:
     return [text[a:b] for a, b in zip(boundaries, boundaries[1:]) if text[a:b].strip()]
 
 
+def repealed(unit: str, as_of: date) -> bool:
+    """A dated repeal is evaluated at the supplied run date, not as timeless."""
+    if not re.search(r'(?<!未)(?<!不)废止|已失效|폐지된|효력상실', unit):
+        return False
+    dated = re.search(r'(\d{4})\s*年(?:\s*(\d{1,2})\s*月)?(?:\s*(\d{1,2})\s*日)?\s*(?:起|开始)?(?:废止|失效)', unit)
+    if dated:
+        try:
+            effective = date(int(dated[1]), int(dated[2] or 1), int(dated[3] or 1))
+        except ValueError:
+            return False  # An invalid date does not prove that a rule expired.
+        return effective <= as_of
+    return not bool(re.search(r'将于|将被|拟于|拟废止', unit))
+
+
+def applicable_units(text: str, question: str, *, as_of: date | None = None) -> list[str]:
+    """Filter explicit age/lifecycle scope at clause boundaries, not chunk scope.
+
+    Comparison views are original substrings. The Evidence and citation quote
+    retain the whole original chunk, including historical annotations.
+    """
+    result = []
+    as_of = as_of or date.today()
+    for row in source_units(text):
+        if re.search(r'废止|失效|폐지|효력상실|适用于.*成年|(?:^|[。\n])(?:未)?成年旅客', row):
+            groups: list[str] = []
+            sentences = [part for match in re.finditer(r'[^。！？!?]+[。！？!?]*', row)
+                         for part in re.split(r'(?<=[，,；;])(?=(?:旧|原)(?:办法|规定|条款))', match.group())]
+            for sentence in sentences:
+                attached_scope = not limits(sentence) and (
+                    re.search(r'^\s*适用于', sentence) or
+                    re.search(r'^\s*\d{4}\s*年.*(?:废止|失效)', sentence))
+                bare_frequency = FREQUENCY.fullmatch(compact(sentence).strip('。！？!?'))
+                if groups and (attached_scope or bare_frequency):
+                    groups[-1] += sentence
+                else:
+                    groups.append(sentence)
+        else:
+            groups = [row]
+        for unit in groups:
+            if repealed(unit, as_of):
+                continue
+            source_age = age_scope(unit, applicability_only=True)
+            if source_age and age_scope(question) and source_age != age_scope(question):
+                continue
+            result.append(unit)
+    return result
+
+
 def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str], bool]:
     target = requested_target(question, known)
     supplied_role = known.get("traveler_status")
     explicit_roles = roles(question)
     known_roles = roles(supplied_role) if isinstance(supplied_role, str) else set()
     # Negated/alternative identities are not an affirmative declaration.
-    ambiguous = bool(re.search(r"不是|并非|或者|还是|아닌|아니라|또는|혹은", question))
+    ambiguous = any(re.search(r'(?:不是|并非)\s*(?:' + pattern + ')', question)
+                    for pattern in ROLES.values()) or bool(re.search(r'아닌|아니라', question))
     target_roles = known_roles | explicit_roles
     if len(target_roles) > 1 or ambiguous:
         target_roles = set()
@@ -277,7 +381,8 @@ def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str]
     return [unit for i, unit in enumerate(matched) if i not in ambiguous_rows], unresolved or bool(ambiguous_rows)
 
 
-def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dict) -> list[dict]:
+def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dict,
+                documents: dict | None = None) -> list[dict]:
     """Attach recognizable limits to a grounded conclusion and exact source unit.
 
     Bind rows by their source boundary, explicit role and item, without treating
@@ -292,9 +397,17 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         return []
     result: list[dict] = _audited_conditions(question, evidence, audit, known)
     for item in evidence:
+        metadata = (documents or {}).get(item.hit.document_id, {})
+        country, direction = known.get('destination_country'), known.get('direction')
+        if (country in {'CN', 'KR'} and not comparison_policy_countries(question)
+                and metadata.get('country') in {'CN', 'KR'} and metadata['country'] != country):
+            continue
+        if (direction in {'INBOUND', 'OUTBOUND'} and metadata.get('direction') in {'INBOUND', 'OUTBOUND'}
+                and metadata['direction'] != direction):
+            continue
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
-        units, unresolved = bound_units(numeric_question, known, source_units(item.hit.text))
+        units, unresolved = bound_units(numeric_question, known, applicable_units(item.hit.text, question))
         if unresolved:
             result.append({"conclusion": claim, "applicability": dict(known),
                            "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
@@ -313,8 +426,14 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                                'binding_error': 'Departure region is needed to select the applicable limit'})
                 continue
             previous_subjects: list[str] = []
+            marker = re.search(r'其中[，,]?\s*自香港', compact(unit))
+            override = ({n for _, names in bound_atoms(compact(unit)[marker.end():]) for n in names}
+                        if scope == 'HK_MO' and marker is not None else set())
+            in_exception = False
             exceptions = [c for c in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(unit)) if EXCEPTION.match(c)]
             for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", compact(branch)):
+                if scope == 'HK_MO' and clause.startswith('自香港'):
+                    in_exception = True
                 # The existing audit must resolve exception applicability. Never
                 # inherit a later branch's limits into the main rule by proximity.
                 if EXCEPTION.match(clause):
@@ -323,7 +442,8 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                     continue  # Do not import the excluded owner's measure into a target subquestion.
                 relevant = bool(anchor(subject(clause), target))
                 bindings = bound_atoms(clause)
-                measures = [(a, [name for name in names if requested_subject(name, target)])
+                measures = [(a, [name for name in names if requested_subject(name, target)
+                                 and (in_exception or name not in override)])
                             for a, names in bindings if a['kind'] == 'measure']
                 measures = [(a, names) for a, names in measures if names]
                 frequencies = [(a, names) for a, names in bindings if a["kind"] == "frequency"]
@@ -359,15 +479,64 @@ def support_signature(check: dict) -> tuple:
     text = re.sub(r'[，,；;。！？!?:：]|\.(?!\d)', '', text)
     header = re.split(r'[，,；;。]', check['source_unit'])[0]
     qualifiers = tuple(compact(c) for c in re.split(r'[，,；;。]', check['source_unit'])
-                       if re.search(r'仅|只限|限于|必须|不得|如果|除|但|其中|不适用|未满|自用', c))
+                       if re.search(r'仅|只限|限于|必须|不得|如果|除|但|其中|不适用|未满|自用|适用于|成年|성인|미성년', c))
     return (text, tuple(sorted(roles(header))), qualifiers, check.get('branch_scope'),
             tuple(sorted(check.get('applicability', {}).items())),
             tuple(tuple(sorted(a.items())) for a in check['required_limits']),
             tuple(check.get('required_subjects', [])))
 
 
+def age_scope(text: str, *, applicability_only: bool = False) -> str:
+    if applicability_only:
+        text = ROW.sub('', text, count=1)
+        text = ' '.join(re.findall(r'(?:适用于|适用对象为)[^，,；;。\n]+', text)
+                        + re.findall(r'^\s*(?:未)?成年旅客', text))
+    if re.search(r'未成年|미성년', text):
+        return 'minor'
+    return 'adult' if re.search(r'成年|성인', text) else ''
+
+
+def conflicting_direction(required: dict, found: dict) -> bool:
+    """Reject an opposing bound, without rejecting compatible lower/upper pairs."""
+    if required['kind'] != found['kind'] or required['unit'] != found['unit']:
+        return False
+    left, right = required.get('relation'), found.get('relation')
+    if right == 'denied':
+        return left != 'denied'
+    if left == right:
+        return False
+    if required['kind'] == 'frequency' and required['period'] != found['period']:
+        return False
+    key = 'value' if required['kind'] == 'measure' else 'count'
+    limit, claim = Decimal(required[key]), Decimal(found[key])
+    if left == 'max' and right in {'min', 'greater'}:
+        return claim >= limit
+    if left == 'min' and right in {'max', 'less'}:
+        return claim <= limit
+    return claim == limit and left != right
+
+
+def referenced_frequency(span: str) -> str | None:
+    """Accept only bare or explicit anaphoric frequency tails, not item claims."""
+    text = compact(span).strip('，,；;。！？!?.')
+    if FREQUENCY.fullmatch(text):
+        return text
+    prefix = re.match(
+        r'(?:且|并且|同时)?(?:该|上述|这些)(?:免税)?(?:限量|额度|规定)(?:限制|仅限|限|为|是)?|'
+        r'(?:또한|그리고)?(?:해당|위|상기)(?:면세)?한도(?:의이용횟수|이용횟수)?(?:는|은)?', text)
+    if prefix:
+        tail = text[prefix.end():]
+        match = FREQUENCY.match(tail)
+        if match and re.fullmatch(r'(?:만이용가능합니다|으로제한됩니다|만가능합니다|만허용됩니다)?', tail[match.end():]):
+            return match[0]
+    return None
+
+
 def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None = None) -> list[dict]:
     missing = []
+    checks = [{**check, "required_limits": [
+        {"relation": "max", **atom} if atom["kind"] in {"measure", "frequency"} else atom
+        for atom in check["required_limits"]]} for check in checks]
     for check in checks:
         if check.get("binding_error"):
             missing.append({**check, "missing_limits": []})
@@ -385,6 +554,7 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         allowed = {c['evidence_id'] for c in equivalent}
         candidates: list[tuple[dict[str, str], list[str]]] = []
         contexts: dict[str, list[str]] = {}
+        context_groups: dict[str, set[tuple[str, str]]] = {}
         for unit in _conclusion_units(answer):
             if valid_ids is None:
                 candidates.extend(bound_atoms(unit))
@@ -398,18 +568,23 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
                 ids = set(re.findall(r'E\d+', cited.group()))
                 for eid in ids & valid_ids:
                     span = unit[end:cited.start()]
-                    bindings = bound_atoms(span, contexts.get(eid))
-                    # Only a bare frequency sentence may inherit prior items.
-                    bare = compact(span).strip('，,；;。！？!?.')
-                    if not FREQUENCY.fullmatch(bare):
-                        bindings = bound_atoms(span)
+                    frequency = referenced_frequency(span)
+                    bindings = bound_atoms(frequency, contexts.get(eid)) if frequency else bound_atoms(span)
                     if eid in allowed:
                         candidates.extend(bindings)
                     named = [n for atom, names in bindings if atom['kind'] == 'measure' for n in names]
                     if named:
-                        contexts[eid] = list(dict.fromkeys(named))
-                    elif not FREQUENCY.fullmatch(bare):
+                        groups = {(c['chunk_id'], c['source_unit']) for c in checks
+                                  if c['evidence_id'] == eid and not c.get('binding_error')
+                                  and any(atom in c['required_limits'] and any(
+                                      same_subject(a, b) for a in names for b in c.get('required_subjects', []))
+                                      for atom, names in bindings if atom['kind'] == 'measure')}
+                        prior = contexts.get(eid, []) if groups & context_groups.get(eid, set()) else []
+                        contexts[eid] = list(dict.fromkeys(prior + named)) if groups else []
+                        context_groups[eid] = groups
+                    elif not frequency:
                         contexts.pop(eid, None)
+                        context_groups.pop(eid, None)
                 end = cited.end()
         present = candidates
         required_subjects = check.get("required_subjects", subject(check.get("comparison_clause", "")))
@@ -418,9 +593,12 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         absent = [atom for atom in check["required_limits"] if not required_subjects or not all(
             any(atom == found and any(same_subject(required, name) for name in names)
                 for found, names in present) for required in required_subjects)]
-
-        if absent:
-            missing.append({**check, "missing_limits": absent})
+        conflicts = [found for found, names in present if any(
+            any(same_subject(required, name) for required in required_subjects for name in names)
+            and conflicting_direction(atom, found)
+            for atom in check['required_limits'])]
+        if absent or conflicts:
+            missing.append({**check, "missing_limits": absent, "conflicting_limits": conflicts})
     return missing
 
 

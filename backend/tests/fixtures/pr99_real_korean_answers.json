@@ -1,0 +1,458 @@
+{
+  "provenance": "Exact real HTTP Korean failure, 4569848, 2026-12-06; no regenerated answers",
+  "question": "성인으로서 자주 출입국하는 여행자가 중국 본토에 입국할 때 전자담배 기기, 카트리지, 액상의 면세 한도는 각각 얼마인가요? 해당 한도의 이용 횟수 제한도 한국어로 알려 주세요.",
+  "known": {
+    "destination_country": "CN",
+    "direction": "INBOUND",
+    "traveler_status": "经常出入境人员"
+  },
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "hit": {
+        "chunk_id": "CN01_C000028",
+        "document_id": "CN01",
+        "page_number": 7,
+        "text": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。",
+        "score": 0.7065233691875055
+      }
+    },
+    {
+      "evidence_id": "E2",
+      "hit": {
+        "chunk_id": "KR01_C000039",
+        "document_id": "KR01",
+        "page_number": 9,
+        "text": "3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우\n5. 비거주자(다만, 제2조제12호에 따른 우범여행자는 제외한다)가 현재 사용 중인 물품으로서 직접 휴대하여 수\n입하는 스틸 및 활동사진 카메라, 슬라이드 또는 필름 프로젝터와 그 부속품, 망원경, 휴대용 테이프녹음기 및\nCD재생기, 휴대용 라디오수신기, 휴대전화, 휴대용 TV세트, 휴대용 타자기, 휴대용 개인용 컴퓨터와 그 부분품,\n휴대용 전자계산기, 유모차, 장애인용 휠체어\n② 제1항제2호에도 불구하고 만 19세 미만인 자가 반입하는 술 및 담배에 대해서는 관세를 면제하지 않으며, 우\n범여행자 및 쿠리어가 반입하는 술은 1ℓ 이하로서 미화 60달러 이하의 것 1병만 면세한다.\n③ 제1항제2호의 경우, 법 제196조제1항제1호 단서에 따라 입국장인도장에서 인도받거나 제2항에 따른 보세판\n매장에서 구매한 내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도 면세범위에서 해당 내국물품의 구",
+        "score": 0.6905658982835059
+      }
+    },
+    {
+      "evidence_id": "E3",
+      "hit": {
+        "chunk_id": "CN01_C000012",
+        "document_id": "CN01",
+        "page_number": 2,
+        "text": "第十一条对进境居民旅客携带在境外获取总值五千元\n人民币以内的行李物品，进境非居民旅客携带拟留在境内的\n总值两千元人民币以内的行李物品，海关予以免税放行。对\n进境居民旅客以分离运输方式运进的行李物品，连同其进境\n时海关已验放的行李物品合并计算总值。\n对经常出入境人员、不满十八周岁的未成年人，海关仅\n免税放行其旅途必需物品。对进境运输工具工作人员，海关\n仅免税放行其服务期间必需物品。\n烟草制品、酒精饮料还需符合本办法所附《进境行李物",
+        "score": 0.6806729410875557
+      }
+    },
+    {
+      "evidence_id": "E4",
+      "hit": {
+        "chunk_id": "KR01_C000038",
+        "document_id": "KR01",
+        "page_number": 9,
+        "text": "제19조(면세범위) ① 법 제96조제1항제1호, 제97조제1항 및 규칙 제48조제1항부터 제3항까지의 규정에 따라 여행\n자가 반입하는 휴대품 중 다음 각 호의 어느 하나에 해당하는 물품은 기본면세범위와 관계없이 관세를 면제한다.\n1. 국내에서 반출된 제4조제2항제3호에 따른 신변용품 및 신변장식용품\n2. 다음 각 목의 물품. 이 경우 단위당 용량 또는 금액이 제1항제2호 각 목에 따른 기준을 초과하여 과세하는 경\n우에는 해당 물품의 가격을 과세가격으로 한다.\n가. 술: 전체 용량 2리터(ℓ) 이하(총 가격이 미화 400달러 이하의 것으로 한정한다). 다만, 반입한 술의 합계 용량\n또는 총 가격이 면세범위를 초과한 경우라도 면세범위 내의 술(병 기준)은 면세할 수 있으며 그 외 면세범위\n를 초과하는 구간에 있는 술은 전체 취득가격에 대하여 과세한다.\n나. 담배: 규칙 제48조제3항에 따른 면세범위\n다. 향수: 100밀리리터(㎖) 또는 이에 준하는 부피 또는 중량 이내의 것(예: 100g, 3.4oz 등)\n3. 세관장이 반출확인한 물품으로서 본인이 재반입하는 물품\n4. 일시 입국하는 자가 본인이 사용하고 재수출할 목적으로 직접 휴대하여 반입하거나 별도 수입하는 신변용품,\n신변장식용품 및 직업용품으로서 세관장이 재수출조건부로 일시반입을 허용하는 경우",
+        "score": 0.6758489575926265
+      }
+    },
+    {
+      "evidence_id": "E5",
+      "hit": {
+        "chunk_id": "KR02_C000111",
+        "document_id": "KR02",
+        "page_number": 27,
+        "text": "품이 휴대품 또는 별송품에 포함되어 있는 경우에는 기본면세범위에서 해당\n농림축산물 등에 대하여 관세청장이 따로 정한 면세한도를 적용할 수 있다.<신설 2012. 2. 28., 2014. 9. 2., 2018. 3.\n21., 2019. 3. 20., 2020. 3. 13., 2021. 3. 16., 2022. 9. 6.>\n③제2항에도 불구하고 술ㆍ담배ㆍ향수에 대해서는 기본면세범위와 관계없이 다음 표(이하 이 항에서 “별도면세범\n위”라 한다)에 따라 관세를 면제하되, 19세 미만인 사람(19세가 되는 해의 1월 1일을 맞이한 사람은 제외한다)이 반\n입하는 술ㆍ담배에 대해서는 관세를 면제하지 않고, 법 제196조제1항제1호 단서 및 같은 조 제2항에 따라 구매한\n내국물품인 술ㆍ담배ㆍ향수가 포함되어 있을 경우에는 별도면세범위에서 해당 내국물품의 구매수량을 공제한다.\n이 경우 해당 물품이 다음 표의 면세한도를 초과하여 관세를 부과하는 경우에는 해당 물품의 가격을 과세가격으로\n한다.<개정 2018. 9. 20., 2019. 3. 20., 2020. 3. 13., 2022. 9. 5., 2023. 5. 1., 2023. 12. 29., 2025. 3. 21.>\n④ 삭제<2021. 3. 16.>\n⑤ 삭제<2021. 3. 16.>\n⑥법 제96조제1항제1호에 따른 별송품은 천재지변 등 부득이한 사유가 있는 경우를 제외하고는 여행자가 입국한\n날부터 6월 이내에 도착한 것이어야 한다.<개정 2012. 2. 28., 2015. 2. 6., 2021. 3. 16.>\n⑦ 삭제<2021. 3. 16.>\n[제목개정 2021. 3. 16.]",
+        "score": 0.6730712640754121
+      }
+    },
+    {
+      "evidence_id": "E6",
+      "hit": {
+        "schema_version": "1.0",
+        "chunk_id": "KR01_C000013",
+        "document_id": "KR01",
+        "chunk_index": 13,
+        "page_index": 3,
+        "page_number": 4,
+        "text": "제6조(신고대상물품) ① 다음 각 호의 어느 하나에 해당하는 물품을 휴대한 여행자[「COB화물 통관사무처리에 관한\n고시」에 따른 쿠리어(이하 \"쿠리어\"라 한다)를 포함한다]와 승무원은 세관에 자진 신고해야 한다.\n1. 해외에서 취득한 물품으로서 전체 취득가격 합계액이 미화 800달러를 초과하는 물품. 다만, 쿠리어 및 승무원\n이 해외에서 취득한 물품의 경우에는 제18조제4항, 제42조, 제43조 및 제44조에 따라 관세를 면제받을 수 있\n는 수량과 금액 한도를 초과하는 물품을 말한다\n2. 제19조제1항제2호 및 제42조에 따른 1명당 면세기준을 초과하는 술, 담배, 향수. 다만, 만 19세 미만인 사람(만\n19세가 되는 해의 1월 1일을 맞이한 사람은 제외한다. 이하 같다)이 반입하는 술 및 담배는 모두 신고해야 한\n다.\n3. 판매 또는 사업목적으로 사용할 물품과 수리용품, 견본품 등 회사용품\n4. 총포ㆍ도검ㆍ화약류ㆍ분사기ㆍ전자충격기ㆍ석궁(부분품, 모의 또는 장식용을 포함한다), 유독성 또는 방사성\n물질류 및 감청설비\n5. 양귀비ㆍ아편ㆍ코카 잎 등 마약류, 향정신성 의약품류, 대마류 및 이들의 제품, 오ㆍ남용 우려가 있는 의약품\n류\n6. 헌법질서를 문란하게 하거나 공공의 안녕질서 또는 풍속을 해치는 서적ㆍ간행물ㆍ도화, 영화ㆍ음반ㆍ비디오\n물ㆍ조각물 또는 그 밖에 이에 준하는 물품\n7. 정부의 기밀을 누설하거나 첩보에 사용되는 물품\n8. 화폐ㆍ채권이나 그 밖의 유가증권의 위조품ㆍ변조품 또는 모조품",
+        "section_title": "제6조(신고대상물품)",
+        "language": "ko",
+        "token_count": 457,
+        "char_count": 734,
+        "content_hash": "sha256:6b2475e62d918daf64eb348137ccfc36530d05f41a5fd7c8617eadc878e7b665"
+      }
+    }
+  ],
+  "documents": {
+    "KR01": {
+      "document_id": "KR01",
+      "filename": "여행자 및 승무원 휴대품 통관에 관한 고시(관세청고시)(제2026-16호)(20260401) (1).pdf",
+      "status": "READY",
+      "error_message": null,
+      "page_count": 21,
+      "uploaded_at": "2026-11-24T07:59:19.313269Z",
+      "country": "KR",
+      "direction": "BOTH",
+      "effective_date": "2026-04-01",
+      "applicable_persons": [
+        "GENERAL_TRAVELER",
+        "RESIDENT_TRAVELER",
+        "NON_RESIDENT_TRAVELER",
+        "CREW",
+        "MINOR"
+      ]
+    },
+    "KR02": {
+      "document_id": "KR02",
+      "filename": "관세법 시행규칙(재정경제부령)(제00042호)(20260731) (1).pdf",
+      "status": "READY",
+      "error_message": null,
+      "page_count": 48,
+      "uploaded_at": "2026-11-24T07:59:37.346233Z",
+      "country": "KR",
+      "direction": "BOTH",
+      "effective_date": "2026-07-31",
+      "applicable_persons": [
+        "GENERAL_TRAVELER",
+        "NON_RESIDENT_TRAVELER",
+        "CREW",
+        "MINOR"
+      ]
+    },
+    "CN01": {
+      "document_id": "CN01",
+      "filename": "《进境物品关税、增值税、消费税征收办法》.pdf",
+      "status": "READY",
+      "error_message": null,
+      "page_count": 7,
+      "uploaded_at": "2026-11-24T07:59:41.566631Z",
+      "country": "CN",
+      "direction": "INBOUND",
+      "effective_date": "2024-12-01",
+      "applicable_persons": [
+        "GENERAL_TRAVELER",
+        "RESIDENT_TRAVELER",
+        "NON_RESIDENT_TRAVELER",
+        "FREQUENT_TRAVELER",
+        "CREW",
+        "MINOR"
+      ]
+    }
+  },
+  "audit": {
+    "verdict": "SUFFICIENT",
+    "core_claim": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+    "core_support": [
+      {
+        "chunk_id": "CN01_C000028"
+      }
+    ],
+    "definitions": {
+      "status": "not_required",
+      "affects_core": false,
+      "reason": "No specific definitions are required to understand the limits provided.",
+      "support": []
+    },
+    "exceptions": {
+      "status": "supported",
+      "affects_core": true,
+      "reason": "The policy specifies that these duty-free regulations do not apply to minors under 18 years old.",
+      "support": [
+        {
+          "chunk_id": "CN01_C000028"
+        }
+      ]
+    },
+    "applicability": {
+      "status": "supported",
+      "affects_core": true,
+      "reason": "The user specifically asks for frequent travelers ('자주 출입국하는 여행자'), which corresponds to '经常出入境人员' in the policy.",
+      "support": [
+        {
+          "chunk_id": "CN01_C000028"
+        }
+      ]
+    },
+    "complete_answer": {
+      "status": "supported",
+      "affects_core": true,
+      "reason": "The policy explicitly provides the quantity limits for devices, cartridges, and liquid capacity, as well as the frequency limit for frequent travelers.",
+      "support": [
+        {
+          "chunk_id": "CN01_C000028"
+        }
+      ]
+    },
+    "missing_evidence": [],
+    "accepted_sufficient": true,
+    "trusted_support": {
+      "CN01_C000028": {
+        "evidence_id": "E1",
+        "quote": "7\n附表2\n进境行李物品免税限量表\n序号\n品种\n免税限量标准\n1\n烟草制品\n（1）进境旅客，香烟（含加热卷烟）400 支，或者雪茄20 支，\n或者烟丝500 克；电子烟烟具2 个，电子烟烟弹（液态雾化物）\n或者烟弹与烟具组合销售的产品（包括一次性电子烟等）6 个，\n合计烟液容量不超过12 毫升。其中，自香港特别行政区、澳门\n特别行政区进境的旅客，香烟（含加热卷烟）200 支，或者雪茄\n10 支，或者烟丝250 克；电子烟烟具1 个，电子烟烟弹（液态雾\n化物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）\n3 个，合计烟液容量不超过6 毫升。\n（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n2\n酒精饮料\n（1）进境旅客，12 度以上的酒精饮料1.5 升。其中，自香港特\n别行政区、澳门特别行政区进境的旅客，12 度以上的酒精饮料\n0.75 升。\n（2）经常出入境人员，不准免税带进12 度以上的酒精饮料。\n注：不满十八周岁的未成年人，不适用上述免税规定。"
+      }
+    },
+    "rule_checks": [
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "CN01_C000028",
+        "evidence_id": "E1",
+        "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+        "exceptions_for_scope_review": [],
+        "comparison_clause": "电子烟烟具1个",
+        "required_limits": [
+          {
+            "kind": "measure",
+            "value": "1",
+            "unit": "count",
+            "relation": "max"
+          }
+        ],
+        "required_subjects": [
+          "device"
+        ],
+        "branch_scope": ""
+      },
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "CN01_C000028",
+        "evidence_id": "E1",
+        "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+        "exceptions_for_scope_review": [],
+        "comparison_clause": "电子烟烟弹(液态雾化物)或者烟弹与烟具组合销售的产品(包括一次性电子烟等)1个",
+        "required_limits": [
+          {
+            "kind": "measure",
+            "value": "1",
+            "unit": "count",
+            "relation": "max"
+          }
+        ],
+        "required_subjects": [
+          "cartridge"
+        ],
+        "branch_scope": ""
+      },
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "CN01_C000028",
+        "evidence_id": "E1",
+        "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+        "exceptions_for_scope_review": [],
+        "comparison_clause": "合计烟液容量不超过2毫升",
+        "required_limits": [
+          {
+            "kind": "measure",
+            "value": "2",
+            "unit": "ml",
+            "relation": "max"
+          }
+        ],
+        "required_subjects": [
+          "liquid"
+        ],
+        "branch_scope": ""
+      },
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "CN01_C000028",
+        "evidence_id": "E1",
+        "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+        "exceptions_for_scope_review": [],
+        "comparison_clause": "限一天一次",
+        "required_limits": [
+          {
+            "kind": "frequency",
+            "period": "1",
+            "unit": "day",
+            "count": "1",
+            "relation": "max"
+          }
+        ],
+        "required_subjects": [
+          "device",
+          "cartridge",
+          "liquid"
+        ],
+        "branch_scope": ""
+      },
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "KR01_C000039",
+        "evidence_id": "E2",
+        "source_unit": "② 제1항제2호에도 불구하고 만 19세 미만인 자가 반입하는 술 및 담배에 대해서는 관세를 면제하지 않으며, 우\n범여행자 및 쿠리어가 반입하는 술은 1ℓ 이하로서 미화 60달러 이하의 것 1병만 면세한다.\n",
+        "exceptions_for_scope_review": [],
+        "comparison_clause": "우범여행자및쿠리어가반입하는술은1l이하로서미화60달러이하의것1병만면세한다",
+        "required_limits": [
+          {
+            "kind": "measure",
+            "value": "60",
+            "unit": "usd",
+            "relation": "max"
+          }
+        ],
+        "required_subjects": [
+          "로서미화"
+        ],
+        "branch_scope": ""
+      },
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "KR01_C000013",
+        "evidence_id": "E6",
+        "source_unit": "1. 해외에서 취득한 물품으로서 전체 취득가격 합계액이 미화 800달러를 초과하는 물품. 다만, 쿠리어 및 승무원\n이 해외에서 취득한 물품의 경우에는 제18조제4항, 제42조, 제43조 및 제44조에 따라 관세를 면제받을 수 있\n는 수량과 금액 한도를 초과하는 물품을 말한다\n",
+        "exceptions_for_scope_review": [
+          "다만"
+        ],
+        "comparison_clause": "해외에서취득한물품으로서전체취득가격합계액이미화800달러를초과하는물품",
+        "required_limits": [
+          {
+            "kind": "measure",
+            "value": "800",
+            "unit": "usd",
+            "relation": "greater"
+          }
+        ],
+        "required_subjects": [
+          "해외에서취득물품으로서전체취득가격합계액미화"
+        ],
+        "branch_scope": ""
+      }
+    ],
+    "core_claim_missing_limits": [
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "CN01_C000028",
+        "evidence_id": "E1",
+        "source_unit": "（2）经常出入境人员，香烟（含加热卷烟）40 支，或者雪茄2\n支，或者烟丝40 克；电子烟烟具1 个，电子烟烟弹（液态雾化\n物）或者烟弹与烟具组合销售的产品（包括一次性电子烟等）1\n个，合计烟液容量不超过2 毫升；限一天一次。\n",
+        "exceptions_for_scope_review": [],
+        "comparison_clause": "限一天一次",
+        "required_limits": [
+          {
+            "kind": "frequency",
+            "period": "1",
+            "unit": "day",
+            "count": "1",
+            "relation": "max"
+          }
+        ],
+        "required_subjects": [
+          "device",
+          "cartridge",
+          "liquid"
+        ],
+        "branch_scope": "",
+        "missing_limits": [
+          {
+            "kind": "frequency",
+            "period": "1",
+            "unit": "day",
+            "count": "1",
+            "relation": "max"
+          }
+        ],
+        "conflicting_limits": []
+      },
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "KR01_C000039",
+        "evidence_id": "E2",
+        "source_unit": "② 제1항제2호에도 불구하고 만 19세 미만인 자가 반입하는 술 및 담배에 대해서는 관세를 면제하지 않으며, 우\n범여행자 및 쿠리어가 반입하는 술은 1ℓ 이하로서 미화 60달러 이하의 것 1병만 면세한다.\n",
+        "exceptions_for_scope_review": [],
+        "comparison_clause": "우범여행자및쿠리어가반입하는술은1l이하로서미화60달러이하의것1병만면세한다",
+        "required_limits": [
+          {
+            "kind": "measure",
+            "value": "60",
+            "unit": "usd",
+            "relation": "max"
+          }
+        ],
+        "required_subjects": [
+          "로서미화"
+        ],
+        "branch_scope": "",
+        "missing_limits": [
+          {
+            "kind": "measure",
+            "value": "60",
+            "unit": "usd",
+            "relation": "max"
+          }
+        ],
+        "conflicting_limits": []
+      },
+      {
+        "conclusion": "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 기기 1개, 카트리지(또는 기기 조합 제품 및 일회용 전자담배 포함) 1개이며, 총 액상 용량은 2ml를 초과할 수 없습니다. 이 한도는 하루에 한 번만 이용 가능합니다.",
+        "applicability": {
+          "direction": "INBOUND",
+          "destination_country": "CN",
+          "traveler_status": "经常出入境人员"
+        },
+        "chunk_id": "KR01_C000013",
+        "evidence_id": "E6",
+        "source_unit": "1. 해외에서 취득한 물품으로서 전체 취득가격 합계액이 미화 800달러를 초과하는 물품. 다만, 쿠리어 및 승무원\n이 해외에서 취득한 물품의 경우에는 제18조제4항, 제42조, 제43조 및 제44조에 따라 관세를 면제받을 수 있\n는 수량과 금액 한도를 초과하는 물품을 말한다\n",
+        "exceptions_for_scope_review": [
+          "다만"
+        ],
+        "comparison_clause": "해외에서취득한물품으로서전체취득가격합계액이미화800달러를초과하는물품",
+        "required_limits": [
+          {
+            "kind": "measure",
+            "value": "800",
+            "unit": "usd",
+            "relation": "greater"
+          }
+        ],
+        "required_subjects": [
+          "해외에서취득물품으로서전체취득가격합계액미화"
+        ],
+        "branch_scope": "",
+        "missing_limits": [
+          {
+            "kind": "measure",
+            "value": "800",
+            "unit": "usd",
+            "relation": "greater"
+          }
+        ],
+        "conflicting_limits": []
+      }
+    ]
+  },
+  "answers": [
+    "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 전자담배 기기 1개, 전자담배 카트리지(액상 무화물 또는 카트리지와 기기 조합 판매 제품, 일회용 전자담배 포함) 1개이며 [E1], 총 액상 용량은 2ml를 초과할 수 없습니다 [E1]. 해당 면세 한도는 하루에 한 번만 이용 가능합니다 [E1].",
+    "중국 본토에 입국하는 자주 출입국하는 여행자의 전자담배 면세 한도는 전자담배 기기 1개 [E1], 전자담배 카트리지(액상 무화물 또는 카트리지와 기기 조합 판매 제품, 일회용 전자담배 포함) 1개 [E1]이며, 총 액상 용량은 2ml를 초과할 수 없습니다 [E1]. 해당 면세 한도는 하루에 한 번으로 제한됩니다 [E1]. 단, 18세 미만의 미성년자에게는 위 면세 규정이 적용되지 않습니다 [E1]."
+  ]
+}

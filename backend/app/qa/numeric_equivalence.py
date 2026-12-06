@@ -64,6 +64,10 @@ def integer(token: str) -> Decimal | None:
 def literals(text: str) -> list[dict]:
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC",text).casefold())
     text = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", text)
+    # Mask only non-numeric product glosses in the validation copy. Keep offsets
+    # and preserve any quantitative/negative content for the guard to inspect.
+    text = re.sub(r"\([^()]*\)", lambda m: " " * len(m[0]) if not LITERAL.search(m[0])
+                  and m[0][1:-1] not in UNITS and not re.search(r"不|无|未|非|아니|않|없|금지|제한", m[0]) else m[0], text)
     found=[]
     for m in LITERAL.finditer(text):
         value = None if m["sign"] else integer(m["num"])  # Signed quantities are not unsigned allowances.
@@ -81,7 +85,8 @@ def literals(text: str) -> list[dict]:
         objects = literal_object(context, m.start()-start, m.end()-start)
         # Role is chosen from the closest preceding category, not all categories
         # elsewhere in the same source sentence.
-        roles=[(match.start(),key) for key,pattern in ROLES.items() for match in re.finditer(pattern,text[start:m.start()])]
+        role_start=max(text.rfind(mark,0,m.start()) for mark in "；;。!?！？")+1
+        roles=[(match.start(),key) for key,pattern in ROLES.items() for match in re.finditer(pattern,text[role_start:m.start()])]
         role=max(roles)[1] if roles else None
         found.append({"value":value,"unit":UNITS[m["unit"].lower()],"bound":bound,
                       "objects":objects,"role":role,"notation":m["num"],
@@ -90,9 +95,7 @@ def literals(text: str) -> list[dict]:
                       "object_options": ([{k for k,p in OBJECTS.items() if re.search(p,part)}
                                           for part in re.split(r"或者|또는|혹은",context)]
                                          if re.search(r"或者|또는|혹은", context) and len(list(LITERAL.finditer(context))) == 1 else [objects])})
-    return found
-
-
+    return found + frequency_literals(text)
 
 
 def equivalent_annotation_tail(text: str, match: re.Match, value: Decimal, tail: str) -> str:
@@ -163,7 +166,7 @@ def equivalent(candidate: dict, sources: list[dict]) -> bool:
     # An omitted item can refer to a single unambiguous unit-bearing rule.
     # Multiple source rules/categories are not resolved by equal numeric values.
     unit_rules = {(s["value"], s["bound"], s["role"], frozenset(s["objects"]))
-                  for s in sources if s["unit"] == candidate["unit"]}
+                  for s in sources if s["unit"] == candidate["unit"] and s["role"] == candidate["role"]}
     return bool(matches) and len(unit_rules) == 1
 
 
@@ -178,7 +181,7 @@ PREFIX = {
 }
 SUFFIX = {
     "gte": r"미만(?:이|은|가)?아[니닌닙]|미만이지않|이상|以上|보다낮지않",
-    "lte": r"초과하지않|넘지않|이하|이내|以内|以下|보다높지않",
+    "lte": r"(?:를|을)?초과할수없|초과하지않|넘지않|이하|이내|以内|以下|보다높지않",
     "lt": r"이상(?:이|은|가)?아[니닌닙]|이상이지않|미만|보다낮",
     "gt": r"이하(?:이|는|가)?아[니닌닙]|이하이지않|초과|이내가아[니닌닙]|보다높",
 }
@@ -186,6 +189,8 @@ SUFFIX = {
 
 def comparison(before: str, after: str) -> str | None:
     found: list[str] = []
+    if re.search(r"제한없|제한이없|不受限制|没有限制|不限", before):
+        return None
     prefixes = [(len(m[0]), name, m) for name, pattern in PREFIX.items()
                 if (m := re.search(r"(?:" + pattern + r")$", before)) is not None]
     if prefixes:
@@ -214,9 +219,9 @@ def comparison(before: str, after: str) -> str | None:
 
 def _nominal_fragment(context: str, begin: int, end: int) -> bool:
     """A bare table-like label/value has no asserted equality or obligation."""
-    labels = "|".join([*OBJECTS.values(), *ROLES.values(), "电子烟", "容量", "数量", "总值", "限额", "限量"])
-    return (re.fullmatch(r"(?:" + labels + r")*", context[:begin]) is not None
-            and re.fullmatch(r"(?:\[e[0-9]+\])*", context[end:]) is not None)
+    labels = "|".join([*OBJECTS.values(), *ROLES.values(), "电子烟", "전자담배", "容量", "数量", "总值", "限额", "限量"])
+    return (re.fullmatch(r"(?:" + labels + r")*", context[:begin].replace(" ", "")) is not None
+            and re.fullmatch(r"(?:이며|이고)?(?:\[e[0-9]+\])*", context[end:]) is not None)
 
 
 def normalized_numeric_span(text: str) -> str:
@@ -234,6 +239,8 @@ def coordinated_objects(context: str, begin: int, end: int) -> set[str] | None:
     suffix = context[end:following.start() if following else len(context)]
     connector = r"以及|和|与|及|跟|、|와|과|및"
     for phrase in (prefix, suffix):
+        for pattern in SUFFIX.values():
+            phrase = re.sub(r"^(?:" + pattern + r")", "", phrase)
         parts = re.split(connector, phrase)
         if len(parts) < 2:
             continue
@@ -255,3 +262,36 @@ def coordinated_objects(context: str, begin: int, end: int) -> set[str] | None:
         else:
             return names
     return None
+
+
+FREQUENCY_LITERAL = re.compile(
+    r"(?:(?:每|限)?(?P<zp>" + NUM + r")(?P<zu>天|日|周|月|年)(?P<zc>" + NUM + r")(?:次|回)|"
+    r"(?P<kp>" + NUM + r")(?P<ku>일|주|월|년)(?P<kc>" + NUM + r")(?:회|번)|"
+    r"(?P<word>하루|일주일|한달)(?:에|당)?(?P<wc>" + NUM + r")(?:회|번))")
+
+
+def frequency_literals(text: str) -> list[dict]:
+    """Keep period and count together; equal digits alone prove no frequency."""
+    periods = {"天": "day", "日": "day", "일": "day", "周": "week", "주": "week",
+               "月": "month", "월": "month", "年": "year", "년": "year"}
+    words = {"하루": "day", "일주일": "week", "한달": "month"}
+    result = []
+    for match in FREQUENCY_LITERAL.finditer(text):
+        period = integer(match['zp'] or match['kp'] or '1')
+        count = integer(match['zc'] or match['kc'] or match['wc'])
+        unit = words[match['word']] if match['word'] else periods[match['zu'] or match['ku']]
+        begin = max(text.rfind(mark, 0, match.start()) for mark in "，,；;。!?！？") + 1
+        prefix = text[begin:match.start()]
+        previous = list(LITERAL.finditer(prefix))
+        if previous:
+            prefix = prefix[previous[-1].end():]
+        objects = {key for key, pattern in OBJECTS.items() if re.search(pattern, prefix)}
+        # Only a supported positive frequency may match; do not discard negation.
+        tail = text[match.end():match.end()+24]
+        denied = re.search(r"不|无|未|非|아니|않|없|최소|至少|不少于", prefix + tail)
+        result.append({"value": count, "unit": f"frequency:{unit}:{period}",
+                       "bound": None if denied or period is None or re.search(r"[+−-]$", prefix) else "eq", "objects": objects, "role": None,
+                       "notation": match[0], "start": match.start(), "end": match.end(),
+                       "number_end": match.end(), "context": match[0], "nominal": False,
+                       "object_options": [objects]})
+    return result
