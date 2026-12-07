@@ -41,12 +41,12 @@ def test_unrequested_frequency_subject_and_new_role_do_not_inherit_equipment_lim
     assert not missing_limits('设备2个。[E1]', checks, {'E1'})
 
 
-def test_lower_bound_reversal_is_detected_and_period_changes_are_not_polarity_conflicts():
+def test_lower_bound_reversal_and_changed_frequency_period_are_rejected():
     checks = rule_checks('设备限量？', {}, [Evidence('E1', hit(text='设备至少3个。'))], {})
     assert missing_limits('设备少于3个。[E1]', checks, {'E1'})
     required = {'kind': 'frequency', 'unit': 'day', 'period': '1', 'count': '1', 'relation': 'max'}
     other = {**required, 'period': '2', 'relation': 'greater'}
-    assert not conflicting_direction(required, other)
+    assert conflicting_direction(required, other)
     assert conflicting_direction({'kind': 'measure', 'unit': 'count', 'value': '3', 'relation': 'less'},
                                  {'kind': 'measure', 'unit': 'count', 'value': '3', 'relation': 'greater'})
 
