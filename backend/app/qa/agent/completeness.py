@@ -322,6 +322,12 @@ def applicable_units(text: str, question: str, *, as_of: date | None = None) -> 
     """
     result = []
     as_of = as_of or date.today()
+    # An explicit self-repeal annotation covers the article, including earlier
+    # sentences. A note repealing another act does not clear this article.
+    status = re.search(r"(?:^|[。；;，,\n])\s*((?:本条|该条|此条)"
+                       r"(?:已经|现已|已|将于|拟于|于|自|从|起|开始|年|月|日|[0-9]|\s)*(?:废止|失效))", text)
+    if status and repealed(status[1], as_of):
+        return []
     for row in source_units(text):
         if re.search(r'废止|失效|폐지|효력상실|适用于.*成年|(?:^|[。\n])(?:未)?成年旅客', row):
             groups: list[str] = []
@@ -414,7 +420,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     selected = {s["chunk_id"] for s in audit.get("core_support", [])}
     if selected and not any(item.hit.chunk_id in selected for item in evidence):
         return []
-    result: list[dict] = _audited_conditions(question, evidence, audit, known)
+    policy_evidence: list[Evidence] = []
     for item in evidence:
         metadata = (documents or {}).get(item.hit.document_id, {})
         country, direction = known.get('destination_country'), known.get('direction')
@@ -424,6 +430,9 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
         if (direction in {'INBOUND', 'OUTBOUND'} and metadata.get('direction') in {'INBOUND', 'OUTBOUND'}
                 and metadata['direction'] != direction):
             continue
+        policy_evidence.append(item)
+    result: list[dict] = _audited_conditions(question, policy_evidence, audit, known)
+    for item in policy_evidence:
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
         units, unresolved = bound_units(numeric_question, known, applicable_units(item.hit.text, question))
@@ -652,9 +661,12 @@ def _qualitative_present(atom: dict, candidates: list[str]) -> bool:
 
 def _audited_conditions(question: str, evidence: list[Evidence], audit: dict, known: dict) -> list[dict]:
     core_ids = {s["chunk_id"] for s in audit.get("core_support", [])}
-    cores = [e for e in evidence if e.hit.chunk_id in core_ids]
+    cores = [e for e in evidence if e.hit.chunk_id in core_ids and applicable_units(e.hit.text, question)]
     checks = []
     for item in evidence:
+        active = applicable_units(item.hit.text, question)
+        if not active:
+            continue
         parsed = _article_body(item.hit.text)
         linked = item.hit.chunk_id in core_ids
         for core in cores:
@@ -666,11 +678,13 @@ def _audited_conditions(question: str, evidence: list[Evidence], audit: dict, kn
             continue
         # Only leading reference clauses or a single-clause core can supply a
         # global use restriction; do not import a later category's condition.
-        body = parsed[2] if parsed else compact(item.hit.text)
-        units = _purpose_units(body, question, known)
+        units = []
+        for scoped in active:
+            header = _article_body(scoped)
+            units.extend(_purpose_units(header[2] if header else scoped, question, known))
         required = [{"kind": "condition", "name": name}
                     for unit in units for name in _purpose_names(compact(unit))]
-        required.extend(_scope_obligations(question, audit.get("core_claim", ""), item.hit.text))
+        required.extend(_scope_obligations(question, audit.get("core_claim", ""), "".join(active)))
         if required:
             checks.append({"conclusion": audit.get("core_claim", question), "chunk_id": item.hit.chunk_id,
                            "evidence_id": item.evidence_id, "source_unit": item.hit.text,
