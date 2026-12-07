@@ -120,3 +120,9 @@ def test_shared_age_label_can_span_different_correct_references():
     good='成年旅客设备2个[E1]，香水100mL[E2]；未成年旅客设备1个，香水50mL[E3]。'
     assert not missing_limits(good,checks,{'E1','E2','E3'})
     assert missing_limits(good.replace('香水100mL[E2]','香水50mL[E2]'),checks,{'E1','E2','E3'})
+
+
+def test_lower_bound_question_still_requires_applicable_frequency():
+    checks=rule_checks('设备下限？',{},[Evidence('E1',hit(text='设备至少2个；每周一次。'))],{})
+    assert missing_limits('设备至少2个。[E1]',checks,{'E1'})
+    assert not missing_limits('设备至少2个，每周一次。[E1]',checks,{'E1'})

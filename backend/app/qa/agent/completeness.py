@@ -212,7 +212,7 @@ def requested_bound(atom: dict, question: str, names: list[str]) -> bool:
     if relevant and not re.sub(r'的|\s', '', remainder):
         text = question
     high, low = bool(re.search(upper, text)), bool(re.search(lower, text))
-    return not ((atom.get('relation') in {'min','greater'} and high and not low)
+    return atom['kind'] != 'measure' or not ((atom.get('relation') in {'min','greater'} and high and not low)
                 or (atom.get('relation') in {'max','less'} and low and not high))
 
 
