@@ -652,14 +652,9 @@ def _qualitative_present(atom: dict, candidates: list[str]) -> bool:
 
 def _audited_conditions(question: str, evidence: list[Evidence], audit: dict, known: dict) -> list[dict]:
     core_ids = {s["chunk_id"] for s in audit.get("core_support", [])}
-    supported = {s["chunk_id"] for name in ("applicability", "exceptions", "complete_answer")
-                 if audit.get(name, {}).get("status") == "supported" and audit[name].get("affects_core")
-                 for s in audit[name].get("support", [])}
     cores = [e for e in evidence if e.hit.chunk_id in core_ids]
     checks = []
     for item in evidence:
-        if item.hit.chunk_id not in supported | core_ids:
-            continue
         parsed = _article_body(item.hit.text)
         linked = item.hit.chunk_id in core_ids
         for core in cores:
@@ -751,6 +746,9 @@ def _scope_polarities(text: str, left: str, right: str) -> set[str]:
     ko = (re.escape(left) + r"(?:에대한|의)(?:총액|금액|수량)조건(?:은|이)?"
           + re.escape(right) + r"에도?(?P<relation>적용되지않|적용할수없|해당하지않|적용됩|적용된|적용한다)")
     found = set()
+    bare = re.sub(r"\[e[0-9]+\]", "", text).strip("。.;；")
+    if bare in {"不适用", "不能套用", "적용되지않습니다", "적용할수없습니다"}:
+        found.add("not_applicable")
     for pattern in (zh, ko):
         for match in re.finditer(pattern, text):
             found.add("not_applicable" if _negative_scope(match["relation"]) else "applicable")

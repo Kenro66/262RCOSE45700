@@ -94,7 +94,7 @@ def explicit_question_scope(question: str) -> dict[str, str]:
         return {}
     if re.search(r"出境\s*(?:去|到|前往|赴|往)|출국.*(?:으로|로)\s*(?:가|이동|향)", question):
         return {}  # A departure leg toward another country is not its policy scope.
-    if re.search(r"比较|相比|区别|分别|不同|비교|차이|"
+    if comparison_policy_countries(question) or re.search(r"比较|相比|区别|分别|不同|비교|차이|"
                  r"(?:和|与|及)\s*[\u4e00-\u9fff]{2,8}(?:海关|政策|规定)|"
                  r"(?:와|과|및)\s*[가-힣]{2,8}\s*(?:세관|정책|통관)", question):
         # A shared explicit border-time policy can establish direction without
@@ -152,6 +152,10 @@ def explicit_question_facts(question: str) -> dict[str, str]:
     Ambiguous/negative clauses stay with the normal condition decision.
     """
     facts = explicit_question_scope(question)
+    if comparison_policy_countries(question):
+        # A shared policy comparison must not acquire one country from a local
+        # phrase such as 'China customs'. Preserve any explicit shared direction.
+        return facts
     if re.search(r"不是|并非|不确定|可能|也许|或者|还是|或|不要|禁止|不得|没有|不会|不.{0,12}(?:进入|入境|出境)|"
                  r"不(?:属于|讨论|涉及|查询|咨询|考虑)|未(?:进入|入境|出境)|无需|无须|不必|请勿|"
                  r"아니|않|말고|미정|모르|아마|또는|혹은|금지|(?:안|못)\s*(?:입국|출국)|"
@@ -249,14 +253,15 @@ def comparison_policy_countries(question: str) -> tuple[str, ...]:
     """Recognize explicit bilateral policy comparison, never a mere journey."""
     if re.search(r"不比较|不要比较|不讨论|不是|并非|不涉及|仅问|只问|只咨询|비교하지|아닌|아니라", question):
         return ()
-    if not re.search(r"比较|对比|相比|区别|差异|不同|不一样|是否相同|哪一套|비교|차이|다른|달라|같은|compare|difference", question, re.I):
+    if not re.search(r"比较|对比|相比|区别|差异|不同|不一样|是否相同|哪一套|分别|비교|차이|다른|달라|같은|각각|compare|difference", question, re.I):
         return ()
     policy = r"资料|政策|规定|法规|海关|通关|免税|자료|정책|규정|세관|통관|면세"
     if re.search(r"中韩\s*(?:" + policy + r")", question):
         return ("CN", "KR")
-    qualifier = r"(?:的|의)?\s*(?:普通旅客|一般旅客|旅客|일반\s*여행자|여행자)?\s*"
+    qualifier = (r"(?:的|의)?\s*(?:普通旅客|一般旅客|旅客|일반\s*여행자|여행자)?\s*"
+                 r"(?:(?:入境|出境|입국|출국)\s*(?:时|시)?\s*(?:的|의)?\s*)?")
     references = set(re.findall(r"(中国|韩国|중국|한국)" + qualifier + r"(?:" + policy + r")", question))
-    pair = re.search(r"(中国|韩国|중국|한국)\s*(?:和|与|及|跟|、|以及|와|과|및)\s*"
+    pair = re.search(r"(中国|韩国|중국|한국)(?:的|의)?\s*(?:(?:" + policy + r")\s*)?(?:和|与|及|跟|、|以及|와|과|및)\s*"
                      r"(中国|韩国|중국|한국)" + qualifier + r"(?:" + policy + r")", question)
     if pair:
         references.update(pair.groups())

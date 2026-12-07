@@ -51,7 +51,7 @@ async def test_ambiguous_third_country_reference_asks_text_country_only(question
     q, = first.response.clarification.questions
     assert q.field == "destination_country" and q.type == "text" and q.options == []
     assert first.state.clarification_count == 1 and first.state.retrieval_count == 0
-    assert not deps["generate_fn"].calls
+    assert len(deps["generate_fn"].calls) == 1
     deps["retrieve_fn"].assert_not_awaited()
 
 
@@ -141,3 +141,16 @@ async def test_supported_trip_still_reaches_guarded_answer(question, country, an
     assert result.response.status == ChatStatus.ANSWERED
     assert result.state.retrieval_count == 1 and result.state.clarification_count == 0
     assert result.response.citations
+
+
+@pytest.mark.parametrize("negation", ["无需", "无须", "不必"])
+@pytest.mark.parametrize("border", ["进入", "入境", "出境", "离境"])
+def test_negated_border_does_not_select_outside_policy(negation, border):
+    question = f"{negation}{border}日本，携带香水须申报吗？"
+    assert question_policy_countries(question) == (set(), {"JP"})
+    assert policy_scope_action(question, {}) == "clarify"
+
+
+@pytest.mark.parametrize("border", ["进入", "入境", "出境", "离境"])
+def test_affirmative_border_still_selects_outside_policy(border):
+    assert policy_scope_action(f"{border}日本，携带香水须申报吗？", {}) == "refuse"

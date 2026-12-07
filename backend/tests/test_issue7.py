@@ -685,7 +685,8 @@ async def test_postgres_e2e(tmp_path, monkeypatch) -> None:
     assert int(first[3:]) + 1 == int(second[3:])
     app = create_app(_fake_chunk_pages, _fake_embed)
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url='http://testserver') as client:
+    async with httpx.AsyncClient(transport=transport, base_url='http://testserver',
+                                 headers={'X-Workspace-Code': 'demo'}) as client:
         health = (await client.get('/health')).json()
         assert health['status'] == 'ok'
         assert health['database']['version']

@@ -46,7 +46,10 @@ async def test_shared_gemma_profile_keeps_http_agent_and_flow_fallback_on_gemma(
         calls.append(body)
         assert str(request.url) == config.GEMMA_BASE_URL + "/chat/completions"
         assert body["model"] == config.GEMMA_MODEL and body["max_tokens"] == 2048
-        content = '{"missing_conditions":[]}' if "response_format" in body else '{"answer":"测试。[E1]","insufficient_evidence":false}'
+        schema = body["response_format"]["json_schema"]
+        assert schema["strict"] is True
+        content = ('{"missing_conditions":[]}' if schema["name"] == "check_conditions"
+                   else '{"answer":"测试。[E1]","insufficient_evidence":false}')
         return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
     monkeypatch.setattr(config, "settings", gemma_profile)
     monkeypatch.setattr(generation, "settings", gemma_profile)
@@ -57,7 +60,9 @@ async def test_shared_gemma_profile_keeps_http_agent_and_flow_fallback_on_gemma(
     assert json.loads(result) == {"missing_conditions": []}
     result = await execution.guard.dependencies(runtime, "FALLBACK")["generate_fn"]([{"role": "user", "content": "synthetic"}])
     assert json.loads(result)["answer"] == "测试。[E1]"
-    assert len(calls) == 2 and "response_format" in calls[0] and "response_format" not in calls[1]
+    assert len(calls) == 2
+    assert [call["response_format"]["json_schema"]["name"] for call in calls] == ["check_conditions", "single_answer"]
+    assert calls[1]["response_format"]["json_schema"]["schema"]["required"] == ["answer", "insufficient_evidence"]
     assert execution.progress.state.retrieval_count == 0
 
 

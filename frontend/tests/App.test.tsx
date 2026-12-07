@@ -44,6 +44,7 @@ async function ask(user: ReturnType<typeof userEvent.setup>, question = '入境�
 }
 
 beforeEach(() => {
+  window.sessionStorage.setItem('policy-ai.workspace-code', 'test1')
   mockApi()
 })
 
@@ -150,7 +151,7 @@ describe('文件页面需求', () => {
     await user.click(screen.getByRole('button', { name: '删除 中国政策.pdf' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '确认删除' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: '删除 中国政策.pdf' })).not.toBeInTheDocument())
-    expect(fetcher).toHaveBeenCalledWith('/api/documents/DOC_BACKEND_987', { method: 'DELETE' })
+    expect(fetcher).toHaveBeenCalledWith('/api/documents/DOC_BACKEND_987', { method: 'DELETE', headers: new Headers({ 'X-Workspace-Code': 'test1' }) })
   })
 
   it('DOC-06：列表连接失败显示错误提示，不伪装成正常空库', async () => {
@@ -640,4 +641,63 @@ it('追问取消回调抛错时显示提示并允许再次取消', async () => {
   await user.click(screen.getByRole('button', { name: '取消' }))
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   expect(onCancel).toHaveBeenCalledTimes(2)
+})
+
+it('requires a valid code before requesting data and switches to the new workspace', async () => {
+  window.sessionStorage.setItem('policy-ai.workspace-code', 'bad code')
+  const oldDocument = { ...readyDocument, filename: 'Only test1.pdf' }
+  const newDocument = { ...readyDocument, filename: 'Only test2.pdf' }
+  const fetcher = mockApi()
+  fetcher.mockImplementation(async (url, options) => {
+    const code = new Headers(options?.headers).get('X-Workspace-Code')
+    if (url === '/api/documents') {
+      return Response.json([code === 'test1' ? oldDocument : newDocument])
+    }
+    if (url === '/api/chat/sessions') return Response.json({ sessions: [] })
+    throw new Error('Unexpected request: ' + String(url))
+  })
+  const user = userEvent.setup()
+  renderApp()
+  const input = screen.getByLabelText('工作区代码')
+  await user.type(input, 'bad code')
+  await user.click(screen.getByRole('button', { name: '进入' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('最多 32 位')
+  expect(fetcher).not.toHaveBeenCalled()
+
+  await user.clear(input)
+  await user.type(input, ' Test1 ')
+  await user.click(screen.getByRole('button', { name: '进入' }))
+  expect(screen.getByRole('heading', { name: '确认工作区代码' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: '使用此代码' }))
+  await screen.findByText('Only test1.pdf')
+  expect(window.sessionStorage.getItem('policy-ai.workspace-code')).toBe('test1')
+  await user.click(screen.getByRole('button', { name: '切换工作区' }))
+  const nextInput = screen.getByLabelText('工作区代码')
+  await user.clear(nextInput)
+  await user.type(nextInput, 'test2')
+  await user.click(screen.getByRole('button', { name: '进入' }))
+  expect(screen.getByRole('heading', { name: '确认工作区代码' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: '使用此代码' }))
+  await screen.findByText('Only test2.pdf')
+  expect(screen.queryByText('Only test1.pdf')).not.toBeInTheDocument()
+  expect(fetcher.mock.calls.filter(([url]) => url === '/api/chat/sessions').map(([, options]) =>
+    new Headers(options?.headers).get('X-Workspace-Code'))).toEqual(['test1', 'test2'])
+})
+
+it.each([
+  ['WORKSPACE_CODE_REQUIRED', '작업 공간 코드를 입력해 주세요.'],
+  ['INVALID_WORKSPACE_CODE', '작업 공간 코드 형식이 올바르지 않습니다.'],
+])('shows localized workspace error %s from the upload API', async (errorCode, message) => {
+  const fetcher = mockApi([])
+  fetcher.mockImplementation(async (_url, options) => options?.method === 'POST'
+    ? Response.json({ error_code: errorCode, message: '工作区错误' }, { status: 400 })
+    : Response.json([]))
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const user = userEvent.setup()
+  const { container } = renderApp()
+  await user.click(screen.getByRole('button', { name: '한국어' }))
+  await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!,
+    new File(['%PDF-1.7'], 'policy.pdf', { type: 'application/pdf' }))
+  await waitFor(() => expect(alert).toHaveBeenCalledWith(message))
 })

@@ -26,8 +26,13 @@ from app.database import SessionFactory
 from app.documents.metadata import PolicyMetadata
 from app.storage.models import Chunk, Document, ParsedPage
 from app.storage.schemas import ChunkData
+from app.workspace import document_workspace
 
 SessionMaker = Callable[[], AsyncSession]
+
+
+def workspace_documents():
+    return Document.workspace_code == document_workspace()
 
 
 def to_document_record(document: Document) -> DocumentRecord:
@@ -62,6 +67,7 @@ async def create_processing_document(
         document = Document(
             document_id=document_id,
             filename=filename,
+            workspace_code=document_workspace(),
             status="PROCESSING",
             # Issue #45：四项条件与文档记录在同一事务中保存；未匹配时四项均为空。
             **(metadata or PolicyMetadata()).model_dump(),
@@ -90,7 +96,7 @@ async def save_parsed_pages(
     避免删除后的文件被后台任务复活成 READY）。
     """
     async with session_factory() as session:
-        document = await session.get(Document, document_id)
+        document = await session.scalar(select(Document).where(Document.document_id == document_id, workspace_documents()))
         if document is None:
             # 文件已被删除（或从未建立）→ 不重建 C1
             return False
@@ -128,7 +134,7 @@ async def mark_document_ready(
 ) -> None:
     """整份处理（解析→切分→向量化→入库）成功后置 READY。"""
     async with session_factory() as session:
-        document = await session.get(Document, document_id)
+        document = await session.scalar(select(Document).where(Document.document_id == document_id, workspace_documents()))
         if document is not None:
             document.status = "READY"
             document.error_message = None
@@ -142,7 +148,7 @@ async def mark_document_failed(
 ) -> None:
     """整份处理失败：置 FAILED 并写 error_message。"""
     async with session_factory() as session:
-        document = await session.get(Document, document_id)
+        document = await session.scalar(select(Document).where(Document.document_id == document_id, workspace_documents()))
         if document is not None:
             document.status = "FAILED"
             document.error_message = reason
@@ -157,7 +163,7 @@ async def get_document(
     async with session_factory() as session:
         statement = (
             select(Document)
-            .where(Document.document_id == document_id)
+            .where(Document.document_id == document_id, workspace_documents())
             .options(selectinload(Document.pages), selectinload(Document.chunks))
         )
         return await session.scalar(statement)
@@ -166,12 +172,12 @@ async def get_document(
 async def list_documents(
     session_factory: SessionMaker = SessionFactory,
 ) -> list[DocumentRecord]:
-    """GET /api/documents：全部 C1 记录，最新在前。"""
+    """GET /api/documents：当前工作区的 C1 记录，最新在前。"""
     async with session_factory() as session:
         documents = list(
             (
                 await session.scalars(
-                    select(Document).order_by(
+                    select(Document).where(workspace_documents()).order_by(
                         Document.uploaded_at.desc(), Document.document_id
                     )
                 )
@@ -191,7 +197,7 @@ async def has_ready_documents(
         count = await session.scalar(
             select(func.count())
             .select_from(Document)
-            .where(Document.status == DocumentStatus.READY.value)
+            .where(Document.status == DocumentStatus.READY.value, workspace_documents())
         )
         return (count or 0) > 0
 
@@ -209,7 +215,7 @@ async def get_documents(
     async with session_factory() as session:
         rows = (
             await session.scalars(
-                select(Document).where(Document.document_id.in_(set(ids)))
+                select(Document).where(Document.document_id.in_(set(ids)), workspace_documents())
             )
         ).all()
         return {document.document_id: to_document_record(document) for document in rows}
@@ -221,7 +227,7 @@ async def delete_document(
 ) -> bool:
     """删除 C1 及级联的 ParsedPage / C2 记录。"""
     async with session_factory() as session:
-        document = await session.get(Document, document_id)
+        document = await session.scalar(select(Document).where(Document.document_id == document_id, workspace_documents()))
         if document is None:
             return False
         await session.delete(document)
@@ -261,6 +267,7 @@ def build_search_similar_stmt(query_vector: list[float], top_k: int, *, document
         .join(Document, Document.document_id == Chunk.document_id)
         .where(
             Document.status == DocumentStatus.READY.value,
+            workspace_documents(),
             Chunk.embedding.is_not(None),
         )
         .order_by(distance.asc())
@@ -303,7 +310,7 @@ async def replace_document_chunks(
         raise ValueError("Every chunk must belong to the requested document_id")
 
     async with session_factory() as session:
-        if await session.get(Document, document_id) is None:
+        if await session.scalar(select(Document).where(Document.document_id == document_id, workspace_documents())) is None:
             raise ValueError(f"Document {document_id} does not exist")
 
         await session.execute(delete(Chunk).where(Chunk.document_id == document_id))
@@ -319,7 +326,8 @@ async def get_document_chunks(
     async with session_factory() as session:
         statement = (
             select(Chunk)
-            .where(Chunk.document_id == document_id)
+            .join(Document, Document.document_id == Chunk.document_id)
+            .where(Chunk.document_id == document_id, workspace_documents())
             .order_by(Chunk.chunk_index)
         )
         return list((await session.scalars(statement)).all())
@@ -334,7 +342,8 @@ async def get_ready_chunk_sources(
         return []
     columns = [getattr(Chunk, name) for name in ContractChunk.model_fields]
     statement = (select(*columns).join(Document, Document.document_id == Chunk.document_id)
-                 .where(Chunk.document_id.in_(set(document_ids)), Document.status == DocumentStatus.READY.value)
+                 .where(Chunk.document_id.in_(set(document_ids)),
+                        Document.status == DocumentStatus.READY.value, workspace_documents())
                  .order_by(Chunk.document_id, Chunk.chunk_index))
     async with session_factory() as session:
         rows = (await session.execute(statement)).mappings().all()

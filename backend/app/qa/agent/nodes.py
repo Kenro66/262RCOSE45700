@@ -428,16 +428,17 @@ class Nodes:
         scope_action = policy_scope_action(state["question"], known)
         if scope_action == "refuse":
             return {"missing_conditions": [], "status": ChatStatus.INSUFFICIENT_EVIDENCE}
-        if scope_action == "clarify":
-            missing = [policy_country_question(state["question"])]
-            if state["clarification_count"] >= 1:
-                return {"missing_conditions": missing, "status": ChatStatus.INSUFFICIENT_EVIDENCE}
-            return {"missing_conditions": missing}
+        if scope_action == "clarify" and state["clarification_count"] >= 1:
+            return {"missing_conditions": [policy_country_question(state["question"])],
+                    "status": ChatStatus.INSUFFICIENT_EVIDENCE}
         decision = await self.decide("check_applicability" if after_retrieval else "check_conditions",
                                      state, ConditionsDecision)
         # 即使替身或模型再次要求，也不能重复追问已知条件。
         missing = [q for q in decision.missing_conditions if not has_value(known.get(q.field))]
         missing = complete_scope_questions(missing, known, state["question"])
+        if scope_action == "clarify":
+            missing = [policy_country_question(state["question"]),
+                       *(q for q in missing if q.field != "destination_country")]
         if not missing:
             return {"missing_conditions": []}
         if state["clarification_count"] >= 1:

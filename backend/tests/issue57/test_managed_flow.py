@@ -190,7 +190,13 @@ async def test_http_native_profile_fallback_uses_single_messages_and_same_provid
             task = "single"
         calls.append((task, payload))
         if task == "single":
-            assert "response_format" not in payload
+            if profile == "furiosa_gemma":
+                schema = payload["response_format"]["json_schema"]
+                assert schema["strict"] is True and schema["name"] == "single_answer"
+                assert schema["schema"]["required"] == ["answer", "insufficient_evidence"]
+                assert schema["schema"]["additionalProperties"] is False
+            else:
+                assert "response_format" not in payload
             assert "Confirmed applicability conditions" in payload["messages"][-1]["content"]
             content = fallback_answer
         else:

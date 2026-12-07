@@ -51,7 +51,9 @@ async def postgres():
         migrations = Path(__file__).resolve().parents[3] / "storage/migrations"
         async with engine.connect() as connection:
             raw = await connection.get_raw_connection()
-            for filename in ("070_chat_persistence.sql", "071_chat_mode_fallback.sql", "071_chat_mode_fallback.sql"):
+            for filename in ("070_chat_persistence.sql", "071_chat_mode_fallback.sql",
+                             "071_chat_mode_fallback.sql", "072_chat_minimal_state.sql",
+                             "073_workspace_code.sql"):
                 await raw.driver_connection.execute((migrations / filename).read_text(encoding="utf-8"))
         yield async_sessionmaker(engine, expire_on_commit=False)
     finally:

@@ -22,6 +22,7 @@ async def post(app, payload=None):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
             base_url="http://test",
+            headers={"X-Workspace-Code": "demo"},
         ) as client:
             return await client.post("/api/chat", json=payload or {"message": "政策是什么？"})
     finally:
@@ -230,15 +231,12 @@ async def test_real_generation_adapter_bad_address_returns_c5_error(db, monkeypa
         })
         app = create_app()
         result = await post(app)
-        if mode == "single":
-            assert_system_error(result)
-        else:
-            assert result.status_code == 500
-            body = result.json()
-            assert body["status"] == "SYSTEM_ERROR" and body["answer"] is None
-            assert body["citations"] == [] and body["message"]
-            assert body["execution_status"] == "FAILED" and body["question_id"]
-            assert body["error_code"] == "SYSTEM_ERROR" and body["retryable"]
+        assert result.status_code == 500
+        body = result.json()
+        assert body["status"] == "SYSTEM_ERROR" and body["answer"] is None
+        assert body["citations"] == [] and body["message"]
+        assert body["execution_status"] == "FAILED" and body["question_id"]
+        assert body["error_code"] == "SYSTEM_ERROR" and body["retryable"]
 
 
 @pytest.mark.asyncio

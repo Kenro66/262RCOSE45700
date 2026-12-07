@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
@@ -8,7 +8,9 @@ JsonType = JSON().with_variant(JSONB(), "postgresql")
 
 class ChatSession(Base):
     __tablename__ = "chat_sessions"
+    __table_args__ = (Index("ix_chat_sessions_workspace_updated", "workspace_code", "updated_at"),)
     session_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    workspace_code: Mapped[str | None] = mapped_column(String(32))
     title: Mapped[str] = mapped_column(String(100), default="")
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)  # 删除后保留最小墓碑，防止迟到请求重新建回会话。
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

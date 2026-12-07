@@ -2,6 +2,7 @@ import asyncio
 import inspect
 from contextlib import suppress
 from functools import wraps
+from app.adapters.generation import generation_execution_limits
 from app.qa.agent.nodes import AgentError
 
 
@@ -15,8 +16,9 @@ async def call_until_stopped(function, stop_event, *args, **kwargs):
     asynchronous = inspect.iscoroutinefunction(function) or inspect.iscoroutinefunction(getattr(function, "__call__", None))
 
     async def invoke():
-        result = await function(*args, **kwargs) if asynchronous else await asyncio.to_thread(function, *args, **kwargs)
-        return await result if inspect.isawaitable(result) else result
+        with generation_execution_limits(cancelled=stop_event.is_set):
+            result = await function(*args, **kwargs) if asynchronous else await asyncio.to_thread(function, *args, **kwargs)
+            return await result if inspect.isawaitable(result) else result
 
     operation = asyncio.create_task(invoke())
     stopping = asyncio.create_task(stop_event.wait())

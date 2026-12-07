@@ -33,6 +33,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.workspace import DEFAULT_DOCUMENT_WORKSPACE
 
 EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "1024"))
 
@@ -41,8 +42,10 @@ class Document(Base):
     """documents：文件记录"""
 
     __tablename__ = "documents"
+    __table_args__ = (Index("ix_documents_workspace_status", "workspace_code", "status"),)
 
     document_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    workspace_code: Mapped[str] = mapped_column(String(32), server_default=DEFAULT_DOCUMENT_WORKSPACE)
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
     error_message: Mapped[str | None] = mapped_column(Text)

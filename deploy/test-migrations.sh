@@ -17,6 +17,18 @@ trap 'rm -f "$pending" "$rollback" "$broken"; "${compose[@]}" down -v' EXIT
 "${compose[@]}" up -d --wait postgres
 # Simulate a database with an earlier migration already applied manually.
 "${db[@]}" --single-transaction -f /dev/stdin < storage/migrations/070_chat_persistence.sql
+# Recreate the shape of a pre-workspace database and seed data before migration.
+"${db[@]}" <<'SQL'
+ALTER TABLE documents DROP COLUMN workspace_code;
+INSERT INTO documents (document_id, filename, status, page_count)
+VALUES ('ci-legacy-doc', 'example.pdf', 'READY', 1);
+INSERT INTO chunks (chunk_id, document_id, schema_version, chunk_index, page_index,
+                    page_number, text, token_count, embedding)
+VALUES ('ci-legacy-chunk', 'ci-legacy-doc', '1', 0, 0, 1, 'example text', 2,
+        array_fill(1::real, ARRAY[1024])::vector);
+INSERT INTO chat_sessions (session_id, title, deleted)
+VALUES ('ci-legacy-chat', 'Earlier chat', false);
+SQL
 printf '%s\n' 'CREATE TABLE ci_migration_probe (value integer);' > "$pending"
 
 migrate() { bash deploy/migrate.sh | "${db[@]}"; }
@@ -24,8 +36,11 @@ scalar() { "${db[@]}" -Atc "$1"; }
 
 migrate
 migrate
-[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 5 ]]
+[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 6 ]]
 [[ $(scalar "SELECT to_regclass('chat_retrieval_attempts') IS NOT NULL") == t ]]
+[[ $(scalar "SELECT workspace_code FROM documents WHERE document_id = 'ci-legacy-doc'") == demo ]]
+[[ $(scalar "SELECT text || ':' || vector_dims(embedding) FROM chunks WHERE chunk_id = 'ci-legacy-chunk'") == 'example text:1024' ]]
+[[ $(scalar "SELECT workspace_code IS NULL FROM chat_sessions WHERE session_id = 'ci-legacy-chat'") == t ]]
 
 printf '%s\n' 'CREATE TABLE ci_migration_rollback (value integer);' > "$rollback"
 printf '%s\n' 'SELECT 1 / 0;' > "$broken"
@@ -34,4 +49,4 @@ if migrate; then
   exit 1
 fi
 [[ $(scalar "SELECT to_regclass('ci_migration_rollback') IS NULL") == t ]]
-[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 5 ]]
+[[ $(scalar 'SELECT count(*) FROM public.schema_migrations') == 6 ]]

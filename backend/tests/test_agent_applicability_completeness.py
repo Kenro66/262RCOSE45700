@@ -41,11 +41,11 @@ def audit(core,other=None):
     ids=[{"chunk_id":core}]+([{"chunk_id":other}] if other else [])
     return {"core_claim":"非居民旅客行李物品免税限额。","core_support":[{"chunk_id":core}],"complete_answer":{"status":"supported","affects_core":True,"support":ids}}
 
-def test_unrelated_and_unaudited_conditions_not_inherited():
+def test_unrelated_conditions_abstain_but_explicit_reference_survives_audit_omission():
     source,target=pair();tax=chunk(0,TAX,"第六条")
-    for other,a in [(tax,audit(source.chunk_id,tax.chunk_id)),(target,audit(source.chunk_id))]:
+    for other,a,required in [(tax,audit(source.chunk_id,tax.chunk_id),False),(target,audit(source.chunk_id),True)]:
         checks=rule_checks("行李物品免税总值？",{},[Evidence("E1",source),Evidence("E2",other)],a)
-        assert not any(v["kind"]=="condition" for c in checks for v in c["required_limits"])
+        assert any(v["kind"]=="condition" for c in checks for v in c["required_limits"]) is required
 
 def test_scope_subquestion_requires_source_bound_negative_relation():
     source=chunk(0,TAX.replace("（一）行李物品。", "（一）行李物品；\n（二）总值九百元以内的寄递物品。"),"第六条");a=audit(source.chunk_id)

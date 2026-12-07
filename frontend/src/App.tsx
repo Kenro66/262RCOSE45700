@@ -108,9 +108,13 @@ function convertC1Document(
   }
 }
 
-function getErrorMessage(data: unknown): string | undefined {
+function getErrorMessage(data: unknown, locale: string): string | undefined {
   if (!data || typeof data !== 'object') return undefined
   const value = data as Record<string, unknown>
+  if (locale === 'ko-KR') {
+    if (value.error_code === 'WORKSPACE_CODE_REQUIRED') return '작업 공간 코드를 입력해 주세요.'
+    if (value.error_code === 'INVALID_WORKSPACE_CODE') return '작업 공간 코드 형식이 올바르지 않습니다.'
+  }
   for (const key of ['detail', 'answer', 'message']) {
     const text = value[key]
     if (typeof text === 'string' && text.trim()) return text.trim()
@@ -204,6 +208,7 @@ function Sidebar({
   onSelectConversation,
   onNewConversation,
   onDeleteConversation,
+  workspaceControls,
 }: {
   page: Page
   onNavigate: (page: Page) => void
@@ -214,6 +219,7 @@ function Sidebar({
   onSelectConversation: (id: number) => void
   onNewConversation: () => void
   onDeleteConversation: (conversation: Conversation) => Promise<void>
+  workspaceControls?: React.ReactNode
 }) {
   const { t } = useI18n()
   const [deletingConversation, setDeletingConversation] = useState<Conversation | null>(null)
@@ -227,6 +233,7 @@ function Sidebar({
   return (
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><span>P</span></span><span>Policy AI</span></div>
+      {workspaceControls}
       <div className="nav-section">
         <div className="nav-label">{t('nav.workspace')}</div>
         <Button variant="ghost" className={`nav-item ${page === 'documents' ? 'active' : ''}`} onClick={() => onNavigate('documents')}><Icon name="files"/><span>Documents</span></Button>
@@ -367,19 +374,21 @@ function DocumentDetails({ document, onClose }: { document: DocumentItem | null;
 }
 
 function DocumentsPage({
+  workspaceCode,
   documentsError,
   documents,
   setDocuments,
   selected,
   setSelected,
 }: {
+  workspaceCode?: string
   documentsError: boolean
   documents: DocumentItem[]
   setDocuments: React.Dispatch<React.SetStateAction<DocumentItem[]>>
   selected: DocumentItem | null
   setSelected: (document: DocumentItem | null) => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [deleting, setDeleting] = useState<DocumentItem | null>(null)
   const [search, setSearch] = useState('')
   const [uploading, setUploading] = useState(false)
@@ -397,7 +406,7 @@ function DocumentsPage({
 
   try {
     // 把真正的 PDF 发送给后端
-    const result = await uploadDocument(file)
+    const result = await uploadDocument(file, workspaceCode)
 
     // 根据后端返回的数据创建文件记录
     const item = convertC1Document(
@@ -414,7 +423,7 @@ setSelected(item)
 } catch (error) {
   console.error('Failed to upload document:', error)
  const errorData = getApiErrorData(error)
-const errorMessage = localizeBackendMessage(getErrorMessage(errorData), t) ?? t('upload.failed')
+const errorMessage = localizeBackendMessage(getErrorMessage(errorData, locale), t) ?? t('upload.failed')
 
 alert(errorMessage)
 } finally {
@@ -431,7 +440,7 @@ alert(errorMessage)
   }
 
   try {
-    await deleteDocument(deleting.document_id)
+    await deleteDocument(deleting.document_id, workspaceCode)
 
     setDocuments((current) =>
       current.filter((document) => document.id !== deleting.id)
@@ -444,7 +453,7 @@ alert(errorMessage)
     setDeleting(null)
   } catch (error) {
     console.error('Failed to delete document:', error)
-    const errorMessage = localizeBackendMessage(getErrorMessage(getApiErrorData(error)), t)
+    const errorMessage = localizeBackendMessage(getErrorMessage(getApiErrorData(error), locale), t)
     alert(errorMessage ?? t('documents.deleteFailed'))
   }
 }
@@ -771,6 +780,7 @@ function ChatMockBanner() {
 }
 
 function ChatPage({
+  workspaceCode,
   conversation,
   visible,
   onNewConversation,
@@ -778,6 +788,7 @@ function ChatPage({
   readyDocumentCount,
   onOpenDocuments,
 }: {
+  workspaceCode?: string
   conversation: Conversation | null
   visible: boolean
   onNewConversation: () => void
@@ -785,7 +796,7 @@ function ChatPage({
   readyDocumentCount: number
   onOpenDocuments: () => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [restoreError, setRestoreError] = useState(false)
@@ -841,9 +852,9 @@ function ChatPage({
       const version = requestVersion.current
       if (initial) setRestoring(true)
       try {
-        const detail = await getChatSession(sessionId)
+        const detail = await getChatSession(sessionId, workspaceCode)
         const rows = await Promise.all(detail.questions.map(async (question, index): Promise<Message[]> => {
-          const execution = await getChatExecution(sessionId, question.question_id)
+          const execution = await getChatExecution(sessionId, question.question_id, workspaceCode)
           const pending = ['RUNNING', 'CANCELLING'].includes(execution.execution_status)
           if (pending && !stopped && timer === undefined) {
             timer = window.setTimeout(() => { timer = undefined; void restore(false) }, 1000)
@@ -887,10 +898,10 @@ function ChatPage({
   function cancelFollowup(sessionId: string, questionId: string) {
     const controller = activeChatRequest.current
     const confirm = async () => {
-      let execution = await cancelChatExecution(sessionId, questionId)
+      let execution = await cancelChatExecution(sessionId, questionId, workspaceCode)
       while (execution.execution_status === 'CANCELLING' && !controller?.signal.aborted) {
         await new Promise(resolve => window.setTimeout(resolve, 500))
-        if (!controller?.signal.aborted) execution = await getChatExecution(sessionId, questionId)
+        if (!controller?.signal.aborted) execution = await getChatExecution(sessionId, questionId, workspaceCode)
       }
       if (execution.execution_status !== 'CANCELLED' || execution.retryable !== true) return false
       controller?.abort()
@@ -916,7 +927,7 @@ function ChatPage({
     activeChatRequest.current = controller
     setLoading(true); setCitationMessageId(null); setSelectedCitation(1)
     try {
-      const result = await sendChatMessage(followup ?? { message: question, session_id: conversation!.session_id }, controller.signal)
+      const result = await sendChatMessage(followup ?? { message: question, session_id: conversation!.session_id }, controller.signal, workspaceCode)
       await cancellation.current
       if (controller.signal.aborted) return
       const response = convertC5ChatResponse(result)
@@ -933,7 +944,7 @@ function ChatPage({
       if (controller.signal.aborted) return
       if (pendingId) throw error // Form owns errors so selections and IDs survive retry.
       onSetMessages(conversationId, current => [...current, {
-        id: Date.now(), role: 'assistant', body: getErrorMessage(getApiErrorData(error)) ?? automaticResponseContent.SYSTEM_ERROR.body,
+        id: Date.now(), role: 'assistant', body: getErrorMessage(getApiErrorData(error), locale) ?? automaticResponseContent.SYSTEM_ERROR.body,
         responseStatus: 'SYSTEM_ERROR', request: question,
       }])
     } finally {
@@ -1037,7 +1048,144 @@ function createSessionId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
+const workspacePreviewEnabled = mockChatEnabled && import.meta.env.VITE_WORKSPACE_PREVIEW === 'true'
+const workspaceStorageKey = 'policy-ai.workspace-code'
+
+const workspaceFormat = /^[a-z0-9][a-z0-9_-]{0,31}$/
+
+function WorkspaceEntry() {
+  const { locale } = useI18n()
+  const [workspace, setWorkspace] = useState(() => {
+    const saved = window.sessionStorage.getItem(workspaceStorageKey)?.trim().toLowerCase() ?? ''
+    return workspaceFormat.test(saved) ? saved : ''
+  })
+  const [input, setInput] = useState(workspace)
+  const [editing, setEditing] = useState(!workspace)
+  const [entryError, setEntryError] = useState<'required' | 'invalid' | null>(null)
+  const [pending, setPending] = useState<{ code: string; intent: 'enter' | 'create' } | null>(null)
+  const labels = locale === 'ko-KR'
+    ? {
+        title: '작업 공간 코드', entry: '작업 공간에 들어가기', enter: '들어가기',
+        change: '작업 공간 전환', cancel: '취소', required: '작업 공간 코드를 입력해 주세요.',
+        placeholder: '예: demo 또는 team-01', preview: '미리보기 · 예시 데이터',
+        guide: '팀에서 받은 코드를 입력하세요. 예시 문서를 보려면 demo를 사용하세요.',
+        invalid: '영문 또는 숫자로 시작하며, 영문·숫자·하이픈·밑줄을 최대 32자까지 사용할 수 있습니다.',
+        access: '별도 비밀번호는 설정하지 않습니다. 같은 코드를 아는 사람은 문서와 대화를 공유합니다.',
+        create: '새 작업 공간', confirmEnter: '코드 확인', confirmCreate: '새 작업 공간 코드 확인',
+        enterHint: '입력한 코드로 들어갑니다. 문서가 보이지 않으면 팀에서 받은 코드와 같은지 확인하세요.',
+        createHint: '다른 팀이 쓰지 않는 코드를 사용하세요. 같은 코드가 이미 사용 중이면 기존 작업 공간이 열립니다.',
+        confirm: '이 코드 사용', back: '돌아가서 수정',
+      }
+    : {
+        title: '工作区代码', entry: '进入工作区', enter: '进入',
+        change: '切换工作区', cancel: '取消', required: '请输入工作区代码。',
+        placeholder: '例如 demo 或 team-01', preview: '预览 · 示例数据',
+        guide: '输入团队提供的代码。想查看示例文档，可以输入 demo。',
+        invalid: '工作区代码须以字母或数字开头，最多 32 位，可包含字母、数字、连字符和下划线。',
+        access: '无需设置密码。知道同一代码的人会共享该工作区的文档和会话。',
+        create: '新建工作区', confirmEnter: '确认工作区代码', confirmCreate: '确认新工作区代码',
+        enterHint: '将使用此代码进入。如果找不到预期的文档，请核对团队提供的代码。',
+        createHint: '请选一个其他团队未使用的代码。如果代码已被使用，会进入已有工作区。',
+        confirm: '使用此代码', back: '返回修改',
+      }
+
+  const continueWith = (intent: 'enter' | 'create') => {
+    const code = input.trim().toLowerCase()
+    if (!workspaceFormat.test(code)) {
+      setEntryError(code ? 'invalid' : 'required')
+      return
+    }
+    setPending({ code, intent })
+  }
+
+  const entryForm = editing && (
+    <main className="workspace-entry">
+      <div className="workspace-entry-language"><LanguageSwitcher /></div>
+      <section className="workspace-entry-card" aria-labelledby="workspace-entry-title">
+        <header className="workspace-entry-heading">
+          <span className="workspace-entry-icon" aria-hidden="true"><Icon name="files" size={34} /></span>
+          <h1 id="workspace-entry-title">{pending
+            ? (pending.intent === 'create' ? labels.confirmCreate : labels.confirmEnter)
+            : (workspace ? labels.change : labels.entry)}</h1>
+          {mockChatEnabled && <p>{labels.preview}</p>}
+        </header>
+        {pending ? (
+          <div className="workspace-entry-form">
+            <p className="workspace-entry-code">{pending.code}</p>
+            <p>{pending.intent === 'create' ? labels.createHint : labels.enterHint}</p>
+            <div className="workspace-entry-actions">
+              <Button type="button" onClick={() => setPending(null)}>{labels.back}</Button>
+              <Button type="button" variant="primary" onClick={() => {
+                window.sessionStorage.setItem(workspaceStorageKey, pending.code)
+                setWorkspace(pending.code)
+                setPending(null)
+                setEditing(false)
+              }}>{labels.confirm}</Button>
+            </div>
+          </div>
+        ) : (
+          <form className="workspace-entry-form" noValidate onSubmit={(event) => {
+            event.preventDefault()
+            continueWith('enter')
+          }}>
+            <label htmlFor="workspace-code">{labels.title}</label>
+            <input
+              id="workspace-code"
+              className="workspace-entry-input"
+              value={input}
+              placeholder={labels.placeholder}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              aria-invalid={entryError !== null}
+              aria-describedby={entryError ? 'workspace-code-guide workspace-code-error' : 'workspace-code-guide'}
+              onChange={(event) => {
+                setInput(event.target.value)
+                setEntryError(null)
+              }}
+            />
+            <p id="workspace-code-guide">{labels.guide}</p>
+            {entryError && <p id="workspace-code-error" role="alert">{labels[entryError]}</p>}
+            <p className="workspace-entry-note">{labels.access}</p>
+            <div className="workspace-entry-actions">
+              {workspace && <Button type="button" variant="ghost" onClick={() => setEditing(false)}>{labels.cancel}</Button>}
+              <Button type="button" onClick={() => continueWith('create')}>{labels.create}</Button>
+              <Button type="submit" variant="primary">{labels.enter}</Button>
+            </div>
+          </form>
+        )}
+      </section>
+    </main>
+  )
+
+  return (
+    <>
+      {entryForm}
+      {workspace && (
+        <div style={{ display: editing ? 'none' : 'contents' }}>
+          <PolicyApp key={workspace} workspaceCode={workspace} workspaceControls={(
+            <div className="nav-section">
+              {mockChatEnabled && <p className="nav-label">{labels.preview}</p>}
+              <p className="break-all">{labels.title} · {workspace}</p>
+              <Button type="button" onClick={() => {
+                setInput(workspace)
+                setEntryError(null)
+                setEditing(true)
+              }}>{labels.change}</Button>
+            </div>
+          )} />
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function App() {
+  return mockChatEnabled && !workspacePreviewEnabled ? <PolicyApp /> : <WorkspaceEntry />
+}
+
+function PolicyApp({ workspaceCode, workspaceControls }: { workspaceCode?: string; workspaceControls?: React.ReactNode }) {
   const { t } = useI18n()
   const [page, setPage] = useState<Page>(mockChatEnabled ? 'chat' : 'documents')
   const [documents, setDocuments] = useState<DocumentItem[]>([])
@@ -1053,7 +1201,7 @@ export default function App() {
   const request = ++documentsRequest.current
   const version = documentsVersion.current
   try {
-    const apiDocuments = await getDocuments()
+    const apiDocuments = await getDocuments(workspaceCode)
 
     const converted = apiDocuments.map((doc) =>
   convertC1Document(
@@ -1090,7 +1238,7 @@ useEffect(() => {
   useEffect(() => {
     if (mockChatEnabled) return
     let stopped = false
-    getChatSessions().then(sessions => {
+    getChatSessions(workspaceCode).then(sessions => {
       if (stopped || !sessions.length) return
       const restored = sessions.map((session, index): Conversation => ({
         id: -(index + 1), session_id: session.session_id, title: session.title ?? '',
@@ -1125,7 +1273,7 @@ useEffect(() => {
   const deleteConversation = async (target: Conversation) => {
     const conversationId = target.id
     if (!mockChatEnabled && (target.persisted || target.messages.length)) {
-      await deleteChatSession(target.session_id)
+      await deleteChatSession(target.session_id, workspaceCode)
     }
     const replacement: Conversation = { id: Date.now(), session_id: createSessionId(), title: '', updatedAt: '', messages: [], isUntitled: true }
     setConversations(current => {
@@ -1148,10 +1296,12 @@ useEffect(() => {
         onSelectConversation={setSelectedConversationId}
         onNewConversation={newConversation}
         onDeleteConversation={deleteConversation}
+        workspaceControls={workspaceControls}
       />
 
       {page === 'documents' && (
         <DocumentsPage
+          workspaceCode={workspaceCode}
           documentsError={documentsError}
           documents={documents}
           setDocuments={updateDocuments}
@@ -1164,6 +1314,7 @@ useEffect(() => {
         return (
           <div key={conversation.id} style={{ display: visible ? 'contents' : 'none' }}>
             <ChatPage
+              workspaceCode={workspaceCode}
               conversation={conversation}
               visible={visible}
               onNewConversation={newConversation}
