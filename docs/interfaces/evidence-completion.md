@@ -133,3 +133,22 @@ existing accepted quantities compatible with the new guard without modifying
 answers, source text or stored citations. This is a bounded validator, not
 universal legal entailment. Offline fixture replay is not a new real-model
 validation and does not replace frozen r02 or formal evaluation.
+
+
+### PR #105 review safeguards
+
+ASCII unit tokens must end at a unit boundary, including range normalization;
+unsupported suffixes such as lbs cannot acquire litre conversion. Joint totals
+and per-item allowances keep distinct distribution semantics. Explicit per-item
+rules may still be answered for individual named items.
+
+Completion and linked-purpose checks share the same unambiguous article-owner
+parser. Detection of additional Chinese article headings includes hundreds even
+when their ordinals are outside the supported association range; uncertainty
+never authorizes inheritance. Full source metadata/hash validation remains in
+the completion path; retrieved SearchHit text shares ownership validation.
+
+Calendar-date paraphrases compare a complete valid date and its explicit event
+(effective/publication), on the existing per-citation boundary. They do not allow
+invented dates, exchanged month/day, negative dates or event negation. Other
+non-measure numbers retain the conservative source-span check.

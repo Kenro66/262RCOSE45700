@@ -12,8 +12,9 @@ from datetime import date
 from difflib import SequenceMatcher
 
 from ..citation import Evidence, _conclusion_units
-from ..evidence_completion import _article_body, _local_references
+from ..evidence_completion import _article_body, _article_owner, _local_references
 from ..measurements import metric_value
+from ..numeric_equivalence import quantity_distribution
 from .conditions import comparison_policy_countries
 
 NUMBER = r"(?:(?:(?<![0-9.])[+\-−])?\d+(?:\.\d+)?(?:万|만)?|[零〇一二两三四五六七八九十百千万]+|열두|열한|열|스물|[일이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|한|두|세|네)"
@@ -23,7 +24,7 @@ UNIT = {
     "个": "count", "件": "count", "개": "count", "支": "stick", "瓶": "bottle", "병": "bottle",
     "美元": "usd", "달러": "usd", "usd": "usd", "韩元": "krw", "원": "krw", "元": "cny",
 }
-MEASURE = re.compile(r"(?P<value>" + NUMBER + r")\s*(?P<unit>" + "|".join(sorted(UNIT, key=len, reverse=True)) + r")", re.I)
+MEASURE = re.compile(r"(?P<value>" + NUMBER + r")\s*(?P<unit>" + "|".join(sorted(UNIT, key=len, reverse=True)) + r")(?![a-z])", re.I)
 PERIOD = {"天": "day", "日": "day", "周": "week", "星期": "week", "个月": "month", "月": "month", "年": "year",
           "일": "day", "주": "week", "개월": "month", "월": "month", "년": "year"}
 FREQUENCY = re.compile(
@@ -245,7 +246,7 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
     # Comparison-only expansion of an explicit inclusive range. The displayed
     # source remains unchanged; both endpoints acquire the same item and unit.
     units = '|'.join(sorted(UNIT, key=len, reverse=True))
-    ranged = re.sub(r'(\d+(?:\.\d+)?)(?:('+units+r'))?(?:-|–|—|至|到|~|～)(\d+(?:\.\d+)?)(\s*(?:'+units+r'))',
+    ranged = re.sub(r'(\d+(?:\.\d+)?)(?:('+units+r'))?(?:-|–|—|至|到|~|～)(\d+(?:\.\d+)?)(\s*(?:'+units+r'))(?![a-z])',
                     lambda m: m[1]+(m[2] or m[4])+'以上'+m[3]+m[4]+'以下', compact(text))
     for clause in clauses(ranged):
         end = 0
@@ -269,7 +270,9 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
                 local = re.sub(r'^(?:이상|이하|以上|以下)', '', local)
             local_match = MEASURE.search(local)
             assert local_match is not None
-            result.extend(({**atom, 'relation': constraint_relation(local, local_match.start(), local_match.end())}, subjects)
+            distribution = quantity_distribution(prefix, subjects)
+            result.extend(({**atom, 'relation': constraint_relation(local, local_match.start(), local_match.end()),
+                            **({'distribution': distribution} if distribution else {})}, subjects)
                           for atom in limits(match.group()))
             local_subjects = subjects
             previous_subjects = list(dict.fromkeys(previous_subjects + subjects))
@@ -745,7 +748,8 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
                     if named:
                         groups = {(c['chunk_id'], c['source_unit']) for c in checks
                                   if c['evidence_id'] == eid and not c.get('binding_error')
-                                  and any(atom in c['required_limits'] and any(
+                                  and any(any(_same_limit(required, atom, c.get('required_subjects', []), names)
+                                              for required in c['required_limits']) and any(
                                       same_subject(a, b) for a in names for b in c.get('required_subjects', []))
                                       for atom, names in bindings if atom['kind'] == 'measure')}
                         prior = contexts.get(eid, []) if groups & context_groups.get(eid, set()) else []
@@ -763,7 +767,7 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         if isinstance(required_subjects, str):
             required_subjects = [required_subjects] if required_subjects else []
         absent = [atom for atom in check["required_limits"] if not required_subjects or not all(
-            any(atom == found and any(same_subject(required, name) for name in names)
+            any(_same_limit(atom, found, required_subjects, names) and any(same_subject(required, name) for name in names)
                 for found, names in present) for required in required_subjects)]
         if not check.get('required_for_question', True):
             absent = []
@@ -817,10 +821,12 @@ def _audited_conditions(question: str, evidence: list[Evidence], audit: dict, kn
         active = applicable_units(item.hit.text, question)
         if not active:
             continue
-        parsed = _article_body(item.hit.text)
+        parsed = _article_owner(item.hit.text)
+        if parsed is None and _article_body(item.hit.text) is not None:
+            continue
         linked = item.hit.chunk_id in core_ids
         for core in cores:
-            owner = _article_body(core.hit.text)
+            owner = _article_owner(core.hit.text)
             if parsed and owner and item.hit.document_id == core.hit.document_id and parsed[0] == owner[0]:
                 linked |= owner[1] in _local_references(parsed[2], parsed[0])
                 linked |= parsed[1] in _local_references(owner[2], owner[0])
@@ -983,3 +989,13 @@ def _normalized_checks(checks: list[dict]) -> list[dict]:
     return [{**check, "required_limits": [
         {"relation": "max", **atom} if atom["kind"] in {"measure", "frequency"} else atom
         for atom in check["required_limits"]]} for check in checks]
+
+
+
+def _same_limit(required: dict, found: dict, required_names, found_names) -> bool:
+    left, right = required.get("distribution"), found.get("distribution")
+    if left != right and not (left == "each" and right is None and len(found_names) == 1
+                             or left is None and right == "each" and len(required_names) == 1):
+        return False
+    return left != "ambiguous" and ({k:v for k,v in required.items() if k != "distribution"}
+                                    == {k:v for k,v in found.items() if k != "distribution"})

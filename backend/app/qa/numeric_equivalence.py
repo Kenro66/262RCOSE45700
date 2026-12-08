@@ -11,7 +11,7 @@ UNITS = {"元人民币":"cny", "人民币":"cny", "위안":"cny", "rmb":"cny", "
          "周岁":"age", "岁":"age", "세":"age", "毫升":"ml", "밀리리터":"ml", "ml":"ml",
          "升":"l", "리터":"l", "l":"l", "个":"count", "件":"count", "개":"count", "支":"stick", "개비":"stick", "瓶":"bottle", "병":"bottle",
          "克":"g", "그램":"g", "g":"g", "千克":"kg", "킬로그램":"kg", "kg":"kg"}
-LITERAL = re.compile(r"(?<![0-9零〇一二两三四五六七八九十百千万亿兆일이삼사오육칠팔구십백천])(?P<sign>[+−-]|负|正|마이너스)?(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")", re.I)
+LITERAL = re.compile(r"(?<![0-9零〇一二两三四五六七八九十百千万亿兆일이삼사오육칠팔구십백천])(?P<sign>[+−-]|负|正|마이너스)?(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")(?![a-z])", re.I)
 OBJECTS = {"baggage":r"行李物品|휴대품|휴대물품", "minor":r"未成年人|미성년자", "device":r"设备|装置|烟具|장비|기기",
            "liquid":r"烟液|액상|액체", "postal":r"寄递物品|우편물", "cash":r"现金|현금", "cartridge":r"烟弹|카트리지|팟",
            "cigarette":r"香烟|卷烟|(?<!전자)담배", "cigar":r"雪茄|시가", "tobacco":r"烟丝|잎담배", "perfume":r"香水|향수", "alcohol":r"酒精饮料|酒类|주류|술"}
@@ -70,7 +70,7 @@ def validation_text(text: str) -> str:
     text = re.sub(r"(\d+(?:\.\d+)?)(?:万|만)(?=元|원|위안)",
                   lambda m: format(Decimal(m[1]) * 10000, "f"), text)
     units = "|".join(sorted(UNITS, key=len, reverse=True))
-    return re.sub(r"(?<![\d.−-])(\d+(?:\.\d+)?)(?:" + r"(" + units + r"))?(?:-|–|—|至|到|~|～)(\d+(?:\.\d+)?)(" + units + r")",
+    return re.sub(r"(?<![\d.−-])(\d+(?:\.\d+)?)(?:" + r"(" + units + r"))?(?:-|–|—|至|到|~|～)(\d+(?:\.\d+)?)(" + units + r")(?![a-z])",
                   lambda m: m[1] + (m[2] or m[4]) + "以上" + m[3] + m[4] + "以下", text)
 
 def literals(text: str) -> list[dict]:
@@ -115,13 +115,13 @@ def literals(text: str) -> list[dict]:
             canonical, unit = metric_value(str(value), unit)
             value = Decimal(canonical)
         found.append({"value":value,"unit":unit,"bound":bound,
-                      "objects":objects,"role":role,"notation":m["num"],
+                      "objects":objects,"role":role,"distribution": quantity_distribution(context[:m.start()-start], objects),"notation":m["num"],
                       "start":m.start(),"end":m.end(),"number_end":m.end("num"),"context":context,
                       "nominal":bound == "eq" and _nominal_fragment(context, m.start()-start, m.end()-start),
                       "object_options": ([{k for k,p in OBJECTS.items() if re.search(p,part)}
                                           for part in re.split(r"或者|또는|혹은",context)]
                                          if re.search(r"或者|또는|혹은", context) and len(list(LITERAL.finditer(context))) == 1 else [objects])})
-    return found + frequency_literals(text)
+    return found + frequency_literals(text) + date_literals(text)
 
 
 def equivalent_annotation_tail(text: str, match: re.Match, value: Decimal, tail: str) -> str:
@@ -187,7 +187,8 @@ def equivalent(candidate: dict, sources: list[dict]) -> bool:
                and (candidate["bound"] == s["bound"] or (
                    candidate.get("nominal") and candidate["notation"] == s["notation"]))
                and candidate["role"] == s["role"]
-               and (all(option in s.get("object_options", [s["objects"]]) for option in candidate.get("object_options", [candidate["objects"]])) or not candidate["objects"])]
+               and _distribution_supported(candidate, s)
+               and _objects_supported(candidate, s)]
     if candidate["objects"]:
         return bool(matches)
     # An omitted item can refer to a single unambiguous unit-bearing rule.
@@ -321,4 +322,53 @@ def frequency_literals(text: str) -> list[dict]:
                        "notation": match[0], "start": match.start(), "end": match.end(),
                        "number_end": match.end(), "context": match[0], "nominal": False,
                        "object_options": [objects]})
+    return result
+
+
+
+def quantity_distribution(text: str, objects) -> str | None:
+    """Joint caps and per-item caps are different rules, not interchangeable words."""
+    names = {part for name in objects for part in re.split(r"和|与|及|、", name) if part}
+    if len(names) < 2:
+        return None
+    total = bool(re.search(r"合计|总共|总量|합계|총량", text))
+    each = bool(re.search(r"各|每种|각각|각품목", text))
+    return "ambiguous" if total and each else "total" if total else "each" if each else None
+
+
+def _distribution_supported(candidate: dict, source: dict) -> bool:
+    left, right = candidate.get("distribution"), source.get("distribution")
+    return left == right and left != "ambiguous" or (
+        left is None and right == "each" and len(candidate["objects"]) == 1)
+
+
+def _objects_supported(candidate: dict, source: dict) -> bool:
+    return (candidate["unit"] == source["unit"] == "date" and candidate["objects"] == {"date:unspecified"}) or (not candidate["objects"] or all(option in source.get("object_options", [source["objects"]])
+            for option in candidate.get("object_options", [candidate["objects"]])) or (
+        source.get("distribution") == "each" and len(candidate["objects"]) == 1
+        and candidate["objects"].issubset(source["objects"])))
+
+
+def date_literals(text: str) -> list[dict]:
+    """Compare complete calendar dates and their explicit event, never a bag of digits."""
+    from datetime import date
+
+    result = []
+    for match in re.finditer(r"(?<![\d+−负-])(?P<y>\d{4})(?:年|년)(?P<m>\d{1,2})(?:月|월)(?P<d>\d{1,2})(?:日|일)", text):
+        try:
+            value = date(int(match['y']), int(match['m']), int(match['d']))
+        except ValueError:
+            continue
+        start = max(text.rfind(mark, 0, match.start()) for mark in "，,；;。!?") + 1
+        ends = [p for mark in "，,；;。!?" if (p := text.find(mark, match.end())) >= 0]
+        context = text[start:min(ends) if ends else len(text)]
+        effective = bool(re.search(r"生效|施行|实施|시행|발효", context))
+        published = bool(re.search(r"发布|公布|공포|발표", context))
+        event = "effective" if effective and not published else "published" if published and not effective else "unspecified"
+        before, after = text[start:match.start()], text[match.end():]
+        denied = re.search(r"不是|并非|不在|非$|아닌|아니$", before[-8:]) or re.match(r"(?:起|부터)?(?:不|未)|(?:이|가)?아[니닌닙]", after)
+        result.append({"value": Decimal(value.strftime('%Y%m%d')), "unit": "date", "bound": None if denied else "eq",
+                       "objects": {"date:" + event}, "object_options": [{"date:" + event}], "role": None,
+                       "notation": match[0], "nominal": False, "context": context,
+                       "start": match.start(), "end": match.end(), "number_end": match.end()})
     return result

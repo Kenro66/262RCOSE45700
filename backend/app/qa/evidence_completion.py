@@ -307,7 +307,7 @@ async def complete_evidence(initial: Sequence[SearchHit], *, load_chunks_fn: Chu
 # This is a source association, never automatic inheritance of legal effects.
 # Only an explicit local article-reference construction opens an edge; the
 # existing applicability/evidence audit must still evaluate the original rule.
-_ZH_ARTICLE = r"第([一二三四五六七八九十0-9]+)条"
+_ZH_ARTICLE = r"第([零〇一二两三四五六七八九十百千万0-9]+)条"
 _KO_ARTICLE = r"제([0-9]+)조"
 
 
@@ -359,10 +359,10 @@ def _local_references(body: str, language: str) -> set[int]:
     return {v for v in values if v is not None} if all(v is not None for v in values) else set()
 
 
-def _reference_source(chunk: Chunk) -> tuple[str, int, str] | None:
-    parsed = _article_body(chunk.text)
-    heading = _article_body(chunk.section_title or "")
-    if parsed is None or heading is None or parsed[:2] != heading[:2] or chunk.language != parsed[0]:
+
+def _article_owner(text: str) -> tuple[str, int, str] | None:
+    parsed = _article_body(text)
+    if parsed is None:
         return None
     # A chunk containing a second article cannot supply an unambiguous owner.
     article = _ZH_ARTICLE if parsed[0] == "zh" else _KO_ARTICLE
@@ -370,6 +370,14 @@ def _reference_source(chunk: Chunk) -> tuple[str, int, str] | None:
     allowed = ({local.start("refs") + m.start() for m in re.finditer(article, local["refs"])}
                if local is not None else set())
     if any(m.start() not in allowed for m in re.finditer(article, parsed[2])):
+        return None
+    return parsed
+
+
+def _reference_source(chunk: Chunk) -> tuple[str, int, str] | None:
+    parsed = _article_owner(chunk.text)
+    heading = _article_body(chunk.section_title or "")
+    if parsed is None or heading is None or parsed[:2] != heading[:2] or chunk.language != parsed[0]:
         return None
     if chunk.content_hash is not None and chunk.content_hash != "sha256:" + hashlib.sha256(chunk.text.encode("utf-8")).hexdigest():
         return None
