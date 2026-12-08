@@ -152,3 +152,19 @@ Calendar-date paraphrases compare a complete valid date and its explicit event
 (effective/publication), on the existing per-citation boundary. They do not allow
 invented dates, exchanged month/day, negative dates or event negation. Other
 non-measure numbers retain the conservative source-span check.
+
+
+### PR #105 second-review closure
+
+The shared distribution matcher normalizes verified joint-total and per-item
+wording, including 总计/一共 and 分别/各自. Currency units and adjacent currency
+qualifiers are resolved by one grammar shared with completeness; explicit HKD
+cannot be silently interpreted as CNY, conflicting/unknown labels abstain, and
+no exchange-rate conversion is performed.
+
+Calendar assertions bind each date to its neighbouring explicit event and
+polarity, distinguishing publication, effect, repeal and expiry. A cut-off claim
+such as 截至…尚未生效 does not establish an effective date. A bare date cannot
+borrow a negative or cut-off event. Multiple dates in one sentence retain their
+own predicates. Unproven event wording falls back to the original source-span
+check; these bounded rules do not promise universal paraphrase recognition.

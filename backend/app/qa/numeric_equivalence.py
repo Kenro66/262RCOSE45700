@@ -11,6 +11,13 @@ UNITS = {"元人民币":"cny", "人民币":"cny", "위안":"cny", "rmb":"cny", "
          "周岁":"age", "岁":"age", "세":"age", "毫升":"ml", "밀리리터":"ml", "ml":"ml",
          "升":"l", "리터":"l", "l":"l", "个":"count", "件":"count", "개":"count", "支":"stick", "개비":"stick", "瓶":"bottle", "병":"bottle",
          "克":"g", "그램":"g", "g":"g", "千克":"kg", "킬로그램":"kg", "kg":"kg"}
+# Shared currency grammar: a trailing qualifier is part of the unit, not prose.
+CURRENCY_UNITS = {"元人民币":"cny", "元人民幣":"cny", "人民币":"cny", "人民幣":"cny", "元":"cny",
+                  "rmb":"cny", "cny":"cny", "위안":"cny", "元港币":"hkd", "元港幣":"hkd",
+                  "港币":"hkd", "港幣":"hkd", "港元":"hkd", "hkd":"hkd", "홍콩달러":"hkd",
+                  "美元":"usd", "usd":"usd", "달러":"usd", "韩元":"krw", "원":"krw", "krw":"krw"}
+UNITS.update(CURRENCY_UNITS)
+_CURRENCY_LABEL = "|".join(sorted((k for k in CURRENCY_UNITS if k not in {"元", "원"}), key=len, reverse=True))
 LITERAL = re.compile(r"(?<![0-9零〇一二两三四五六七八九十百千万亿兆일이삼사오육칠팔구십백천])(?P<sign>[+−-]|负|正|마이너스)?(?P<num>"+NUM+r")(?P<unit>"+"|".join(sorted(UNITS,key=len,reverse=True))+r")(?![a-z])", re.I)
 OBJECTS = {"baggage":r"行李物品|휴대품|휴대물품", "minor":r"未成年人|미성년자", "device":r"设备|装置|烟具|장비|기기",
            "liquid":r"烟液|액상|액체", "postal":r"寄递物品|우편물", "cash":r"现金|현금", "cartridge":r"烟弹|카트리지|팟",
@@ -92,6 +99,8 @@ def literals(text: str) -> list[dict]:
             tail = tail[annotation.end():]  # Only the same explicit currency alias.
         if value is not None:
             tail = equivalent_annotation_tail(text, m, value, tail)
+        if m["unit"].lower() in CURRENCY_UNITS:
+            before = re.sub(r"(?<![a-z])(?:" + _CURRENCY_LABEL + r")$", "", before)
         bound = comparison(before, tail[:24])
         objects = literal_object(context, m.start()-start, m.end()-start)
         previous = [a for a in found if a["end"] <= m.start() and a["start"] >= start]
@@ -110,7 +119,10 @@ def literals(text: str) -> list[dict]:
         role_start=max(text.rfind(mark,0,m.start()) for mark in "；;。!?！？")+1
         roles=[(match.start(),key) for key,pattern in ROLES.items() for match in re.finditer(pattern,text[role_start:m.start()])]
         role=max(roles)[1] if roles else None
-        unit = UNITS[m["unit"].lower()]
+        unit_text = m["unit"].lower()
+        unit = resolve_currency(text, m.start(), m.end(), unit_text)
+        if unit is None:
+            value, unit = None, "unresolved_currency"
         if value is not None:
             canonical, unit = metric_value(str(value), unit)
             value = Decimal(canonical)
@@ -331,9 +343,22 @@ def quantity_distribution(text: str, objects) -> str | None:
     names = {part for name in objects for part in re.split(r"和|与|及|、", name) if part}
     if len(names) < 2:
         return None
-    total = bool(re.search(r"合计|总共|总量|합계|총량", text))
-    each = bool(re.search(r"各|每种|각각|각품목", text))
-    return "ambiguous" if total and each else "total" if total else "each" if each else None
+    total = bool(re.search(r"合计|总计|总共|一共|总量|합계|총량", text))
+    each = bool(re.search(r"各自|各|分别|每种|각각|각품목", text))
+    if total or each:
+        return "ambiguous" if total and each else "total" if total else "each"
+    if re.search(r"或者|或|또는|혹은", text):
+        return None  # Product alternatives are not a joint list of separately carried items.
+    # Do not equate two unrecognized distribution phrases merely because both
+    # missed the vocabulary. Preserve their remaining source wording instead.
+    remainder = text
+    for pattern in (*OBJECTS.values(), *ROLES.values()):
+        remainder = re.sub(pattern, "", remainder)
+    remainder = re.sub(r"^(?:第[零〇一二两三四五六七八九十百千万0-9]+条|제[0-9]+조)", "", remainder)
+    for pattern in PREFIX.values():
+        remainder = re.sub(r"(?:" + pattern + r")$", "", remainder)
+    remainder = re.sub(r"以及|和|与|及|、|와|과|및|[\s:：]", "", remainder)
+    return "source_wording:" + remainder
 
 
 def _distribution_supported(candidate: dict, source: dict) -> bool:
@@ -343,32 +368,88 @@ def _distribution_supported(candidate: dict, source: dict) -> bool:
 
 
 def _objects_supported(candidate: dict, source: dict) -> bool:
-    return (candidate["unit"] == source["unit"] == "date" and candidate["objects"] == {"date:unspecified"}) or (not candidate["objects"] or all(option in source.get("object_options", [source["objects"]])
+    return (candidate["unit"] == source["unit"] == "date" and candidate["objects"] == {"date:unspecified"}
+            and any(o.endswith(":at:positive") for o in source["objects"])) or (not candidate["objects"] or all(option in source.get("object_options", [source["objects"]])
             for option in candidate.get("object_options", [candidate["objects"]])) or (
         source.get("distribution") == "each" and len(candidate["objects"]) == 1
         and candidate["objects"].issubset(source["objects"])))
 
 
+
+def _currency_hint(fragment: str, *, before: bool) -> str | None:
+    terms = _CURRENCY_LABEL
+    fragment = re.sub(r"(?:不超过|最多|至多|至少|限额为?|최대|최소)$", "", fragment) if before else fragment.lstrip("(")
+    match = re.search(r"(?<![a-z])(?:" + terms + r")$", fragment) if before else re.match(r"(?:" + terms + r")(?![a-z])", fragment)
+    if match:
+        return CURRENCY_UNITS[match[0]]
+    unknown = re.search(r"[\u3400-\u9fff]{1,6}(?:币|幣|元)$", fragment) if before else re.match(r"[\u3400-\u9fff]{1,6}(?:币|幣|元)", fragment)
+    latin = re.search(r"[a-z]+$", fragment) if before else re.match(r"[a-z]+", fragment)
+    return "unknown" if unknown or latin else None
+
+
+def resolve_currency(text: str, start: int, end: int, unit: str) -> str | None:
+    """Bind explicit adjacent prefix/suffix currency labels; never exchange currencies."""
+    if unit not in CURRENCY_UNITS:
+        return UNITS[unit]
+    hints = {hint for hint in (_currency_hint(text[:start], before=True),
+                              _currency_hint(text[end:], before=False)) if hint is not None}
+    if "unknown" in hints or len(hints) > 1:
+        return None
+    if unit == "元" and hints:
+        return next(iter(hints))
+    return CURRENCY_UNITS[unit] if not hints or hints == {CURRENCY_UNITS[unit]} else None
+
+
+_DATE_EVENT = r"生效|施行|实施|公布|发布|废止|失效|시행|발효|공포|발표|폐지"
+_DATE_MODIFIER = r"不是|并非|尚未|仍未|未|不|已经|正式|已|将|起|自|于|为|是|为止|[:：]|부터|은|는|이|가"
+
+
+def _date_event(before: str, after: str, has_next: bool) -> str | None:
+    prefix = re.search(r"(?P<event>" + _DATE_EVENT + r")(?:日期|时间|日|일)?(?P<qual>(?:" + _DATE_MODIFIER + r")*)$", before)
+    suffix = re.match(r"(?P<qual>(?:" + _DATE_MODIFIER + r")*)(?P<event>" + _DATE_EVENT + r")", after)
+    if suffix and has_next and re.fullmatch(r"(?:日期|时间|日|일)(?:为|是|은|는|[:：])?", after[suffix.end():]):
+        suffix = None  # This label introduces the next date, not the current one.
+    events = set()
+    names = {"生效":"effective", "施行":"effective", "实施":"effective", "시행":"effective", "발효":"effective",
+             "公布":"published", "发布":"published", "공포":"published", "발표":"published",
+             "废止":"repealed", "폐지":"repealed", "失效":"expired"}
+    for match, context in ((prefix, before), (suffix, after)):
+        if match is None:
+            continue
+        qualifier = context[max(0, match.start()-4):match.start()] + match['qual']
+        tail = after if match is prefix else after[match.end():]
+        denied = bool(re.search(r"不是|并非|尚未|仍未|未|不|非$", qualifier)
+                      or re.match(r"(?:이|가)?아[니닌닙]|하지않", tail))
+        relation = "as_of" if re.search(r"截至|截止至", before) else "at"
+        events.add(names[match['event']] + ":" + relation + (":negative" if denied else ":positive"))
+    if len(events) == 1:
+        return next(iter(events))
+    if not events and re.fullmatch(r"(?:(?:日期|时间)(?:是|为|[:：])?)?", before) and not after:
+        return "unspecified"
+    return None
+
+
 def date_literals(text: str) -> list[dict]:
-    """Compare complete calendar dates and their explicit event, never a bag of digits."""
+    """Bind each complete valid calendar date to its own event, relation and polarity."""
     from datetime import date
 
     result = []
-    for match in re.finditer(r"(?<![\d+−负-])(?P<y>\d{4})(?:年|년)(?P<m>\d{1,2})(?:月|월)(?P<d>\d{1,2})(?:日|일)", text):
+    matches = list(re.finditer(r"(?<![\d+−负-])(?P<y>\d{4})(?:年|년)(?P<m>\d{1,2})(?:月|월)(?P<d>\d{1,2})(?:日|일)", text))
+    for index, match in enumerate(matches):
         try:
             value = date(int(match['y']), int(match['m']), int(match['d']))
         except ValueError:
             continue
         start = max(text.rfind(mark, 0, match.start()) for mark in "，,；;。!?") + 1
         ends = [p for mark in "，,；;。!?" if (p := text.find(mark, match.end())) >= 0]
-        context = text[start:min(ends) if ends else len(text)]
-        effective = bool(re.search(r"生效|施行|实施|시행|발효", context))
-        published = bool(re.search(r"发布|公布|공포|발표", context))
-        event = "effective" if effective and not published else "published" if published and not effective else "unspecified"
-        before, after = text[start:match.start()], text[match.end():]
-        denied = re.search(r"不是|并非|不在|非$|아닌|아니$", before[-8:]) or re.match(r"(?:起|부터)?(?:不|未)|(?:이|가)?아[니닌닙]", after)
-        result.append({"value": Decimal(value.strftime('%Y%m%d')), "unit": "date", "bound": None if denied else "eq",
+        end = min(ends) if ends else len(text)
+        before = text[max(start, matches[index-1].end() if index else start):match.start()]
+        after = text[match.end():min(end, matches[index+1].start() if index+1 < len(matches) else end)]
+        event = _date_event(before, after, index+1 < len(matches) and matches[index+1].start() < end)
+        if event is None:
+            continue  # Unproven events retain the original conservative source-span check.
+        result.append({"value": Decimal(value.strftime('%Y%m%d')), "unit": "date", "bound": "eq",
                        "objects": {"date:" + event}, "object_options": [{"date:" + event}], "role": None,
-                       "notation": match[0], "nominal": False, "context": context,
+                       "notation": match[0], "nominal": False, "context": text[start:end],
                        "start": match.start(), "end": match.end(), "number_end": match.end()})
     return result

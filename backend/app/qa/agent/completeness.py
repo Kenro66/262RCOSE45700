@@ -14,7 +14,7 @@ from difflib import SequenceMatcher
 from ..citation import Evidence, _conclusion_units
 from ..evidence_completion import _article_body, _article_owner, _local_references
 from ..measurements import metric_value
-from ..numeric_equivalence import quantity_distribution
+from ..numeric_equivalence import CURRENCY_UNITS, quantity_distribution, resolve_currency
 from .conditions import comparison_policy_countries
 
 NUMBER = r"(?:(?:(?<![0-9.])[+\-−])?\d+(?:\.\d+)?(?:万|만)?|[零〇一二两三四五六七八九十百千万]+|열두|열한|열|스물|[일이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|다섯|여섯|일|이|삼|사|오|육|칠|팔|구|한|두|세|네)"
@@ -24,6 +24,7 @@ UNIT = {
     "个": "count", "件": "count", "개": "count", "支": "stick", "瓶": "bottle", "병": "bottle",
     "美元": "usd", "달러": "usd", "usd": "usd", "韩元": "krw", "원": "krw", "元": "cny",
 }
+UNIT.update(CURRENCY_UNITS)
 MEASURE = re.compile(r"(?P<value>" + NUMBER + r")\s*(?P<unit>" + "|".join(sorted(UNIT, key=len, reverse=True)) + r")(?![a-z])", re.I)
 PERIOD = {"天": "day", "日": "day", "周": "week", "星期": "week", "个月": "month", "月": "month", "年": "year",
           "일": "day", "주": "week", "개월": "month", "월": "month", "년": "year"}
@@ -103,8 +104,9 @@ def limits(text: str) -> list[dict[str, str]]:
     found = []
     for match in MEASURE.finditer(normalized):
         value = number(match["value"])
-        if value is not None:
-            value, unit = metric_value(value, UNIT[match['unit'].lower()])
+        unit = resolve_currency(normalized, match.start(), match.end(), match["unit"].lower())
+        if value is not None and unit is not None:
+            value, unit = metric_value(value, unit)
             found.append({"kind": "measure", "value": value, "unit": unit})
     for match in FREQUENCY.finditer(normalized):
         period: str | None
@@ -271,9 +273,13 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
             local_match = MEASURE.search(local)
             assert local_match is not None
             distribution = quantity_distribution(prefix, subjects)
+            resolved = resolve_currency(clause, match.start(), match.end(), match['unit'].lower())
+            measures = limits(match.group()) if resolved is not None else []
+            if resolved is not None and match['unit'].lower() in CURRENCY_UNITS:
+                measures = [{**atom, 'unit': resolved} for atom in measures]
             result.extend(({**atom, 'relation': constraint_relation(local, local_match.start(), local_match.end()),
                             **({'distribution': distribution} if distribution else {})}, subjects)
-                          for atom in limits(match.group()))
+                          for atom in measures)
             local_subjects = subjects
             previous_subjects = list(dict.fromkeys(previous_subjects + subjects))
             end = match.end()
