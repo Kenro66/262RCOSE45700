@@ -1,7 +1,8 @@
 """Bind the existing RAG APIs to the current asynchronous backend repository."""
 from __future__ import annotations
 
-from app.adapters.generation import capture_generation_models
+import threading
+from app.adapters.generation import capture_generation_models, generation_execution_limits
 from app.contracts import ChatResponse, ChatStatus
 
 
@@ -17,11 +18,15 @@ async def answer_question(question: str, session_id: str | None = None) -> ChatR
     async def complete_question(hits):
         return await complete_evidence(hits, question=question, load_chunks_fn=get_ready_chunk_sources)
 
-    with capture_generation_models() as models:
-        response = await answer(
+    cancelled = threading.Event()
+    try:
+        with capture_generation_models() as models, generation_execution_limits(cancelled=cancelled.is_set):
+            response = await answer(
             question, session_id,
             retrieve_fn=retrieve_question, get_documents_fn=get_documents,
             complete_evidence_fn=complete_question,
         )
+    finally:
+        cancelled.set()
     response.model_name = models[-1] if response.status == ChatStatus.ANSWERED and models else None
     return response

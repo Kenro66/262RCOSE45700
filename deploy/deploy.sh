@@ -112,7 +112,7 @@ sudo -n rsync -r --chmod=D755,F644 --exclude=index.html "$staging/" "$frontend_r
 sudo -n install -m 644 "$staging/index.html" "$frontend_root/index.html"
 sudo -n systemctl start nginx
 curl --fail --silent --max-time 15 http://127.0.0.1/ >/dev/null
-curl --fail --silent --max-time 15 http://127.0.0.1/api/documents |
+curl --fail --silent --max-time 15 -H 'X-Workspace-Code: demo' http://127.0.0.1/api/documents |
   .venv/bin/python -c 'import json,sys; sys.exit(0 if isinstance(json.load(sys.stdin), list) else 1)'
 printf 'Deployed commit %s; backend, database, webpage and /api proxy checked.\n' "$target_sha"
 printf 'Real PDF upload / model answer still require application acceptance testing.\n'

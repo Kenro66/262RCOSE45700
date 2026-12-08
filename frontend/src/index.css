@@ -376,3 +376,72 @@ blockquote { overflow-wrap: anywhere; position: relative; margin: 10px 0 0; padd
   .message-author { flex-wrap: wrap; }
   .user .message-wrap { max-width: calc(100% - 40px); }
 }
+
+/* Workspace entry and switch screen */
+.workspace-entry {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  gap: clamp(1rem, 4vh, 3rem);
+  padding: clamp(1rem, 4vw, 3rem);
+  background: #faf8f8;
+  color: #222025;
+}
+
+.workspace-entry-language { justify-self: end; }
+.workspace-entry-card {
+  align-self: center;
+  width: min(100%, 40rem);
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border: 1px solid #e6dddd;
+  border-top: .375rem solid #bd1833;
+  border-radius: 1.125rem;
+  background: #fff;
+  box-shadow: 0 .75rem 2rem #3810210d;
+}
+.workspace-entry-heading { margin-bottom: 1.75rem; text-align: center; }
+.workspace-entry-heading h1 { margin: .625rem 0 0; font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.25; font-weight: 750; }
+.workspace-entry-icon { display: inline-flex; padding: .875rem; border-radius: 1rem; background: #fff0f2; color: #ab1731; }
+.workspace-entry-form { display: grid; gap: .75rem; font-size: 1rem; line-height: 1.55; }
+.workspace-entry-form label { font-size: 1.0625rem; font-weight: 650; }
+.workspace-entry-form p, .workspace-entry-heading p { margin: 0; color: #57505a; }
+.workspace-entry-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .65rem .875rem;
+  border: 1px solid #92888e;
+  border-radius: .625rem;
+  background: #fff;
+  color: #222025;
+  font: inherit;
+}
+.workspace-entry-input:focus-visible, .workspace-entry .button:focus-visible { outline: 2px solid #a61530; outline-offset: 3px; }
+.workspace-entry-input[aria-invalid="true"] { border-color: #a61530; }
+.workspace-entry-form [role="alert"] { color: #a61530; font-weight: 650; }
+.workspace-entry-form .workspace-entry-note, .workspace-entry-form .workspace-entry-code {
+  padding: .75rem .875rem;
+  border-radius: .625rem;
+  background: #fff2f4;
+  color: #681528;
+  overflow-wrap: anywhere;
+}
+.workspace-entry-code { font-weight: 700; }
+.workspace-entry-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .625rem; margin-top: .625rem; }
+.workspace-entry-actions .button { min-height: 2.875rem; padding-inline: 1rem; font-size: 1rem; }
+@media (max-width: 34rem) {
+  .workspace-entry-actions .button { flex: 1 1 100%; }
+  .workspace-entry-actions .button-primary { order: -1; }
+}
+
+.workspace-entry-language .language-switcher .button {
+  min-height: 2.75rem;
+  padding-inline: .75rem;
+  color: #57505a;
+  font-size: .9375rem;
+}
+.workspace-entry-language .language-switcher .button.active { color: #a61530; }

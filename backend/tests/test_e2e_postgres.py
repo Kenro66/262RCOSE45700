@@ -122,7 +122,8 @@ async def test_postgres_e2e() -> None:
     # 2) 用單一 event loop 驅動 ASGI，上傳 3 份 PDF
     app = create_app(_fake_chunk_pages, _fake_embed)
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver",
+                                 headers={"X-Workspace-Code": "demo"}) as client:
         # /health（#4 契约）：真实连库成功 → 200 + 版本与 vector 扩展状态
         health = (await client.get("/health")).json()
         assert health["status"] == "ok"

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  ApiError, deleteDocument, getDocuments, sendChatMessage, uploadDocument,
+  ApiError, cancelChatExecution, deleteChatSession, deleteDocument, getChatExecution,
+  getChatSession, getChatSessions, getDocuments, sendChatMessage, uploadDocument,
 } from '../src/api/client'
 
 describe('C1/C5 接口需求', () => {
@@ -83,4 +84,43 @@ describe('C5 传输边界', () => {
     await expect(sendChatMessage({ message: '入境政策是什么？', session_id: 'test-session' }, controller.signal)).rejects.toBe(error)
     expect(fetcher.mock.calls[0][1].signal).toBe(controller.signal)
   })
+})
+
+it('sends the bound workspace on C1 and C5 requests without replacing their payloads', async () => {
+  const fetcher = vi.fn(async (url: string, _options: RequestInit) =>
+    Response.json(url.endsWith('/sessions') ? { sessions: [] } : {}))
+  vi.stubGlobal('fetch', fetcher)
+  const file = new File(['%PDF-1.7'], 'policy.pdf')
+  await getDocuments('test1')
+  await uploadDocument(file, 'test1')
+  await deleteDocument('doc', 'test1')
+  const question = { message: 'question', session_id: 'session' }
+  const controller = new AbortController()
+  await sendChatMessage(question, controller.signal, 'test1')
+  await getChatSessions('test2')
+  await getChatSession('session', 'test2')
+  await getChatExecution('session', 'question', 'test2')
+  await cancelChatExecution('session', 'question', 'test2')
+  await deleteChatSession('session', 'test2')
+
+  expect(fetcher.mock.calls.map(([url, options]) => [
+    url, options.method ?? 'GET', new Headers(options.headers).get('X-Workspace-Code'),
+  ])).toEqual([
+    ['/api/documents', 'GET', 'test1'],
+    ['/api/documents', 'POST', 'test1'],
+    ['/api/documents/doc', 'DELETE', 'test1'],
+    ['/api/chat', 'POST', 'test1'],
+    ['/api/chat/sessions', 'GET', 'test2'],
+    ['/api/chat/sessions/session', 'GET', 'test2'],
+    ['/api/chat/sessions/session/questions/question/execution', 'GET', 'test2'],
+    ['/api/chat/sessions/session/questions/question/cancel', 'POST', 'test2'],
+    ['/api/chat/sessions/session', 'DELETE', 'test2'],
+  ])
+  const upload = fetcher.mock.calls[1][1]
+  expect((upload.body as FormData).get('file')).toBe(file)
+  expect(new Headers(upload.headers).has('Content-Type')).toBe(false)
+  const chat = fetcher.mock.calls[3][1]
+  expect(new Headers(chat.headers).get('Content-Type')).toBe('application/json')
+  expect(chat.body).toBe(JSON.stringify(question))
+  expect(chat.signal).toBe(controller.signal)
 })

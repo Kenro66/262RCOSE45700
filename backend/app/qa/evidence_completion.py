@@ -1,6 +1,7 @@
-"""Conservative age-definition and enumerated-continuation completion."""
+"""Conservative structural completion, including explicit local references."""
 
 import logging
+import hashlib
 import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -262,12 +263,14 @@ def _continuation_candidates(initial: Sequence[SearchHit], chunks: Sequence[Chun
 def find_supplemental(initial: Sequence[SearchHit], chunks: Sequence[Chunk], *,
                       question: str | None = None,
                       original_question: str | None = None) -> list[SupplementalEvidence]:
-    """One unique source across both rules; uncertainty/duplicates keep Initial only."""
+    """One unique source across all rules; uncertainty/duplicates keep Initial only."""
     if len({chunk.chunk_id for chunk in chunks}) != len(chunks):
         return []
     candidates = {item.chunk.chunk_id: item for item in (
         *_age_candidates(initial, chunks),
-        *_continuation_candidates(initial, chunks, question, original_question=original_question))}
+        *_continuation_candidates(initial, chunks, question, original_question=original_question),
+        *(_reference_candidates(initial, chunks) if _reference_question(
+            question if original_question is None else original_question) else []))}
     existing = {hit.chunk_id for hit in initial}
     return list(candidates.values()) if len(candidates) == 1 and not existing.intersection(candidates) else []
 
@@ -288,6 +291,8 @@ async def complete_evidence(initial: Sequence[SearchHit], *, load_chunks_fn: Chu
         *(hit.document_id for hit, _, _ in _rules(initial)),
         *(hit.document_id for hit in initial
           if _open_enumeration(hit) and (_conditions(question) or _enumeration_overview(overview_question, hit))),
+        *(hit.document_id for hit in initial
+          if _reference_question(overview_question) and _article_body(hit.text) is not None),
     ]))
     if not documents:
         return []
@@ -297,3 +302,100 @@ async def complete_evidence(initial: Sequence[SearchHit], *, load_chunks_fn: Chu
     except Exception:
         logger.warning("Evidence completion unavailable; retaining Initial retrieval", exc_info=True)
         return []
+
+
+# This is a source association, never automatic inheritance of legal effects.
+# Only an explicit local article-reference construction opens an edge; the
+# existing applicability/evidence audit must still evaluate the original rule.
+_ZH_ARTICLE = r"第([一二三四五六七八九十0-9]+)条"
+_KO_ARTICLE = r"제([0-9]+)조"
+
+
+def _reference_question(question: str | None) -> bool:
+    # Topic gating limits read amplification. It does NOT establish a link:
+    # every association still requires an explicit local article reference.
+    text = re.sub(r"\s+", "", question or "")
+    return bool(re.search(r"免税", text) and re.search(r"额度|数额|金额|总值|限额|条件|范围", text)
+                or re.search(r"면세", text) and re.search(r"한도|금액|총액|총가액|조건|범위", text))
+
+
+def _article_body(text: str) -> tuple[str, int, str] | None:
+    text = re.sub(r"\s+", "", text)
+    for language, pattern in (("zh", _ZH_ARTICLE), ("ko", _KO_ARTICLE)):
+        match = re.match(pattern, text)
+        if match is not None:
+            ordinal = _ordinal(match[1])
+            if ordinal is None:
+                return None
+            body = text[match.end():]
+            if re.match(r"之[一二三四五六七八九十0-9]|의[0-9]", body):
+                return None  # Sub-articles need their own identity; never alias the parent.
+            if language == "ko":
+                body = re.sub(r"^\([^()]*\)", "", body)
+            return language, ordinal, body
+    return None
+
+
+def _local_reference_match(body: str, language: str) -> re.Match | None:
+    # Do not accept mentions, negated applicability, quotations, external law
+    # titles, article ranges, or paragraph/item references as article-wide links.
+    if language == "zh":
+        article = _ZH_ARTICLE
+        match = re.match(r"(?:依照|按照|根据)?本(?:办法|规定|条例)(?P<refs>" + article
+                         + r"(?:[、，,及和]" + article + r")*)(?:所规定|规定|所列|所称)的", body)
+    else:
+        article = _KO_ARTICLE
+        match = re.match(r"(?:이(?:고시|규정|법령)의?)?(?P<refs>" + article
+                         + r"(?:(?:및|와|과|ㆍ|,)" + article + r")*)(?:에따른|에서정한|에서규정한)", body)
+    return match
+
+
+def _local_references(body: str, language: str) -> set[int]:
+    match = _local_reference_match(body, language)
+    if match is None:
+        return set()
+    article = _ZH_ARTICLE if language == "zh" else _KO_ARTICLE
+    values = [_ordinal(m[1]) for m in re.finditer(article, match["refs"])]
+    return {v for v in values if v is not None} if all(v is not None for v in values) else set()
+
+
+def _reference_source(chunk: Chunk) -> tuple[str, int, str] | None:
+    parsed = _article_body(chunk.text)
+    heading = _article_body(chunk.section_title or "")
+    if parsed is None or heading is None or parsed[:2] != heading[:2] or chunk.language != parsed[0]:
+        return None
+    # A chunk containing a second article cannot supply an unambiguous owner.
+    article = _ZH_ARTICLE if parsed[0] == "zh" else _KO_ARTICLE
+    local = _local_reference_match(parsed[2], parsed[0])
+    allowed = ({local.start("refs") + m.start() for m in re.finditer(article, local["refs"])}
+               if local is not None else set())
+    if any(m.start() not in allowed for m in re.finditer(article, parsed[2])):
+        return None
+    if chunk.content_hash is not None and chunk.content_hash != "sha256:" + hashlib.sha256(chunk.text.encode("utf-8")).hexdigest():
+        return None
+    return parsed
+
+
+def _reference_candidates(initial: Sequence[SearchHit], chunks: Sequence[Chunk]) -> list[SupplementalEvidence]:
+    by_id = {c.chunk_id: c for c in chunks}
+    candidates: dict[str, SupplementalEvidence] = {}
+    for hit in initial:
+        source = by_id.get(hit.chunk_id)
+        if source is None or (source.document_id, source.page_number, source.text) != (hit.document_id, hit.page_number, hit.text):
+            continue
+        owner = _reference_source(source)
+        if owner is None:
+            continue
+        for chunk in chunks:
+            if chunk.document_id != source.document_id or chunk.chunk_id == source.chunk_id:
+                continue
+            target = _reference_source(chunk)
+            if target is None or target[0] != owner[0] or target[1] == owner[1]:
+                continue
+            direct = target[1] in _local_references(owner[2], owner[0])
+            reverse = owner[1] in _local_references(target[2], target[0]) and chunk.chunk_index > source.chunk_index
+            if direct or reverse:
+                candidates.setdefault(chunk.chunk_id, SupplementalEvidence(chunk, hit.chunk_id, (
+                    "same_document_snapshot", "explicit_local_article_reference",
+                    "direct_reference" if direct else "later_reverse_reference", "audit_scope_required")))
+    return list(candidates.values())

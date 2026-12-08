@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.chat.persistent.schemas import PersistentChatRequest
 from app.chat.persistent.store import ChatStore
+from app.storage.models import Document
 from .conftest import BACKEND, QUESTION
 
 TEST_URL = os.environ.get("ISSUE70_TEST_POSTGRES_URL")
@@ -27,14 +28,17 @@ async def postgres_store():
         await connection.execute(text(f'CREATE SCHEMA "{schema}"'))
     engine = None
     try:
+        engine = create_async_engine(url, connect_args={"server_settings": {"search_path": schema}})
+        async with engine.begin() as connection:
+            await connection.run_sync(Document.__table__.create)
         raw = await asyncpg.connect(url.replace("+asyncpg", "", 1), server_settings={"search_path": schema})
         try:
-            for name in ("070_chat_persistence.sql", "071_chat_mode_fallback.sql"):
+            for name in ("070_chat_persistence.sql", "071_chat_mode_fallback.sql",
+                         "072_chat_minimal_state.sql", "073_workspace_code.sql"):
                 migration = BACKEND.parent / "storage/migrations" / name
                 await raw.execute(migration.read_text(encoding="utf-8-sig"))
         finally:
             await raw.close()
-        engine = create_async_engine(url, connect_args={"server_settings": {"search_path": schema}})
         yield ChatStore(async_sessionmaker(engine, expire_on_commit=False))
     finally:
         if engine is not None:
