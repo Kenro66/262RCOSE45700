@@ -8,6 +8,7 @@ import re
 from typing import Any
 
 from .state import ClarificationQuestion
+from .policy_scope import normalize_korean_border_regions
 
 CORE_FIELDS = ("destination_country", "direction", "item_name", "quantity", "age", "traveler_status")
 NEW_FIELD_PATTERN = r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
@@ -85,6 +86,7 @@ def explicit_question_scope(question: str) -> dict[str, str]:
     No inference for negation, alternatives, quotes, or more than one scope.
     Unsupported grammar intentionally produces no facts rather than a guess.
     """
+    question = normalize_korean_border_regions(question)
     if re.search(r"不是|并非|不会|没有|不确定|可能|也许|或者|还是|或|不要|请勿|禁止|不得|并未|无需|无须|不必|不.{0,12}[入出]境|"
                  r"(?:无需|无须|不必|禁止|不得|并未).{0,12}[入出]境|未[入出]境|"
                  r"(?:안|못)\s*(?:입국|출국)|(?:입국|출국)(?:은|는|을|를|이|하[지려]?)?\s*(?:안|못)\s*(?:하|해|했|할|합|되|돼)|"
@@ -253,6 +255,11 @@ def comparison_policy_countries(question: str) -> tuple[str, ...]:
         return ()
     if not re.search(r"比较|对比|相比|区别|差异|不同|不一样|是否相同|哪一套|分别|비교|차이|다른|달라|같은|각각|compare|difference", question, re.I):
         return ()
+    borders = re.findall(r'(中国|韩国)\s*(?:入境|出境)|'
+                         r'(중국|한국)(?:에|에서)?\s*(?:입국|출국)', question)
+    if (re.search(r'比较|对比|相比|区别|差异|비교|차이|compare|difference', question, re.I)
+            and {('CN' if (a or b) in ('中国', '중국') else 'KR') for a, b in borders} == {'CN', 'KR'}):
+        return ('CN', 'KR')
     policy = r"资料|政策|规定|法规|海关|通关|免税|자료|정책|규정|세관|통관|면세"
     if re.search(r"中韩\s*(?:" + policy + r")", question):
         return ("CN", "KR")
