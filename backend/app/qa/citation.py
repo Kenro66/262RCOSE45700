@@ -10,7 +10,6 @@ import unicodedata
 
 from ..contracts import Chunk, Citation, DocumentRecord, DocumentStatus, SearchHit
 from .evidence_completion import SupplementalEvidence
-from .measurements import metric_matches
 
 
 REFERENCE = re.compile(r"\[E\d+\]")
@@ -113,31 +112,42 @@ def _numbers(text: str) -> set:
 
 
 def has_unsupported_numbers(text: str, citations: Sequence[Citation]) -> bool:
-    """Limited numeral check, not verification of subject, units or legal meaning."""
-    quoted_numbers = {citation.evidence_id: _numbers(citation.quote) for citation in citations}
-    quoted_metrics = {citation.evidence_id: {value for _, value in metric_matches(citation.quote)} for citation in citations}
+    """Validate every occurrence against intact rules from its cited sources."""
+    from .numeric_equivalence import equivalent, literals, normalized_numeric_span, validation_text
+    sources = {c.evidence_id: literals(c.quote) for c in citations}
+    quotes = {c.evidence_id: c.quote for c in citations}
+    for unit in _numeric_citation_spans(text):
+        ids = [marker[1:-1] for marker in REFERENCE.findall(unit)]
+        original = validation_text(REFERENCE.sub("", unit))
+        normalized = re.sub(r"\s+", "", unicodedata.normalize("NFKC", original).casefold())
+        normalized = re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", normalized)
+        atoms = literals(original)
+        source_atoms = [atom for key in ids for atom in sources.get(key, [])]
+        if any(not equivalent(atom, source_atoms) for atom in atoms):
+            return True
+        # Non-measure numbers (e.g. an article identifier) need a verbatim local
+        # source span. Do not fall back to a bag/set of numbers from citations.
+        for match in re.finditer(r"[0-9]+(?:,[0-9]+)*(?:[.][0-9]+)?", normalized):
+            if any(a["start"] <= match.start() and match.end() <= a["number_end"] for a in atoms):
+                continue
+            begin = max(normalized.rfind(mark, 0, match.start()) for mark in "，,；;。!?")+1
+            ends = [pos for mark in "，,；;。!?" if (pos := normalized.find(mark, match.end())) >= 0]
+            local = normalized[begin:min(ends) if ends else len(normalized)].strip("。.;；,，")
+            if not re.search(r"[^0-9,.]", local):
+                return True
+            if not any(normalized_numeric_span(local) in normalized_numeric_span(quotes.get(key, "")) for key in ids):
+                return True
+    return False
+
+
+def _numeric_citation_spans(text: str) -> list[str]:
+    """Keep PR #104's per-inline-reference boundary; never borrow later citations."""
     spans = []
     for unit in _conclusion_units(text):
         start = 0
-        for cited in re.finditer(r'(?:\[E\d+\]\s*)+', unit):
+        for cited in re.finditer(r"(?:\[E\d+\]\s*)+", unit):
             spans.append(unit[start:cited.end()])
             start = cited.end()
         if unit[start:].strip():
             spans.append(unit[start:])
-    for unit in spans:
-        supported = set()
-        metrics = set()
-        for marker in REFERENCE.findall(unit):
-            supported.update(quoted_numbers.get(marker[1:-1], set()))
-            metrics.update(quoted_metrics.get(marker[1:-1], set()))
-        # Remove only exact, citation-backed metric quantities from the numeral
-        # check. Other numbers (ages, money, dates, frequencies) stay literal.
-        remaining = unicodedata.normalize('NFKC', REFERENCE.sub('', unit)).casefold()
-        for match, value in reversed(list(metric_matches(remaining))):
-            if Decimal(value[0]) < 0:
-                return True
-            if value in metrics:
-                remaining = remaining[:match.start()] + remaining[match.end():]
-        if not _numbers(remaining).issubset(supported):
-            return True
-    return False
+    return spans

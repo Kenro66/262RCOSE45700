@@ -77,7 +77,8 @@ class AnswerReviewRegressionTests(unittest.IsolatedAsyncioTestCase):
         result = await self.respond("酒可带９９９９升。[E1]")
         self.assertEqual(result.status, ChatStatus.INSUFFICIENT_EVIDENCE)
 
-    async def test_known_limit_same_number_different_subject_is_not_detected(self):
-        # Characterizes the limited guard, not an endorsement of this unsupported claim.
+    async def test_known_number_cannot_supply_different_subject_or_unit(self):
+        # Numeric safety rejects the previously characterized unsupported claim.
         result = await self.respond("酒可以带400升。[E1]")
-        self.assertEqual(result.status, ChatStatus.ANSWERED)
+        self.assertEqual(result.status, ChatStatus.INSUFFICIENT_EVIDENCE)
+        self.assertEqual(result.citations, [])
