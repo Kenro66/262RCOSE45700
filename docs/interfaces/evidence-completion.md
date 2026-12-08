@@ -83,3 +83,88 @@ owner's CSV verification and PR merge remain separate checks. Initial and Supple
 records are kept separate in the local evidence archive. Unit tests and single-run
 real passes do not establish repeated-run stability. Rollback first by setting the
 flag to `false`; no data migration is needed.
+
+
+## PR #100 / #104 integration candidate
+
+Base: main `f392483828143127d844d6d8c5bc04ac5454b692`.
+Port source: PR #100 head `0b006be3b6c87cdfaaa7f0651bc21bf58b1862b0`;
+its original target was a feature branch, not main. Only missing increments
+are ported; PR #104's existing numeric, region, age and frequency guards remain.
+
+### Explicit article association
+
+An original Chinese/Korean question about an exemption amount, scope or
+conditions may load one explicitly referenced local article, or a later
+article explicitly referring back to the retrieved article. Topic words only
+gate the lookup. Associations require matching document, Chunk ID, original
+text and page snapshot; article headings/language and available content hashes
+are checked. Ambiguous owners, multiple candidates, external laws, unsupported
+paragraph references and stale snapshots abstain. All supplementation rules
+share the existing one-original-Chunk cap. No recursive search or model call
+is added. Association supplies evidence for the existing audit, never automatic
+inheritance of legal effect. The existing Single feature flag and Agent hook
+are unchanged.
+
+### Source-bound qualitative obligations
+
+The existing rule ledger separately requires personal-use and noncommercial
+restrictions when supported by the core or a recognized same-document article
+association. Neither implies the other. Finite Chinese/Korean vocabulary,
+polarity, jurisdiction/direction, applicability and article lifecycle are
+checked. An explicitly asked, supported negative applicability relation between
+enumerated items is checked independently of numeric allowances. A postal
+allowance cannot satisfy a baggage allowance. Unknown relations remain with
+the existing evidence audit; no new policy rule is inferred.
+
+Qualitative checks reuse the existing missing-limit feedback, at most one
+answer repair and safe insufficient-evidence outcome. They do not participate
+in numeric evidence equivalence/deduplication. The graph, prompts, retrieval
+budget (3), clarification budget (1), HTTP and persisted state are unchanged.
+
+### Per-occurrence numeric citation guard
+
+Validation copies normalize bounded Chinese/Korean numeral equivalents and
+currency aliases. Each occurrence must match one intact cited rule's amount,
+unit/currency, comparator, item and traveler category. Attributes cannot be
+composed across rules. PR #104's exact metric conversion remains; currencies
+are never exchanged. Comparison-only range and mixed 万/만 normalization keep
+existing accepted quantities compatible with the new guard without modifying
+answers, source text or stored citations. This is a bounded validator, not
+universal legal entailment. Offline fixture replay is not a new real-model
+validation and does not replace frozen r02 or formal evaluation.
+
+
+### PR #105 review safeguards
+
+ASCII unit tokens must end at a unit boundary, including range normalization;
+unsupported suffixes such as lbs cannot acquire litre conversion. Joint totals
+and per-item allowances keep distinct distribution semantics. Explicit per-item
+rules may still be answered for individual named items.
+
+Completion and linked-purpose checks share the same unambiguous article-owner
+parser. Detection of additional Chinese article headings includes hundreds even
+when their ordinals are outside the supported association range; uncertainty
+never authorizes inheritance. Full source metadata/hash validation remains in
+the completion path; retrieved SearchHit text shares ownership validation.
+
+Calendar-date paraphrases compare a complete valid date and its explicit event
+(effective/publication), on the existing per-citation boundary. They do not allow
+invented dates, exchanged month/day, negative dates or event negation. Other
+non-measure numbers retain the conservative source-span check.
+
+
+### PR #105 second-review closure
+
+The shared distribution matcher normalizes verified joint-total and per-item
+wording, including 总计/一共 and 分别/各自. Currency units and adjacent currency
+qualifiers are resolved by one grammar shared with completeness; explicit HKD
+cannot be silently interpreted as CNY, conflicting/unknown labels abstain, and
+no exchange-rate conversion is performed.
+
+Calendar assertions bind each date to its neighbouring explicit event and
+polarity, distinguishing publication, effect, repeal and expiry. A cut-off claim
+such as 截至…尚未生效 does not establish an effective date. A bare date cannot
+borrow a negative or cut-off event. Multiple dates in one sentence retain their
+own predicates. Unproven event wording falls back to the original source-span
+check; these bounded rules do not promise universal paraphrase recognition.
