@@ -17,7 +17,7 @@ from .test_managed_flow import services as fake_services  # noqa: F401
 @pytest.mark.asyncio
 @pytest.mark.parametrize("question,expected_country,extra_known", [
     ("한국 여행자의 일반 휴대품 기본면세범위는 미화 얼마까지인가요?", None, {}),
-    ("한국 세관이 유치한 여행자 휴대품의 기본 장치기간은 얼마나 되나요?", "KR", {}),
+    ("한국 세관 규정에 따라 특정 물품에 적용되는 통관 규정을 확인하고 싶습니다.", "KR", {}),
     ("按照中国税收办法，居民旅客带入物品免税总值是多少？", "CN", {"traveler_status": "居民旅客"}),
 ])
 async def test_managed_conditions_survive_new_store_instance(database, fake_services, monkeypatch,  # noqa: F811

@@ -11,19 +11,14 @@ QUESTION = "中国的进境行李超过规定免税总值时，是对全部物�
 
 
 @pytest.mark.asyncio
-async def test_p031_direction_only_decision_collects_full_scope_before_resume():
+async def test_p031_policy_scope_survives_alternative_tax_treatment():
     country = condition_question("destination_country", options=["CN", "KR"])
     direction = condition_question("direction", options=["INBOUND", "OUTBOUND"])
     llm = MockLLM(overrides={"check_conditions": json.dumps({"missing_conditions": [direction]})})
     deps = dependencies(llm)
     first = await agent_answer(QUESTION, "integration", question_id="P031", **deps)
-    assert first.response.status == ChatStatus.NEEDS_CLARIFICATION
-    assert {q.field for q in first.response.clarification.questions} == {"direction", "destination_country"}
-    assert first.state.retrieval_count == 0 and first.state.clarification_count == 1
-    saved = json.loads(first.state.model_dump_json())
-    second_llm = MockLLM(overrides={"check_conditions": json.dumps({"missing_conditions": [country, direction]})})
-    result = await agent_answer(QUESTION, "integration", question_id="P031", agent_state=saved,
-        conditions={"destination_country": "CN", "direction": "INBOUND"}, **dependencies(second_llm))
-    assert result.response.status == ChatStatus.ANSWERED
-    assert result.state.retrieval_count == result.state.clarification_count == 1
-    assert saved["conditions"] == {}
+    assert first.response.status == ChatStatus.ANSWERED
+    assert first.response.clarification is None
+    assert first.state.retrieval_count == 1 and first.state.clarification_count == 0
+    assert first.state.conditions == {}
+    assert llm.calls[0]['confirmed_conditions'] == {'destination_country': 'CN', 'direction': 'INBOUND'}

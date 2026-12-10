@@ -215,7 +215,16 @@ def _enumeration_overview(question: str | None, hit: SearchHit) -> bool:
         prefix + r"(?:在)?(?:哪些|什么|何种)(?:情况|情形|条件)(?:下)?" + duty + action,
         prefix + duty + action + r"的(?:全部|所有|完整)(?:的)?(?:情况|情形|条件)",
     )
-    return any(re.fullmatch(pattern + r"[？?。]?", query) for pattern in question_forms)
+    if any(re.fullmatch(pattern + r"[？?。]?", query) for pattern in question_forms):
+        return True
+    # A comparison of enumerated obligations needs both lists, even though it
+    # does not use the single-subject "哪些情形" question template. Retain all
+    # source/snapshot, article, ordinal and one-unique-chunk checks below.
+    return bool(re.search(r"区别|不同|比较|是否相同|完全相同", query)
+                and re.search(r"清单|列举|情形|条件", query)
+                and re.search(subject, query)
+                and any(form in query for form in forms)
+                and not re.search(r"(?:不问|不要|不讨论|不比较|无需|不必)" + subject, query))
 
 
 def _continuation_candidates(initial: Sequence[SearchHit], chunks: Sequence[Chunk],

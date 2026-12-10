@@ -81,10 +81,15 @@ def resolve_citations(text: str, evidence: list[Evidence], documents: Mapping) -
 def _conclusion_units(text: str) -> list[str]:
     # Normalize only a validation copy; never rewrite the displayed answer or quote.
     text = "\n".join(text.translate(str.maketrans("｡．․﹒", "。...")).splitlines())
+    # Dots inside a host name are not sentence boundaries. Match only a host,
+    # preserving offsets so the original answer and every citation stay intact.
+    view = re.sub(r"(?i)(?<![a-z0-9_.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+"
+                  r"(?:com|cn|kr|org|net|gov|edu|ai|dev)(?![a-z0-9-])",
+                  lambda m: m.group().replace('.', '\u00b7'), text)
     boundary = re.compile(r"(?:[。！？!?]|(?<!\d)\.|\.(?!\d)|\n)[ \t]*(?:\[E\d+\][ \t]*)*")
     start = 0
     units = []
-    for match in boundary.finditer(text):
+    for match in boundary.finditer(view):
         units.append(text[start:match.end()])
         start = match.end()
     units.append(text[start:])

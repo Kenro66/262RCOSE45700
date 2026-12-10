@@ -22,7 +22,8 @@ UNIT = {
     "个": "count", "件": "count", "개": "count", "支": "stick", "瓶": "bottle", "병": "bottle",
     "美元": "usd", "달러": "usd", "usd": "usd", "韩元": "krw", "원": "krw", "元": "cny",
 }
-MEASURE = re.compile(r"(?P<value>" + NUMBER + r")\s*(?P<unit>" + "|".join(sorted(UNIT, key=len, reverse=True)) + r")", re.I)
+MEASURE = re.compile(r"(?P<value>" + NUMBER + r")\s*(?P<unit>" + "|".join(
+    '개(?!월)' if unit == '개' else unit for unit in sorted(UNIT, key=len, reverse=True)) + r")", re.I)
 PERIOD = {"天": "day", "日": "day", "周": "week", "星期": "week", "个月": "month", "月": "month", "年": "year",
           "일": "day", "주": "week", "개월": "month", "월": "month", "년": "year"}
 FREQUENCY = re.compile(
@@ -244,12 +245,22 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
     for clause in clauses(ranged):
         end = 0
         local_subjects: list[str] = []
+        if not MEASURE.search(clause) and not FREQUENCY.search(clause):
+            heads = [key for key, pattern in SUBJECTS.items() if re.search(pattern, clause)]
+            if heads:
+                previous_subjects = heads
         for match in MEASURE.finditer(clause):
             prefix = clause[end:match.start()]
             subjects = measure_subjects(prefix)
             if local_subjects and re.fullmatch(r'(?:이상|이하|부터|까지|에서|및|에서부터|至|到|以上|以下|且|并且|至少|最多|不得超过|不超过|不少于)*', prefix):
                 subjects = local_subjects
             elif len(previous_subjects) == 1 and re.fullmatch(r'(?:但|但是|实际|也|仍|可以|可|允许|并且|且|其|该物品|上述物品|最多|至少|超过|이지만|하지만|그러나|그런데|실제로는|실제로|사실은|또한|최대|최소|초과)+', prefix):
+                subjects = previous_subjects
+            elif len(previous_subjects) == 1 and re.fullmatch(
+                    r'(?:其|该物品|上述物品|해당물품|그물품)(?:的|免税|容量|重量|数量|价值|限额|上限|下限|为|是|은|는|의|면세|용량|한도|상한|하한|최대|최소)*', prefix):
+                subjects = previous_subjects
+            elif len(previous_subjects) == 1 and re.fullmatch(
+                    r'(?:免税|容量|重量|数量|价值|限额|上限|下限|면세|용량|중량|수량|한도|상한|하한)+(?:为|是|은|는)?', prefix):
                 subjects = previous_subjects
             # A prior quantity's suffix belongs to that quantity, not the next.
             local = clause[end:]
@@ -277,6 +288,9 @@ def bound_atoms(text: str, context: list[str] | None = None) -> list[tuple[dict[
 def constraint_relation(clause: str, start: int, end: int) -> str:
     """Recognize literal directional/negative modifiers; bare limits are maxima."""
     prefix, suffix = clause[:start], clause[end:]
+    # A duration condition before a monetary/quantity bound is not that bound's
+    # comparator ("1개월 미만이면 ... 90달러" does not mean less than 90 dollars).
+    prefix = re.sub(r'\d+개월(?:미만|이상|이하|초과)', '', prefix)
     if re.search(r'严禁超过|禁止超过|不得超过|초과금지|초과하면안|초과해서는안|초과할수없|초과하지않', prefix):
         return 'max'
     if re.match(r'(?:를|을)?초과', suffix):
@@ -350,6 +364,40 @@ def source_units(text: str) -> list[str]:
     return [text[a:b] for a, b in zip(boundaries, boundaries[1:]) if text[a:b].strip()]
 
 
+def transport_kind(text: str) -> str:
+    air = bool(re.search(r'국제무역기|항공기', text))
+    sea = bool(re.search(r'국제무역선|선박', text))
+    return 'air' if air and not sea else 'sea' if sea and not air else ''
+
+
+def scoped_source_units(text: str, question: str) -> list[str]:
+    units = source_units(text)
+    requested = transport_kind(question)
+    if not requested or not re.search(r'승무원', question):
+        return units
+    active, excluded = '', False
+    result = []
+    ordinary = bool(re.search(r'일반\s*물품', question))
+    for unit in units:
+        if re.match(r'\s*[①②③④⑤⑥⑦⑧⑨⑩]', unit):
+            active = ''
+            excluded = ordinary and bool(re.search(r'술|담배', unit.split('\n')[0]))
+        branch = transport_kind(unit)
+        if branch:
+            active = branch
+        if not excluded and active in ('', requested):
+            result.append(unit)
+    return result
+
+
+def duration_signature(text: str) -> list[list[str]]:
+    return [[value, relation] for value, relation in re.findall(r'(\d+)개월(미만|이상|이하|초과)', compact(text))]
+
+
+def duration_schedule(question: str) -> bool:
+    return bool(re.search(r'기간', question) and re.search(r'따라|각각|달라|구분', question))
+
+
 def repealed(unit: str, as_of: date) -> bool:
     """A dated repeal is evaluated at the supplied run date, not as timeless."""
     if not re.search(r'(?<!未)(?<!不)废止|已失效|폐지된|효력상실', unit):
@@ -372,7 +420,7 @@ def applicable_units(text: str, question: str, *, as_of: date | None = None) -> 
     """
     result = []
     as_of = as_of or date.today()
-    for row in source_units(text):
+    for row in scoped_source_units(text, question):
         if re.search(r'废止|失效|폐지|효력상실|适用于.*成年|(?:^|[。\n])(?:未)?成年旅客', row):
             groups: list[str] = []
             sentences = [part for match in re.finditer(r'[^。！？!?]+[。！？!?]*', row)
@@ -398,6 +446,44 @@ def applicable_units(text: str, question: str, *, as_of: date | None = None) -> 
     return result
 
 
+def role_scoped_units(units: list[str]) -> list[str]:
+    """Split independently quantified roles, never a shared multi-role limit."""
+    result = []
+    for unit in units:
+        if len(roles(unit)) < 2:
+            result.append(unit)
+            continue
+        view = compact(unit)
+        positions = sorted({m.start() for pattern in ROLES.values() for m in re.finditer(pattern, view)})
+        boundaries = [0]
+        for position in positions[1:]:
+            if limits(view[boundaries[-1]:position]):
+                boundaries.append(position)
+        if len(boundaries) == 1:
+            result.append(unit)
+        else:
+            result.extend(view[a:b] for a, b in zip(boundaries, boundaries[1:] + [len(view)]))
+    return result
+
+
+def source_role_view(question: str, known: dict) -> set[str]:
+    supplied = known.get('traveler_status')
+    found = roles(supplied) if isinstance(supplied, str) else set()
+    explicit = roles(question)
+    if str(known.get('is_professional_crew', known.get('crew', ''))).casefold() in {'false', '否'}:
+        explicit.discard('crew')
+    frequency = str(known.get('frequent_traveler', '')).casefold()
+    if frequency in {'true', '是'}:
+        found.add('frequent_traveler')
+    elif (frequency in {'false', '否'} and known.get('direction') == 'INBOUND'
+          and str(known.get('is_professional_crew', known.get('crew', ''))).casefold() in {'false', '否'}):
+        # Source-row selection only: explicit negative exception facts select
+        # the ordinary incoming-passenger row, not a resident/nonresident status.
+        found.add('general_traveler')
+        explicit.discard('frequent_traveler')
+    return found | explicit
+
+
 def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str], bool]:
     target = requested_target(question, known)
     supplied_role = known.get("traveler_status")
@@ -406,13 +492,15 @@ def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str]
     # Negated/alternative identities are not an affirmative declaration.
     ambiguous = any(re.search(r'(?:不是|并非)\s*(?:' + pattern + ')', question)
                     for pattern in ROLES.values()) or bool(re.search(r'아닌|아니라', question))
-    target_roles = known_roles | explicit_roles
-    if len(target_roles) > 1 or ambiguous:
+    target_roles = source_role_view(question, known)
+    incompatible = any(pair <= target_roles for pair in (
+        {'resident_traveler', 'non_resident_traveler'}, {'general_traveler', 'frequent_traveler'}))
+    if incompatible or ambiguous:
         target_roles = set()
     matched = []
     subjects = []
     unresolved = False
-    for unit in units:
+    for unit in role_scoped_units(units):
         positive = []
         for clause in re.split(r"[，,；;。！？!?]|\.(?!\d)", unit):
             if EXCEPTION.match(compact(clause)):
@@ -431,7 +519,7 @@ def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str]
                 if len(units) > 1 or explicit_roles or known_roles or ambiguous:
                     unresolved = True
                     continue
-            elif row_roles != target_roles:
+            elif not row_roles.intersection(target_roles):
                 continue
         elif isinstance(supplied_role, str) and compact(supplied_role) in compact(unit):
             if compact(supplied_role) not in compact(header):
@@ -443,11 +531,46 @@ def bound_units(question: str, known: dict, units: list[str]) -> tuple[list[str]
     # still need a distinguishing premise, not an arbitrary first-row choice.
     ambiguous_rows = {i for i, left in enumerate(subjects) for j, right in enumerate(subjects)
                       if i != j and anchor(left, right) and not (
+                          duration_schedule(question) and duration_signature(matched[i])
+                          and duration_signature(matched[j])
+                          and duration_signature(matched[i]) != duration_signature(matched[j])) and not (
                           len(age_categories(question)) == 2
                           and age_scope(matched[i], applicability_only=True)
                           and age_scope(matched[j], applicability_only=True)
                           and age_scope(matched[i], applicability_only=True) != age_scope(matched[j], applicability_only=True))}
     return [unit for i, unit in enumerate(matched) if i not in ambiguous_rows], unresolved or bool(ambiguous_rows)
+
+
+def applicable_support_ids(audit: dict, selected: set[str]) -> set[str]:
+    """Hard obligations require an audited applicable source, not retrieval alone."""
+    applicable = set(selected)
+    for key in ('applicability', 'complete_answer', 'exceptions'):
+        coverage = audit.get(key, {})
+        if coverage.get('status') == 'supported' and coverage.get('affects_core'):
+            applicable.update(s['chunk_id'] for s in coverage.get('support', []))
+    return applicable
+
+
+def unaudited_candidate(audit: dict, applicable: set[str], chunk_id: str) -> bool:
+    return bool(audit.get('accepted_sufficient') and applicable and chunk_id not in applicable)
+
+
+def inapplicable_crew_amounts(question: str, known: dict, text: str) -> bool:
+    """Explaining non-eligibility does not require quoting every crew allowance."""
+    negative = str(known.get('is_professional_crew', known.get('crew', ''))).casefold() in {'false', '否'}
+    eligibility = bool(re.search(r'适用|套用|적용받|적용할', question))
+    numeric_request = bool(re.search(r'\d|多少|几|얼마|몇', question))
+    return negative and eligibility and not numeric_request and bool(re.search(r'乘务员|승무원', text))
+
+
+def mismatched_document_scope(question: str, known: dict, metadata: dict) -> bool:
+    if comparison_policy_countries(question):
+        return False
+    country, direction = known.get('destination_country'), known.get('direction')
+    if country in {'CN', 'KR'} and metadata.get('country') in {'CN', 'KR'} and metadata['country'] != country:
+        return True
+    return bool(direction in {'INBOUND', 'OUTBOUND'} and metadata.get('direction') in {'INBOUND', 'OUTBOUND'}
+                and metadata['direction'] != direction)
 
 
 def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dict,
@@ -467,14 +590,17 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
     definition_audit = audit.get('definitions', {})
     definition_ids = selected | {s['chunk_id'] for s in definition_audit.get('support', [])
                                  if definition_audit.get('status') == 'supported'}
+    applicable = applicable_support_ids(audit, selected)
     for item in evidence:
-        metadata = (documents or {}).get(item.hit.document_id, {})
-        country, direction = known.get('destination_country'), known.get('direction')
-        if (country in {'CN', 'KR'} and not comparison_policy_countries(question)
-                and metadata.get('country') in {'CN', 'KR'} and metadata['country'] != country):
+        if unaudited_candidate(audit, applicable, item.hit.chunk_id) or inapplicable_crew_amounts(question, known, item.hit.text):
+            # Retrieval is a candidate set, not a finding of legal applicability.
+            # During the evidence decision all candidates are still presented.
+            # Once audited, only grounded applicable clauses impose hard answer
+            # obligations. Check ALL requested quantities within each such chunk,
+            # independently of omissions in the model's core_claim.
             continue
-        if (not comparison_policy_countries(question) and direction in {'INBOUND', 'OUTBOUND'} and metadata.get('direction') in {'INBOUND', 'OUTBOUND'}
-                and metadata['direction'] != direction):
+        metadata = (documents or {}).get(item.hit.document_id, {})
+        if mismatched_document_scope(question, known, metadata):
             continue
         # core_claim/core_support can omit a requested item. They annotate the
         # audit, but must not gate this independent question/source check.
@@ -556,6 +682,7 @@ def rule_checks(question: str, known: dict, evidence: list[Evidence], audit: dic
                         "source_scope": (metadata.get('country'), metadata.get('direction')),
                         "age_scope": age_scope(unit, applicability_only=True),
                         "requires_age_label": len(age_categories(question)) == 2,
+                        "duration_signature": duration_signature(unit) if duration_schedule(question) else [],
                         "chunk_id": item.hit.chunk_id, "evidence_id": item.evidence_id,
                         "source_unit": unit, "exceptions_for_scope_review": exceptions,
                         "comparison_clause": clause, "required_limits": [atom],
@@ -592,7 +719,7 @@ def support_signature(check: dict) -> tuple:
     return (text, tuple(sorted(roles(header))), qualifiers, check.get('branch_scope'), tuple(check.get('source_scope', ())), check.get('age_scope'),
             tuple(sorted(check['applicability'].items())),
             tuple(tuple(sorted(a.items())) for a in check['required_limits']),
-            tuple(check.get('required_subjects', [])))
+            tuple(check.get('required_subjects', [])), tuple(tuple(v) for v in check.get('duration_signature', [])))
 
 
 def negated_age(text: str) -> bool:
@@ -677,6 +804,10 @@ def missing_limits(answer: str, checks: list[dict], valid_ids: set[str] | None =
         context_groups: dict[str, set[tuple[str, str]]] = {}
         active_answer_age = ''
         def bindings_for(text: str, context: list[str] | None = None, prior_age: str = ''):
+            if check.get('duration_signature'):
+                return [binding for part in clauses(text)
+                        if duration_signature(part) == check['duration_signature']
+                        for binding in bound_atoms(part, context)]
             if not check.get('requires_age_label'):
                 return bound_atoms(text, context)
             found = []

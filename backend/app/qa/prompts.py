@@ -44,7 +44,7 @@ def detect_language(question: str) -> str:
     return "ko" if korean > chinese else "zh"
 
 
-def build_messages(question: str, language: str, evidence: list[Evidence]) -> list[dict[str, str]]:
+def build_messages(question: str, language: str, evidence: list[Evidence], *, structured_statements: bool = False) -> list[dict[str, str]]:
     if language not in ("zh", "ko"):
         raise ValueError("Unsupported answer language")
     policy = (
@@ -73,6 +73,21 @@ def build_messages(question: str, language: str, evidence: list[Evidence]) -> li
     )
     policy += "\n回答正文必须使用中文。" if language == "zh" else "\n답변 본문은 한국어로 작성하세요."
     policy += "\n" + _DEFINITION_SCOPE[language]
+    if structured_statements:
+        policy = policy.replace(
+            "只输出 JSON，字段严格为 answer（字符串）和 insufficient_evidence（布尔值）。",
+            "只输出 JSON，字段为 statements（数组）和 insufficient_evidence（布尔值）。").replace(
+            "answer(문자열), insufficient_evidence(불리언) 두 필드만 있는 JSON을 출력하세요.",
+            "statements(배열), insufficient_evidence(불리언) 두 필드만 있는 JSON을 출력하세요.")
+        policy += (
+            "\n每条陈述放入 statements：text 写陈述正文，evidence_ids 写真正支持该陈述的证据ID数组，"
+            "例如 [\"E1\",\"E2\"]。text 不写引用标记，程序会用你指定的ID逐句渲染。"
+            "每条陈述的所有主张都必须由其 evidence_ids 支持；不得用其他条陈述的来源兜底。"
+            "不要输出 answer 字段，证据不足时 statements 为空。" if language == "zh" else
+            "\n각 주장을 statements에 넣으세요. text에는 주장만, evidence_ids에는 그 주장을 실제로 "
+            "뒷받침하는 근거 ID 배열(예: [\"E1\",\"E2\"])을 쓰세요. text에 인용 표시는 쓰지 마세요. "
+            "프로그램이 지정한 ID를 문장마다 표시합니다. 다른 주장의 근거로 대신할 수 없습니다. "
+            "answer 필드는 쓰지 말고, 근거가 부족하면 statements를 빈 배열로 반환하세요.")
     payload = {"question": question, "evidence": [
         {"evidence_id": item.evidence_id, "text": item.hit.text} for item in evidence]}
     return [{"role": "system", "content": policy},

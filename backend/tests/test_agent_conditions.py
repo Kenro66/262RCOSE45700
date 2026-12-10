@@ -76,8 +76,8 @@ def test_category_alias_is_a_view_and_never_overwrites_user_text():
 
 HISTORICAL = [
     ("P001", "한국 여행자의 일반 휴대품 기본면세범위는 미화 얼마까지인가요?", "KR", ["direction"], {"direction", "destination_country"}),
-    ("P013", "한국 세관이 유치한 여행자 휴대품의 기본 장치기간은 얼마나 되나요?", "KR", ["direction"], {"direction"}),
-    ("P014", "한국 세관에 예치한 휴대품의 장치기간은 어떤 기간을 기준으로 정해지나요?", "KR", ["direction"], {"direction"}),
+    ("P013", "한국 세관이 유치한 여행자 휴대품의 기본 장치기간은 얼마나 되나요?", "KR", ["direction"], set()),
+    ("P014", "한국 세관에 예치한 휴대품의 장치기간은 어떤 기간을 기준으로 정해지나요?", "KR", ["direction"], set()),
     ("P019", "按照入库的中国税收办法，居民旅客带入的境外购买行李物品，一般免税总值上限是多少人民币？", "CN", ["direction"], {"direction"}),
     ("P027", "成年经常出入境人员进入中国内地，电子烟烟具和烟液免税限量分别是多少？", "CN", ["destination_country", "direction", "traveler_status"], set()),
     ("P030", "成年经常出入境人员能否免税携带12度以上的酒精饮料进入中国内地？", "CN", ["direction", "destination_country"], set()),

@@ -12,7 +12,7 @@ from ..retriever import retrieve
 from .service import agent_answer
 from .generation import agent_generator
 from .state import AgentState, normalize_agent_state
-from .conditions import comparison_policy_countries, retrieval_policy_scope
+from .conditions import comparison_policy_countries, personal_policy_question, retrieval_policy_scope
 
 
 class RealRAG:
@@ -109,7 +109,8 @@ class RealRAG:
             return self._effective_document_ids
         scope = retrieval_policy_scope(self.original_question, self.conditions)
         comparison = comparison_policy_countries(self.original_question)
-        if scope is not None or comparison:
+        planning = scope is None and not self.conditions and personal_policy_question(self.original_question)
+        if scope is not None or comparison or planning:
             from ...storage.repo import get_documents, list_documents
 
             if self.document_ids is None:
@@ -124,11 +125,11 @@ class RealRAG:
                 and (self.document_ids is None or document.document_id in self.document_ids)
                 and (scope is None or "direction" not in scope or document.direction in (None, "BOTH", scope["direction"]))
             )
-            if comparison:
+            if comparison or planning:
                 self._comparison_document_ids = {
                     country: tuple(d.document_id for d in documents
                                    if d.document_id in self._effective_document_ids and d.country == country)
-                    for country in comparison
+                    for country in (comparison or ('CN', 'KR'))
                 }
         self._scope_loaded = True
         return self._effective_document_ids

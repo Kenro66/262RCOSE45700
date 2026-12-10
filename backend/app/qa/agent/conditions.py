@@ -37,6 +37,11 @@ def _value(field: str, value: Any) -> Any:
     if field == "destination_country":
         return {"CN": "CN", "KR": "KR", "中国": "CN", "韩国": "KR", "중국": "CN", "한국": "KR"}.get(text.upper(), value)
     if field == "traveler_status":
+        aliases = {"resident": "居民旅客", "resident_traveler": "居民旅客",
+                   "non_resident": "非居民旅客", "non_resident_traveler": "非居民旅客",
+                   "general_traveler": "一般旅客", "frequent_traveler": "经常出入境人员"}
+        if text.casefold() in aliases:
+            return aliases[text.casefold()]
         return {"普通旅客": "一般旅客", "一般旅客": "一般旅客", "일반 여행자": "一般旅客",
                 "居民旅客": "居民旅客", "거주자 여행자": "居民旅客",
                 "非居民旅客": "非居民旅客", "비거주자 여행자": "非居民旅客",
@@ -191,7 +196,7 @@ def explicit_question_facts(question: str) -> dict[str, str]:
         if border.get("destination_country", policy) == policy:
             facts["destination_country"] = policy
             policy_directions = re.findall(
-                r"(?:中国|韩国)(?:的)?\s*(?:海关|税收办法|政策)(?:的|关于)?\s*(入境|出境)|"
+                r"(?:中国|韩国)(?:的)?\s*(?:海关|税收办法|政策)(?:规定)?(?:的|关于)?[，,]?\s*(入境|出境)|"
                 r"(?:중국|한국)(?:의)?\s*(?:세관|정책)(?:의)?\s*(입국|출국)", border_text)
             if len(directions) == 1 and policy_directions:
                 token = next(a or b for a, b in policy_directions)
@@ -213,6 +218,97 @@ def explicit_question_facts(question: str) -> dict[str, str]:
     return facts
 
 
+def local_question_scope(question: str) -> dict[str, str]:
+    """Read explicit border relations within their clause, not unrelated negations.
+
+    A negative goods description must not erase an affirmative arrival. Nationality,
+    an origin and a mere travel destination remain insufficient policy relations.
+    Conflicting relations are left unresolved; no value is chosen by order.
+    """
+    question = normalize_korean_border_regions(question)
+    mapping = {"中国": "CN", "韩国": "KR", "한국": "KR", "중국": "CN"}
+    pairs: set[tuple[str, str]] = set()
+    for clause in re.split(r"[，。！？；;!?\n]", question):
+        if re.search(r"不是|并非|不确定|可能|也许|未(?:进入|入境|出境)|"
+                     r"不.{0,8}(?:入境|出境)|아니|않|말고|미정|모르|아마|또는|혹은|"
+                     r"(?:안|못)\s*(?:입국|출국)", clause):
+            continue
+        if re.search(r"(?:入境|进境|出境)\s*(?:还是|或|或者)\s*(?:入境|进境|出境)|"
+                     r"(?:还是|或者|或)\s*(?:去|到|入境|出境|进入)?\s*(?:中国|韩国|日本|美国)|"
+                     r"(?:또는|혹은)\s*(?:한국|중국|일본|미국)", clause):
+            continue
+        for match in re.finditer(r"(?:入境|进境|进入)\s*(中国(?:内地|大陆)?|韩国)", clause):
+            country = "中国" if match[1].startswith("中国") else match[1]
+            pairs.add((mapping[country], "INBOUND"))
+        for match in re.finditer(r"(中国|韩国)《(进境|出境)[^》]+》", clause):
+            pairs.add((mapping[match[1]], "INBOUND" if match[2] == "进境" else "OUTBOUND"))
+        for match in re.finditer(r"(中国|韩国)(?:的)?\s*(?:海关(?:规定)?[，,]?\s*)?(入境|进境|出境)", clause):
+            if re.search(r"(?:从|由|来自|离开|自|经|经由|途经)\s*$", clause[:match.start()]):
+                continue
+            pairs.add((mapping[match[1]], "OUTBOUND" if match[2] == "出境" else "INBOUND"))
+        # Commit to the whole particle: backtracking 에서 into 에 + 서 would
+        # reinterpret the departure country as an arrival jurisdiction.
+        for match in re.finditer(r"(?<![가-힣A-Za-z])(한국|중국)((?>에서|으로|에|로))\s*([^，。！？；;!?\n]{0,45}?)\b(입국|출국)", clause):
+            between = match[3]
+            if re.search(r"한국|중국|일본|미국|캐나다|호주|프랑스|않|아니|(?:안|못)\s*$", between):
+                continue
+            if re.search(r"(?:하지|하지는)\s*(?:않|못)|(?:하지\s*마)", clause[match.end():]):
+                continue
+            if match[2] == "에서" and match[4] != "출국":
+                continue
+            if match[2] != "에서" and match[4] != "입국":
+                continue
+            pairs.add((mapping[match[1]], "INBOUND" if match[4] == "입국" else "OUTBOUND"))
+    if len(pairs) != 1:
+        return {}
+    country, direction = next(iter(pairs))
+    return {"destination_country": country, "direction": direction}
+
+
+def general_policy_question(question: str) -> bool:
+    """Recognize explanation tasks; never turn a personal eligibility query into one."""
+    if re.search(r"是否能|能否免税|可以免税吗|적용받을\s*수|면세받을\s*수", question):
+        return False
+    transfer = comparison_policy_countries(question) and re.search(
+        r"套用|用作|是否因此|意味着|因此就|그대로.*적용|대신", question)
+    if personal_policy_question(question) and not transfer:
+        return False
+    if transfer:
+        return True
+    return bool(re.search(r"定义|指什么|是什么|哪些|谁是|如何判断|如何界定|是否相同|"
+                          r"完全相同|是否要求相同|解释|清单|相比|区别|分别|不同|多长时间|期限|何时|什么时间|套用|用作|适用范围|"
+                          r"어떤\s*(?:사람|물품|정보)|무엇|정의|말하나요|뜻하나요|비교|차이|각각|기간|얼마", question))
+
+
+def personal_policy_question(question: str) -> bool:
+    return bool(re.search(r"我|(?:^|[，。；;\s])本人|(?<![가-힣])(?:저는|제가|나는|내가|제\s+(?!\d)|내\s)", question))
+
+
+def border_classification_question(question: str) -> bool:
+    return bool(re.search(r'过境|转机|환승', question) and re.search(
+        r'(?:算|当作|视为|作为)[^。？?]{0,12}(?:进境|入境)|입국자[^.?]{0,15}(?:간주|해당)', question))
+
+
+def explicit_user_qualifiers(question: str) -> dict[str, str]:
+    """Independent negative facts, without turning them into a legal category."""
+    result = {}
+    if re.search(r'非经常出入境|(?<!是)不是经常出入境', question):
+        result['frequent_traveler'] = 'false'
+    if re.search(r'非乘务员|(?<!是)不是乘务员|승무원(?:이|은)?\s*아닙니다', question):
+        result['crew'] = result['is_professional_crew'] = 'false'
+    return result
+
+
+def policy_question_country(question: str) -> str | None:
+    """A named policy title/authority identifies jurisdiction, never nationality."""
+    if re.search(r"不是|并非|不咨询|不讨论|不涉及|아니|말고|미정|모르", question):
+        return None
+    names = re.findall(r"(中国|韩国)(?:的)?\s*(?:《[^》]+》|海关(?!工作人员|人员|官员)|机场[^，。]{0,8}过境|(?:进出境|进境|出境)(?:物品|行李|人员|旅客))|"
+                       r"(?<![가-힣A-Za-z])(한국|중국)(?:의)?\s*(?:세관(?!\s*(?:직원|공무원))|휴대품\s*통관|국제무역[기선])", question)
+    countries = {"CN" if (a or b) in ("中国", "중국") else "KR" for a, b in names}
+    return next(iter(countries)) if len(countries) == 1 else None
+
+
 def complete_scope_questions(questions: list[ClarificationQuestion], known: dict[str, Any],
                              question: str) -> list[ClarificationQuestion]:
     """Collect an unresolved scope pair in one round, only if scope was requested.
@@ -221,7 +317,7 @@ def complete_scope_questions(questions: list[ClarificationQuestion], known: dict
     conditionally, or collapse bilateral policy comparisons into one country.
     """
     fields = {q.field for q in questions}
-    if not fields.intersection(CORE_OPTIONS) or comparison_policy_countries(question):
+    if not fields.intersection(CORE_OPTIONS) or comparison_policy_countries(question) or border_classification_question(question):
         return questions
     result = list(questions)
     ko = bool(re.search(r"[가-힣]", question))
@@ -237,8 +333,29 @@ def complete_scope_questions(questions: list[ClarificationQuestion], known: dict
 def confirmed_conditions(question: str, raw: dict[str, Any]) -> dict[str, Any]:
     """Combine clear user facts in a view, without changing State/HTTP values."""
     view = condition_view(raw)
-    for field, value in explicit_question_facts(question).items():
+    facts = explicit_question_facts(question)
+    actual_ages = re.findall(r'(?:我|本人)(?:今年)?\s*(\d+)\s*(?:周岁|岁)|'
+                            r'(?:저는|제가|나는)\s*(?:만\s*)?(\d+)\s*세', question)
+    ages = {a or b for a, b in actual_ages}
+    if len(ages) == 1:
+        facts['age'] = next(iter(ages))
+    if not comparison_policy_countries(question):
+        local = local_question_scope(question)
+        country = policy_question_country(question)
+        if local and (country is None or country == local["destination_country"]):
+            facts.update(local)
+        elif country and not local:
+            facts.setdefault("destination_country", country)
+    # Preserve explicit product names as user text, not guessed legal subtypes.
+    # Multiple named products require the model's normal scope decision.
+    items = re.findall(r"电子烟烟具|电子烟烟弹|전자담배\s*기기|전자담배\s*카트리지|"
+                       r"烟液|액상|普通香烟|雪茄|烟丝|향수|香水|蜂蜜|꿀|茶叶|찻잎", question)
+    if len(set(items)) == 1:
+        facts["item_name"] = items[0]
+    for field, value in facts.items():
         if has_value(view.get(field)) and view[field] != value:
+            if field == 'item_name' and {view[field], value} <= {'香水', '향수', 'perfume'}:
+                continue  # Same named item in another language, not a new fact.
             raise ConditionConflict(field)
         view[field] = value
     return view
@@ -253,11 +370,12 @@ def comparison_policy_countries(question: str) -> tuple[str, ...]:
     """Recognize explicit bilateral policy comparison, never a mere journey."""
     if re.search(r"不比较|不要比较|不讨论|不是|并非|不涉及|仅问|只问|只咨询|비교하지|아닌|아니라", question):
         return ()
-    if not re.search(r"比较|对比|相比|区别|差异|不同|不一样|是否相同|哪一套|分别|비교|차이|다른|달라|같은|각각|compare|difference", question, re.I):
+    if not re.search(r"比较|对比|相比|区别|差异|不同|不一样|是否相同|哪一套|分别|套用|用作|是否因此|意味着|因此就|"
+                     r"비교|차이|다른|달라|같은|각각|그대로.*적용|대신|compare|difference", question, re.I):
         return ()
     borders = re.findall(r'(中国|韩国)\s*(?:入境|出境)|'
                          r'(중국|한국)(?:에|에서)?\s*(?:입국|출국)', question)
-    if (re.search(r'比较|对比|相比|区别|差异|비교|차이|compare|difference', question, re.I)
+    if (re.search(r'比较|对比|相比|区别|差异|套用|用作|是否因此|意味着|因此就|비교|차이|그대로.*적용|대신|compare|difference', question, re.I)
             and {('CN' if (a or b) in ('中国', '중국') else 'KR') for a, b in borders} == {'CN', 'KR'}):
         return ('CN', 'KR')
     policy = r"资料|政策|规定|法规|海关|通关|免税|자료|정책|규정|세관|통관|면세"

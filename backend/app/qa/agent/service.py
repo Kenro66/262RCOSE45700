@@ -19,6 +19,37 @@ from .state import (AgentChatResponse, AgentResult, AgentState, CachedEvidence,
                     GraphState, normalize_agent_state)
 
 
+def insufficiency_message(state: GraphState) -> str:
+    """Report the actual evidence gap, without publishing a rejected answer.
+
+    Only immutable, READY core-support quotations can supply related context.
+    They are labelled as source excerpts, never as a newly inferred conclusion.
+    """
+    ko = detect_language(state["question"]) == "ko"
+    message = ("현재 증거만으로 질문의 결론을 확인할 수 없습니다." if ko else
+               "现有证据不足以确认所问结论。")
+    audit = state.get("evidence_check_result", {})
+    missing = [s for s in audit.get("missing_evidence", []) if isinstance(s, str) and s.strip()]
+    if missing:
+        message += ("\n추가로 필요한 근거: " if ko else "\n仍缺少的依据：") + "；".join(missing)
+    sources = {e.hit.chunk_id: e for e in state["evidence"]}
+    quoted = set()
+    for support in audit.get("core_support", []):
+        item = sources.get(support.get("chunk_id"))
+        if item is None or item.hit.chunk_id in quoted:
+            continue
+        doc = state["documents"].get(item.hit.document_id, {})
+        trusted = audit.get("trusted_support", {}).get(item.hit.chunk_id, {})
+        if doc.get("status") != "READY" or trusted.get("quote") != item.hit.text:
+            continue
+        heading = "관련 원문 (질문의 결론을 확정하는 답변은 아님)" if ko else "相关原文（不代表已证实所问结论）"
+        message += f"\n\n{heading} — {doc['filename']}, p.{item.hit.page_number}\n{item.hit.text}"
+        quoted.add(item.hit.chunk_id)
+        if len(quoted) == 2:
+            break
+    return message
+
+
 def snapshot(state: GraphState, cached_evidence=None) -> AgentState:
     evidence = state["evidence"] if cached_evidence is None else cached_evidence
     return AgentState(
@@ -72,7 +103,7 @@ async def agent_answer(
         conditions=merged, current_query=query, seen_queries=list(saved.retrieval_queries), retrieval_count=saved.retrieval_count,
         clarification_count=saved.clarification_count,
         evidence=[Evidence(e.evidence_id, e.hit.model_copy(deep=True)) for e in saved.evidence],
-        documents={}, sufficient=False, evidence_check_result={}, missing_conditions=[], status=None, answer=None,
+        documents={}, sufficient=False, evidence_check_result={}, missing_conditions=[], condition_planning=False, status=None, answer=None,
         clarification=None, conflict=None, trace=[],
     )
     async def observe(state):
@@ -110,9 +141,7 @@ async def agent_answer(
                 citations = []
         response = AgentChatResponse(
             status=final["status"], answer=final["answer"], citations=citations,
-            message=("현재 증거가 부족하여 관련 규정을 확인할 수 없습니다."
-                     if detect_language(question) == "ko" else "现有证据不足，无法确认相关政策。")
-                    if final["status"] == ChatStatus.INSUFFICIENT_EVIDENCE else None,
+            message=insufficiency_message(final) if final["status"] == ChatStatus.INSUFFICIENT_EVIDENCE else None,
             question_id=final["question_id"], clarification=final["clarification"], conflict=final["conflict"],
         )
         return AgentResult(response=response, state=snapshot(final, nodes.cached_evidence), trace=final["trace"],

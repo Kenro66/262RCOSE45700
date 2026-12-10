@@ -2,6 +2,7 @@
 
 from typing import Annotated, Any, Literal, TypedDict
 from math import isfinite
+import re
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -188,9 +189,30 @@ class ConflictDecision(StrictModel):
     conflict: Conflict | None
 
 
+class AnswerStatement(StrictModel):
+    text: str = Field(min_length=1)
+    evidence_ids: list[str] = Field(min_length=1, max_length=8)
+
+    @model_validator(mode="after")
+    def valid_sources(self):
+        if len(set(self.evidence_ids)) != len(self.evidence_ids) or any(
+                not re.fullmatch(r"E[1-9]\d*", value) for value in self.evidence_ids):
+            raise ValueError("Each statement needs distinct bare evidence IDs")
+        if re.search(r"\[E\d+\]", self.text):
+            raise ValueError("Declare citations in evidence_ids, not statement text")
+        return self
+
+
 class AnswerDecision(StrictModel):
-    answer: str = Field(min_length=1)
+    answer: str = ""
+    statements: list[AnswerStatement] = Field(default_factory=list, max_length=16)
     insufficient_evidence: bool
+
+    @model_validator(mode="after")
+    def one_answer_format(self):
+        if not self.insufficient_evidence and bool(self.answer.strip()) == bool(self.statements):
+            raise ValueError("Return exactly one answer representation")
+        return self
 
 
 class GraphState(TypedDict):
@@ -207,6 +229,7 @@ class GraphState(TypedDict):
     sufficient: bool
     evidence_check_result: dict
     missing_conditions: list[ClarificationQuestion]
+    condition_planning: bool
     status: ChatStatus | None
     answer: str | None
     clarification: Clarification | None

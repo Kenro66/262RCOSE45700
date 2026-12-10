@@ -81,7 +81,7 @@ async def test_a06_message_only_and_a07_restore_do_not_reask_independent_directi
     body = first.json()
     assert body["status"] == "NEEDS_CLARIFICATION"
     assert [q["field"] for q in body["clarification"]["questions"]] == ["destination_country"]
-    assert not web.control.retrievals
+    assert len(web.control.retrievals) == 1  # Candidate clauses inform the single clarification.
     second = await web.client.post("/api/chat", json={"message": question, "session_id": body["session_id"],
         "question_id": body["question_id"], "conditions": {"destination_country": "KR"}})
     assert second.status_code == 200
@@ -91,7 +91,7 @@ async def test_a06_message_only_and_a07_restore_do_not_reask_independent_directi
     async with web.db.factory() as session:
         state = (await session.get(ChatQuestion, body["question_id"])).state
         assert state["conditions"] == {"destination_country": "KR"}
-        assert state["clarification_count"] == state["retrieval_count"] == 1
+        assert state["clarification_count"] == 1 and state["retrieval_count"] == 2
 
 
 async def test_cookie_not_created_and_responses_not_cached(web):
@@ -428,7 +428,7 @@ async def test_agent_cannot_issue_second_clarification_round(web):
     web.control.extra_questions = [{"field": "age", "question": "年龄？", "type": "text", "options": []}]
     result = await web.client.post("/api/chat", json=submission(qid))
     assert result.status_code == 200 and result.json()["status"] == "INSUFFICIENT_EVIDENCE"
-    assert result.json()["clarification"] is None and not web.control.retrievals
+    assert result.json()["clarification"] is None and len(web.control.retrievals) == 1
     async with web.db.factory() as session:
         assert (await session.get(ChatQuestion, qid)).state["clarification_count"] == 1
 

@@ -26,8 +26,10 @@ from ..orchestrator import Completion, DocumentLookup, Generator, Retrieval
 from ..prompts import build_messages, detect_language
 from ..retriever import RetrievalError
 from .conditions import (CORE_FIELDS, ConditionConflict, comparison_policy_countries, complete_scope_questions, confirmed_conditions, has_value,
-                         outside_supported_policy, retrieval_policy_scope, validate_new_questions)
+                         border_classification_question, explicit_user_qualifiers, general_policy_question,
+                         personal_policy_question, outside_supported_policy, retrieval_policy_scope, validate_new_questions)
 from .policy_scope import policy_country_question, policy_scope_action
+from .condition_planning import same_prerequisite, source_condition_questions
 from .completeness import missing_limits, rule_checks
 from .state import (AgentState, AnswerDecision, Clarification, ConditionsDecision, ConflictDecision,
                     EvidenceDecision, GraphState, RewriteDecision)
@@ -108,7 +110,10 @@ def unique_fields(pairs):
 def age_definition_gap(question: str, decision: EvidenceDecision, evidence=()) -> bool:
     """使用可信原文校验年龄分类，不采用模型转述。"""
     ages = re.findall(r"(?:만\s*)?(\d+)\s*세\s*(?:미만|이하|이상|초과)", question)
-    ages += re.findall(r"(?:未满|不满|满|低于|超过)?\s*(\d+)\s*(?:周岁|岁)(?:以下|以上|以内|以外)?", question)
+    # A user's factual age ("我25岁") is not a legal category called "25岁".
+    # Require definitions for queried thresholds, not for every birthday value.
+    ages += re.findall(r"(?:未满|不满|年满|低于|超过)\s*(\d+)\s*(?:周岁|岁)", question)
+    ages += re.findall(r"(\d+)\s*(?:周岁|岁)\s*(?:以下|以上|以内|以外|未满)", question)
     if not ages:
         return False
     if decision.definitions.status != "supported":
@@ -185,6 +190,8 @@ def comparison_support(state: GraphState) -> dict[str, set[str]]:
             continue
         people = doc.get("applicable_persons")
         person = known.get("traveler_status")
+        person = {'一般旅客': 'GENERAL_TRAVELER', '居民旅客': 'RESIDENT_TRAVELER',
+                  '非居民旅客': 'NON_RESIDENT_TRAVELER', '经常出入境人员': 'FREQUENT_TRAVELER'}.get(cast(str, person), person)
         if person in ("GENERAL_TRAVELER", "RESIDENT_TRAVELER", "NON_RESIDENT_TRAVELER", "FREQUENT_TRAVELER", "CREW", "MINOR") and people and person not in people:
             continue
         sources[e.hit.chunk_id] = (country, e.evidence_id)
@@ -222,6 +229,65 @@ def missing_comparison_claims(answer: str, citations: Sequence[Citation], suppor
     return [country for country in support if country not in covered]
 
 
+def missing_declaration_list(question: str, audit: dict, evidence: list[Evidence]) -> bool:
+    """A filing deadline alone does not establish a declarable-goods list."""
+    if not re.search(r"申报(?:情形|清单)|(?:书面申报的|要求书面申报的)情形|신고\s*대상(?:물품)?", question):
+        return False
+    core = audit.get("core_claim", "")
+    outline = audit.get("complete_answer", {}).get("reason", "")
+    if (re.search(r"申报单|表单|신고서|\bform\b", core, re.I)
+            and not re.search(r"清单|申报情形|申报对象|申报义务|신고\s*대상|\blist\b|items|obligations", outline, re.I)):
+        return True  # A shared-form finding has not audited the requested list.
+    selected = {s["chunk_id"] for s in audit.get("complete_answer", {}).get("support", [])}
+    governing = "\n".join(e.hit.text for e in evidence if e.hit.chunk_id in selected)
+    return not bool(re.search(r"(?:下列|以下)[^。]{0,40}(?:情形|物品)[^。]{0,35}申报|"
+                              r"(?:申报|신고)[^。\n]{0,15}(?:清单|目录|대상)|"
+                              r"다음\s*각\s*호[^。]{0,100}신고", governing))
+
+
+def missing_declaration_comparison(question: str, answer: str) -> bool:
+    """A shared form does not answer a comparison of declaration obligations."""
+    if not (re.search(r"申报(?:情形|清单)|书面申报[^？?]{0,12}(?:区别|情形)|신고\s*대상", question)
+            and re.search(r"区别|相同|不同|套用|차이|같|다르|달라", question)):
+        return False
+    body = re.sub(r"《[^》]*》|「[^」]*」|\[E\d+\]", "", answer)
+    both = (re.search(r"进境|入境|입국", body) and re.search(r"(?<!进)出境|출국", body))
+    dimension = re.search(r"书面申报|申报情形|申报清单|申报对象|신고\s*대상", body)
+    return not (both and dimension)
+
+
+def generation_payload(data: dict, audit: dict) -> dict:
+    """Keep unique source text and necessary checks, not duplicated audit text."""
+    result = {k: v for k, v in data.items() if k not in {
+        "numeric_literals", "current_query", "retrieval_count", "seen_queries"}}
+    result["previous_evidence_check"] = {
+        "core_claim": audit.get("core_claim", ""),
+        "accepted_sufficient": audit.get("accepted_sufficient", False),
+        "core_claim_missing_limits": [{k: gap[k] for k in (
+            "evidence_id", "required_subjects", "missing_limits") if k in gap}
+            for gap in audit.get("core_claim_missing_limits", [])],
+    }
+    return result
+
+
+def generation_repair_instruction(language: str, feedback) -> str:
+    if feedback is None:
+        return ""
+    return ("\n这是唯一一次修正。删除无引用的引导句或总结句；不要新增无引用结论。"
+            "每个保留的完整句子必须在同句标注真正支持它的引用。" if language == "zh" else
+            "\n이번이 유일한 수정입니다. 인용 없는 도입·요약 문장은 삭제하고 새로 만들지 마세요. "
+            "남긴 모든 문장은 그 문장을 실제로 뒷받침하는 근거를 같은 문장에 인용하세요.")
+
+
+def render_answer(decision: AnswerDecision) -> str:
+    """Render only IDs explicitly assigned by the model; invent no attribution."""
+    if not decision.statements:
+        return decision.answer
+    return "\n".join(unit.strip() + " " + "".join(f"[{key}]" for key in statement.evidence_ids)
+                     for statement in decision.statements for unit in _conclusion_units(statement.text)
+                     if unit.strip())
+
+
 @dataclass(frozen=True)
 class Dependencies:
     retrieve: Retrieval
@@ -241,7 +307,10 @@ class Nodes:
         data = {
             "task": task, "question": state["question"], "conditions": state["conditions"],
             "current_query": state["current_query"], "retrieval_count": state["retrieval_count"],
-            "previous_evidence_check": state.get("evidence_check_result", {}),
+            # Original source text is already present under evidence. Repeating
+            # full quotations once per audit/check obscures the requested scope.
+            "previous_evidence_check": {k: v for k, v in state.get("evidence_check_result", {}).items()
+                                        if k not in {"trusted_support", "rule_checks", "core_claim_missing_limits"}},
             "seen_queries": state.get("seen_queries", []),
             "numeric_literals": [{"chunk_id":e.hit.chunk_id,"values":re.findall(r"\d+(?:[.,]\d+)*",e.hit.text)}
                                  for e in state["evidence"]],
@@ -252,6 +321,7 @@ class Nodes:
             data["validation_feedback"]=feedback
         if task in ("check_conditions", "check_applicability", "check_evidence", "generate_answer"):
             data["confirmed_conditions"] = confirmed_conditions(state["question"], state["conditions"])
+            data["answer_mode"] = "general_policy_explanation" if general_policy_question(state["question"]) else "requested_scenario"
         if task in ("check_evidence", "generate_answer"):
             data["rule_checks"] = rule_checks(state["question"], cast(dict, data["confirmed_conditions"]),
                 state["evidence"], state.get("evidence_check_result", {}) if task == "generate_answer" else {}, state["documents"])
@@ -269,10 +339,17 @@ class Nodes:
             "Evidence audit: classify SUFFICIENT, MISSING_CRITICAL, or UNSUPPORTED. "
             "State the minimum core_claim that answers the question and select its canonical chunk_ids as core_support. "
             "Return ONLY chunk_id for support; never transcribe quotations. The program resolves original source text. "
+            "Write missing_evidence in the user's language, naming the specific missing premise, "
+            "not a generic claim that all related policies are unavailable. "
             "Use source.chunk_id (stable Chunk ID), never evidence_id such as E1, in support objects. "
             "SUFFICIENT means the requested core conclusion is explicit in applicable sources, including qualifications "
             "that change THAT conclusion. It does not require an encyclopedic account of every special case. "
             "For each coverage item, affects_core must explain whether its absence changes the current answer. "
+            "In complete_answer.reason, give a concise answer outline covering the asked subjects and "
+            "material conditions or consequences from the governing clauses, not a generic 'supported' verdict. "
+            "Audit the relation actually requested, not merely a neighboring clause sharing a noun. "
+            "Which goods trigger a declaration and when a separated shipment must clear customs are distinct questions. "
+            "A claim about timing cannot establish that the lists of declaration obligations are identical. "
             "Only MISSING_CRITICAL warrants rewrite: cite a concrete missing premise that could reverse or change "
             "the core conclusion, not a possible extra detail. UNSUPPORTED means the corpus addresses a different "
             "jurisdiction/topic or cannot support the requested policy; do not invent a rule. "
@@ -322,14 +399,40 @@ class Nodes:
                 "to prove the user's eligibility. Adult does not supply a numeric age. For an individual "
                 "eligibility decision, ask for unresolved facts that change legal applicability; do not "
                 "drop them merely because only one clarification round is available.")
+            messages[0]["content"] += (
+                " Retrieved clauses are candidate policies, NOT declarations of the user's country, age, "
+                "occupation or resident status. When planning a clarification with evidence present, "
+                "collect all user facts required by the potentially applicable clauses in this one round; "
+                "do not infer those facts from which document ranked first. A definition or comparison "
+                "is answered from policy text, not by demanding a fictitious personal itinerary. "
+                "For a boolean occupation fact, ask a distinct factual field such as is_professional_crew; "
+                "do not mix resident status, occupation and travel frequency into one ambiguous field.")
         if task == "generate_answer":
             # 复用现有多语言引用、定义和例外规则。
             # 保持任务数据结构，使同一个注入生成器可以处理所有节点。
-            policy = build_messages(state["question"], detect_language(state["question"]), state["evidence"])[0]["content"]
-            messages[0]["content"] += "\n" + policy
+            policy = build_messages(state["question"], detect_language(state["question"]), state["evidence"],
+                                    structured_statements=True)[0]["content"]
+            # Generation needs the evidence/answer contract, not the instructions
+            # for condition planning, auditing, rewriting and conflict detection.
+            # The same source and deterministic guards are still used below.
+            messages[0]["content"] = policy + "\nJSON Schema: " + json.dumps(schema.model_json_schema())
+            data["answer_outline"] = state.get("evidence_check_result", {}).get("complete_answer", {}).get("reason", "")
             messages[0]["content"] += (
-                "\nAnswer the core question within its stated scope. Include only qualifications that change that conclusion. "
+                "\n先按 answer_outline 核对所有子问题，再给出完整规则句。题目列举多个主体时，分别说明主体与责任。"
+                "不得只给最短结论而遗漏本条直接附带的适用限制、例外及后果，也不得扩写无关政策。"
+                "不要单独输出‘可以。’‘不能。’等无引用短句；每个完整句子都要有实际支持它的引用。"
+                if detect_language(state["question"]) == "zh" else
+                "\nanswer_outline에 따라 모든 하위 질문과 적용 조건을 확인하세요. 단독으로 '네.' 또는 '아니요.'를 "
+                "쓰지 말고, 실제 근거를 붙인 완전한 규칙 문장으로 답하세요. 관련 제한과 예외를 생략하지 마세요.")
+            messages[0]["content"] += (
+                "\nAnswer every explicit subquestion within its stated scope, not just the shortest core assertion. "
+                "For named alternatives or persons, explicitly pair each with its responsibility or applicable rule. "
+                "Include source-supported qualifications, exceptions and consequences attached to the governing "
+                "clause when they materially delimit the answer; do not omit them merely to be brief. "
+                "Do not substitute a neighboring timing rule for a question about the legal obligation itself. "
                 "Every policy claim must be supported by the source clauses cited in that same sentence. "
+                "Begin with the substantive answer. Do not repeat a date, announcement number or article number "
+                "from the user's question unless that identifier also appears in the chunk cited for it. "
                 "If a sentence contains multiple claims from different clauses, cite each required clause separately "
                 "as [E1][E2], or split the sentence and cite each claim. A citation supporting an exception does not "
                 "also support an amount defined in another clause. Match the rule, subject, units and scope, "
@@ -337,6 +440,13 @@ class Nodes:
                 "Do not introduce policy amounts or numbers unrelated to the user's core question. "
                 "Do not add an unrelated catalogue of special cases. Preserve numeric notation as written in the source, "
                 "including decimal points and number words; do not convert number words to unsupported Arabic digits.")
+            messages[0]["content"] += (
+                " User-declared ages, purchase prices and carried quantities are request facts, NOT numbers "
+                "asserted by the cited statute. Do not repeat those request numbers and attach a policy "
+                "citation that never contains them. Explain the result under the stated facts qualitatively "
+                "and state the applicable source limit in its original notation. In a yes/no allowance "
+                "decision, say whether the declared amount is within that limit without restating the "
+                "user's amount as a second legal maximum. Never change the legal limit to match a request.")
         if task in ("check_evidence", "generate_answer"):
             messages[0]["content"] += (
                 "\nAudit each relevant conclusion together with its necessary conditions, quantity/amount, "
@@ -348,6 +458,14 @@ class Nodes:
                 "Distinguish a missing source premise from a present restriction omitted in the draft: only the former "
                 "requires more evidence. Do not ask users to supply policy rules or infer absent restrictions. "
                 "If applicability cannot be supported, report insufficient evidence. Preserve same-source citations.")
+            messages[0]["content"] += (
+                "\nPreserve the dimension the user actually asks about. A shared form, shared agency or shared "
+                "procedure does not prove that eligibility, declarable-item lists, amounts or applicable "
+                "conditions are identical. A comparison must find the governing clauses for each requested "
+                "side and compare those clauses on the requested dimension. A heading introducing a list "
+                "without the list's contents is incomplete evidence; retrieve the governing list rather "
+                "than infer sameness from a shared form. Never silently replace a question about a list "
+                "of obligations with a question about the name of the form.")
             if feedback is not None:
                 messages[0]["content"] += (
                     "\nThe previous candidate failed programmatic validation. Correct it using ONLY the cited source clauses, "
@@ -385,6 +503,9 @@ class Nodes:
                     "Do not just append a Korean citation to a Chinese rule or emit country headings without rules. "
                     "If either side lacks sufficient applicable support, return insufficient_evidence=true.")
             data["comparison_requirements"] = comparison_data
+        if task == "generate_answer":
+            data = generation_payload(data, state.get("evidence_check_result", {}))
+            messages[0]["content"] += generation_repair_instruction(detect_language(state["question"]), feedback)
         messages[-1]["content"] = json.dumps(data, ensure_ascii=False)
         fn = self.deps.generate
         raw: str | Awaitable[str]
@@ -420,6 +541,7 @@ class Nodes:
     async def check_conditions(self, state, *, after_retrieval=False):
         try:
             known = confirmed_conditions(state["question"], state["conditions"])
+            known = {**explicit_user_qualifiers(state['question']), **known}
         except ConditionConflict as exc:
             logger.warning("Conflicting conditions for %s; refusing without overwriting state", exc.field)
             return {"missing_conditions": [], "status": ChatStatus.INSUFFICIENT_EVIDENCE}
@@ -431,19 +553,68 @@ class Nodes:
         if scope_action == "clarify" and state["clarification_count"] >= 1:
             return {"missing_conditions": [policy_country_question(state["question"])],
                     "status": ChatStatus.INSUFFICIENT_EVIDENCE}
+        if (not after_retrieval and not state.get("condition_planning")
+                and not state["evidence"] and state["retrieval_count"] == 0
+                and state["clarification_count"] == 0
+                and personal_policy_question(state["question"])):
+            # One clarification must include the actual governing prerequisites.
+            # Read candidate clauses before planning it, rather than first asking
+            # only country/direction and discovering material eligibility facts
+            # after that single round has already been consumed. This moves the
+            # existing decision; it adds no model call or retrieval allowance.
+            return {"missing_conditions": [], "condition_planning": True}
+        if not after_retrieval and state["clarification_count"] >= 1 and state["conditions"]:
+            # A resumed turn has already consumed its only clarification. Do not
+            # spend another pre-retrieval decision discovering unasked fields and
+            # refuse without ever reading a source. Retrieve/revalidate cached
+            # evidence first; check_applicability still enforces necessary facts.
+            return {"missing_conditions": []}
+        planning_documents = {}
+        if state.get("condition_planning") and state["evidence"]:
+            ids = list(dict.fromkeys(e.hit.document_id for e in state["evidence"]))
+            raw_documents = await _retrieval_dependency(self.deps.documents, ids)
+            planning_documents = {k: v.model_dump(mode="json") if isinstance(v, DocumentRecord) else v
+                                  for k, v in raw_documents.items()}
+            state = {**state, "documents": planning_documents}
         decision = await self.decide("check_applicability" if after_retrieval else "check_conditions",
                                      state, ConditionsDecision)
         # 即使替身或模型再次要求，也不能重复追问已知条件。
         missing = [q for q in decision.missing_conditions if not has_value(known.get(q.field))]
+        if border_classification_question(state['question']):
+            missing = [q for q in missing if q.field != 'direction']
+        if state.get('condition_planning'):
+            requirements = source_condition_questions(state['question'], known, state['evidence'])
+            if border_classification_question(state['question']) and requirements:
+                # The source classifies by permission, not by the desired legal
+                # answer or an assumed intention to leave. Ask its actual factual
+                # predicate, retaining any unresolved policy jurisdiction.
+                required_fields = {q.field for q in requirements} | {'destination_country'}
+                missing = [q for q in missing if q.field in required_fields]
+            for required in requirements:
+                if not any(same_prerequisite(required, requested) for requested in missing):
+                    missing.append(required)
+        if general_policy_question(state["question"]) and (
+                known.get("destination_country") in ("CN", "KR")
+                or comparison_policy_countries(state["question"])):
+            # A definition/comparison can describe inbound and outbound rules.
+            # Never invent one direction merely to fill an internal field.
+            personal_fields = {"direction", "age", "traveler_status"}
+            if comparison_policy_countries(state["question"]):
+                personal_fields.add("destination_country")
+            if not personal_policy_question(state["question"]):
+                personal_fields.update({"is_professional_crew", "frequent_traveler"})
+            missing = [q for q in missing if q.field not in personal_fields]
         missing = complete_scope_questions(missing, known, state["question"])
         if scope_action == "clarify":
             missing = [policy_country_question(state["question"]),
                        *(q for q in missing if q.field != "destination_country")]
         if not missing:
-            return {"missing_conditions": []}
+            return {"missing_conditions": [], "condition_planning": False,
+                    **({"documents": planning_documents} if planning_documents else {})}
         if state["clarification_count"] >= 1:
             return {"missing_conditions": missing, "status": ChatStatus.INSUFFICIENT_EVIDENCE}
-        return {"missing_conditions": missing}
+        return {"missing_conditions": missing, "condition_planning": False,
+                **({"documents": planning_documents} if planning_documents else {})}
 
     async def check_applicability(self, state):
         return await self.check_conditions(state, after_retrieval=True)
@@ -514,6 +685,13 @@ class Nodes:
             checks = rule_checks(state["question"], confirmed_conditions(state["question"], state["conditions"]), evidence, assessment, documents)
             assessment["rule_checks"] = checks
             assessment["core_claim_missing_limits"] = missing_limits(decision.core_claim, checks)
+            if sufficient and missing_declaration_list(state["question"], assessment, evidence):
+                gap = ("需要所问方向的申报情形清单或适用条款；仅有分离运输手续的办结期限不能证明申报情形相同或不同。"
+                       if detect_language(state["question"]) == "zh" else
+                       "신고대상 목록이나 적용 조항이 필요합니다. 통관 처리기한만으로 신고대상을 판단할 수 없습니다.")
+                sufficient = False
+                assessment.update(verdict="MISSING_CRITICAL", accepted_sufficient=False,
+                                  missing_evidence=[*decision.missing_evidence, gap])
             if decision.verdict != "UNSUPPORTED" and age_definition_gap(state["question"], decision,evidence):
                 gap = "Explicit source definition of the question's numerical age category, including exclusions or calendar convention"
                 assessment["verdict"] = "MISSING_CRITICAL"
@@ -531,7 +709,13 @@ class Nodes:
         update = {"evidence": evidence, "documents": documents, "sufficient": sufficient,
                   "evidence_check_result": assessment}
         if assessment.get("verdict")=="UNSUPPORTED":
-            update["status"]=ChatStatus.INSUFFICIENT_EVIDENCE
+            # A failed definition lookup does not establish that the whole
+            # supported-country corpus lacks the term. Reuse the existing
+            # bounded rewrite route; no candidate answer is accepted here.
+            definition_lookup = bool(re.search(r"定义|指什么|是什么意思|정의|뜻하나요|말하나요", state["question"]))
+            country = confirmed_conditions(state["question"], state["conditions"]).get("destination_country")
+            if not (definition_lookup and country in ("CN", "KR") and state["retrieval_count"] < 3):
+                update["status"]=ChatStatus.INSUFFICIENT_EVIDENCE
         return update
 
     async def rewrite_query(self, state):
@@ -614,11 +798,12 @@ class Nodes:
                 if attempt == 0:
                     feedback = {"issues":["invalid_json_schema"]}
                     continue
-                raise AgentError("Generation returned invalid structured answer after one repair",
-                                 error_type=AgentErrorType.AGENT_WORKFLOW_ERROR) from exc
+                logger.warning("Generation output failed Schema validation after one repair: %s", type(exc).__name__)
+                return {"status": ChatStatus.INSUFFICIENT_EVIDENCE}
             if decision.insufficient_evidence:
                 return {"status":ChatStatus.INSUFFICIENT_EVIDENCE}
-            cleaned,citations = resolve_citations(decision.answer,state["evidence"],state["documents"])
+            candidate_answer = render_answer(decision)
+            cleaned,citations = resolve_citations(candidate_answer,state["evidence"],state["documents"])
             issues = []
             if not citations:
                 issues.append("missing_valid_citations")
@@ -629,6 +814,8 @@ class Nodes:
             omitted_limits = missing_limits(cleaned, checks, {c.evidence_id for c in citations})
             if omitted_limits:
                 issues.append("omitted_necessary_limit")
+            if missing_declaration_comparison(state["question"], cleaned):
+                issues.append("missing_requested_declaration_comparison")
             missing_countries = missing_comparison_claims(cleaned, citations, support)
             if missing_countries:
                 issues.append("incomplete_country_comparison")
@@ -651,18 +838,21 @@ class Nodes:
                         details.append({"sentence": unit.strip(), "reason":
                             "This policy sentence has no valid citation. Cite its actual supporting clause "
                             "or remove the unsupported claim."})
-                feedback = {"issues":issues,"previous_answer":decision.answer,"citation_feedback":details,
+                feedback = {"issues":issues,"previous_answer":candidate_answer,"citation_feedback":details,
                             "completeness_feedback": omitted_limits}
+                feedback["intent_feedback"] = (
+                    "请分别说明进境和出境的书面申报情形/清单，并回答两者是否可以直接套用。"
+                    "统一申报单的名称或分离运输办结期限不能代替这项比较；仅用所选来源支持的规则回答。"
+                    if "missing_requested_declaration_comparison" in issues else "")
                 if missing_countries:
                     feedback["comparison_feedback"] = [{"countries": ",".join(missing_countries), "reason":
                         "Each named country's policy claim needs its own approved applicable citation. "
                         "A misplaced or decorative citation does not supply that country's rule. "
                         "If the rule cannot be supported, return insufficient_evidence=true."}]
                 continue
-            if any(issue in issues for issue in ("missing_valid_citations", "unsupported_numeric_notation_or_value", "incomplete_country_comparison", "omitted_necessary_limit")):
-                return {"status":ChatStatus.INSUFFICIENT_EVIDENCE}
-            raise AgentError("Generated answer failed citation or language validation after one repair",
-                             error_type=AgentErrorType.AGENT_WORKFLOW_ERROR)
+            # Content rejection is not a broken workflow. Sending it through
+            # Single fallback can discard the Agent's scope/completeness guards.
+            return {"status": ChatStatus.INSUFFICIENT_EVIDENCE}
 
     async def finalize(self, state):
         if state["status"] is None:
