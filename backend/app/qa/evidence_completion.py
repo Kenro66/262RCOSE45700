@@ -268,6 +268,45 @@ def _continuation_candidates(initial: Sequence[SearchHit], chunks: Sequence[Chun
     return candidates
 
 
+def _referenced_heading_tail(hit: SearchHit, question: str | None) -> bool:
+    """A numbered Korean continuation explicitly referring to its first paragraph."""
+    item = re.match(r"\s*(\d+)\.\s", hit.text)
+    return bool(question and re.search(r"申报|신고", question) and item and int(item[1]) > 1
+                and re.search(r"(?<![가-힣\d])제1항(?:의|에|을|은|이|\s)", hit.text))
+
+
+def _article_heading_candidates(initial: Sequence[SearchHit], chunks: Sequence[Chunk],
+                                question: str | None) -> list[SupplementalEvidence]:
+    """Recover one original governing heading, never infer an obligation from a tail.
+
+    A shared article number alone is insufficient: verify the retrieved snapshot,
+    exact section title, language, ordering and physical-page proximity as well.
+    The common one-unique-supplement gate still resolves all completion rules.
+    """
+    by_id = {chunk.chunk_id: chunk for chunk in chunks}
+    candidates = []
+    for hit in initial:
+        if not _referenced_heading_tail(hit, question):
+            continue
+        source = by_id.get(hit.chunk_id)
+        if (source is None or source.language != "ko" or source.document_id != hit.document_id
+                or source.page_number != hit.page_number or source.text != hit.text
+                or not source.section_title
+                or not re.fullmatch(r"제\d+조(?:의\d+)?\s*[（(][^\r\n()（）]+[）)]", source.section_title)):
+            continue
+        for chunk in chunks:
+            if (chunk.document_id == source.document_id and chunk.language == source.language
+                    and chunk.section_title == source.section_title
+                    and chunk.chunk_index < source.chunk_index
+                    and 0 <= source.page_number - chunk.page_number <= 1
+                    and source.page_index - chunk.page_index == source.page_number - chunk.page_number
+                    and re.match(re.escape(source.section_title) + r"\s*①", chunk.text.strip())):
+                candidates.append(SupplementalEvidence(chunk, hit.chunk_id, (
+                    "same_document_article", "explicit_first_paragraph_reference",
+                    "preceding_original_heading", "same_or_previous_physical_page")))
+    return candidates
+
+
 def find_supplemental(initial: Sequence[SearchHit], chunks: Sequence[Chunk], *,
                       question: str | None = None,
                       original_question: str | None = None) -> list[SupplementalEvidence]:
@@ -276,7 +315,8 @@ def find_supplemental(initial: Sequence[SearchHit], chunks: Sequence[Chunk], *,
         return []
     candidates = {item.chunk.chunk_id: item for item in (
         *_age_candidates(initial, chunks),
-        *_continuation_candidates(initial, chunks, question, original_question=original_question))}
+        *_continuation_candidates(initial, chunks, question, original_question=original_question),
+        *_article_heading_candidates(initial, chunks, original_question if original_question is not None else question))}
     existing = {hit.chunk_id for hit in initial}
     return list(candidates.values()) if len(candidates) == 1 and not existing.intersection(candidates) else []
 
@@ -297,6 +337,7 @@ async def complete_evidence(initial: Sequence[SearchHit], *, load_chunks_fn: Chu
         *(hit.document_id for hit, _, _ in _rules(initial)),
         *(hit.document_id for hit in initial
           if _open_enumeration(hit) and (_conditions(question) or _enumeration_overview(overview_question, hit))),
+        *(hit.document_id for hit in initial if _referenced_heading_tail(hit, overview_question)),
     ]))
     if not documents:
         return []
