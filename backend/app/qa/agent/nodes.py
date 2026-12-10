@@ -27,7 +27,8 @@ from ..prompts import build_messages, detect_language
 from ..retriever import RetrievalError
 from .conditions import (CORE_FIELDS, ConditionConflict, comparison_policy_countries, complete_scope_questions, confirmed_conditions, has_value,
                          border_classification_question, explicit_user_qualifiers, general_policy_question,
-                         personal_policy_question, outside_supported_policy, retrieval_policy_scope, validate_new_questions)
+                         personal_policy_question, outside_supported_policy, retrieval_policy_scope,
+                         normalize_condition_format, validate_new_questions)
 from .policy_scope import policy_country_question, policy_scope_action
 from .condition_planning import same_prerequisite, source_condition_questions
 from .completeness import missing_limits, rule_checks
@@ -252,7 +253,8 @@ def missing_declaration_comparison(question: str, answer: str) -> bool:
         return False
     body = re.sub(r"《[^》]*》|「[^」]*」|\[E\d+\]", "", answer)
     both = (re.search(r"进境|入境|입국", body) and re.search(r"(?<!进)出境|출국", body))
-    dimension = re.search(r"书面申报|申报情形|申报清单|申报对象|신고\s*대상", body)
+    dimension = re.search(r"书面申报|申报情形|申报清单|申报对象|신고\s*대상|"
+                          r"(?:填报|填写)申报单(?:的)?情形(?:清单)?", body)
     return not (both and dimension)
 
 
@@ -530,7 +532,9 @@ class Nodes:
             raise AgentError("Decision generator must return JSON text",
                              error_type=AgentErrorType.AGENT_WORKFLOW_ERROR)
         try:
-            decision = schema.model_validate(json.loads(raw, object_pairs_hook=unique_fields))
+            payload = json.loads(raw, object_pairs_hook=unique_fields)
+            payload = normalize_condition_format(payload) if schema is ConditionsDecision else payload
+            decision = schema.model_validate(payload)
             if isinstance(decision, ConditionsDecision):
                 validate_new_questions(decision.missing_conditions)
             return decision

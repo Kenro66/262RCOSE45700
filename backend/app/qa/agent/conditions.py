@@ -434,6 +434,27 @@ def retrieval_policy_scope(question: str, raw: dict[str, Any]) -> dict[str, str]
     return scope
 
 
+def normalize_condition_format(payload: Any) -> Any:
+    """Repair only an optionless dynamic select in freshly generated JSON.
+
+    There are no choices to invent or expand: retain the exact factual question
+    as text. Core fields, aliases and malformed data still face strict validation.
+    Never apply this to user conditions, persisted state or the public contract.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("missing_conditions"), list):
+        return payload
+    questions = []
+    for question in payload["missing_conditions"]:
+        if isinstance(question, dict):
+            field = question.get("field")
+            if (isinstance(field, str) and re.fullmatch(NEW_FIELD_PATTERN, field)
+                    and field not in CORE_FIELDS and field not in CORE_ALIASES
+                    and question.get("type") == "select" and question.get("options") == []):
+                question = {**question, "type": "text"}
+        questions.append(question)
+    return {**payload, "missing_conditions": questions}
+
+
 def validate_new_questions(questions: list[ClarificationQuestion]) -> None:
     """Only validate newly generated questions, not restored legacy clarification."""
     seen = set()
