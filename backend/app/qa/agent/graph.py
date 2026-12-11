@@ -38,8 +38,13 @@ def build_graph(nodes: Nodes):
     builder.add_conditional_edges("check_conditions", conditions_route,
                                   ["finalize", "clarify", "check_evidence", "retrieve", "insufficient"])
     builder.add_edge("clarify", "finalize")
-    builder.add_conditional_edges("retrieve", lambda s: "finalize" if s["status"] else "check_evidence",
-                                  ["finalize", "check_evidence"])
+    def retrieval_route(state):
+        if state["status"]:
+            return "finalize"
+        return "check_conditions" if state.get("condition_planning") else "check_evidence"
+
+    builder.add_conditional_edges("retrieve", retrieval_route,
+                                  ["finalize", "check_conditions", "check_evidence"])
     builder.add_conditional_edges("check_evidence", evidence_route,
                                   ["finalize", "check_applicability", "rewrite_query", "insufficient"])
     builder.add_conditional_edges("rewrite_query", lambda s: "finalize" if s["status"] else "retrieve",

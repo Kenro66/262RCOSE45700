@@ -652,9 +652,12 @@ async def test_unusable_citations_or_unsupported_numbers_return_insufficient(ans
 
 
 @pytest.mark.asyncio
-async def test_partly_uncited_answer_is_a_technical_validation_failure():
-    with pytest.raises(AgentError, match="citation or language"):
-        await run(dependencies(MockLLM(answer="测试资料规定需要申报。[E1]还需要额外手续。")))
+async def test_partly_uncited_answer_is_rejected_without_triggering_workflow_fallback():
+    llm = MockLLM(answer="测试资料规定需要申报。[E1]还需要额外手续。")
+    result = await run(dependencies(llm))
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert result.response.answer is None and result.response.citations == []
+    assert len([call for call in llm.calls if call['task'] == 'generate_answer']) == 2
 
 
 @pytest.mark.asyncio
@@ -718,7 +721,7 @@ async def test_generation_reuses_single_rag_definition_and_opening_citation_rule
         return llm(messages)
     await agent_answer(question, **dependencies(generate))
     language = "ko" if "여행자" in question else "zh"
-    expected = build_messages(question, language, [Evidence("E1", hit())])[0]["content"]
+    expected = build_messages(question, language, [Evidence("E1", hit())], structured_statements=True)[0]["content"]
     assert expected in seen[0]
 
 
@@ -845,13 +848,10 @@ async def test_shared_generation_error_at_answer_does_not_use_answer_repair():
 @pytest.mark.asyncio
 async def test_agent_answer_json_failure_still_uses_exactly_one_repair():
     llm = MockLLM(overrides={'generate_answer': 'not JSON'})
-    with pytest.raises(AgentError) as caught:
-        await run(dependencies(llm))
-    assert caught.value.failed_node == 'generate_answer'
-    assert caught.value.error_type is AgentErrorType.AGENT_WORKFLOW_ERROR
-    assert caught.value.fallback_eligible
+    result = await run(dependencies(llm))
+    assert result.response.status == ChatStatus.INSUFFICIENT_EVIDENCE
+    assert result.response.answer is None and result.response.citations == []
     assert sum(c['task'] == 'generate_answer' for c in llm.calls) == 2
-    assert any(isinstance(e, json.JSONDecodeError) for e in exception_chain(caught.value))
 
 
 @pytest.mark.asyncio
@@ -1221,7 +1221,8 @@ async def test_question_only_facts_filter_repeated_core_questions_without_state_
     assert result.response.status == ChatStatus.ANSWERED and result.trace == NORMAL
     assert result.state.conditions == {} and result.state.clarification_count == 0
     assert result.state.retrieval_count == 1
-    assert all(row["conditions"] == {} and row["confirmed_conditions"] == known for row in seen)
+    expected = {**known, **({"item_name": "香水"} if "香水" in question else {})}
+    assert all(row["conditions"] == {} and row["confirmed_conditions"] == expected for row in seen)
 
 
 @pytest.mark.parametrize("raw", [{"destination_country": "CN"}, {"direction": "OUTBOUND"}, {"travel_direction": "출국"}])
@@ -1244,7 +1245,7 @@ async def test_ambiguous_question_keeps_existing_clarification_ability():
     result = await agent_answer("韩国旅客携带香水有什么规定？", "ambiguous-facts", **dependencies(llm))
     assert result.response.status == ChatStatus.NEEDS_CLARIFICATION
     assert result.state.conditions == {} and result.state.retrieval_count == 0
-    assert llm.calls[0]["confirmed_conditions"] == {}
+    assert llm.calls[0]["confirmed_conditions"] == {"item_name": "香水"}
 
 
 @pytest.mark.asyncio
@@ -1282,7 +1283,8 @@ def test_independent_direction_is_partial_and_never_guesses_country(question, di
     assert explicit_question_scope(question) == {"direction": direction}
     raw = {"is_professional_crew": "否"}
     category = {"traveler_status": "一般旅客"} if question == A06_QUESTION else {}
-    assert confirmed_conditions(question, raw) == {**raw, "direction": direction, **category}
+    item = {"item_name": "香水"} if "香水" in question else {"item_name": "향수"} if "향수" in question else {}
+    assert confirmed_conditions(question, raw) == {**raw, "direction": direction, **category, **item}
     assert raw == {"is_professional_crew": "否"}
 
 
@@ -1320,9 +1322,9 @@ async def test_a06_exact_model_repeated_direction_is_filtered_but_country_remain
     assert result.response.status == ChatStatus.NEEDS_CLARIFICATION
     assert [q.field for q in result.response.clarification.questions] == ["destination_country"]
     assert llm.calls[0]["conditions"] == {} and llm.calls[0]["confirmed_conditions"] == {
-        "direction": "INBOUND", "traveler_status": "一般旅客"}
-    assert result.state.conditions == {} and result.state.clarification_count == 1 and result.state.retrieval_count == 0
-    deps["retrieve_fn"].assert_not_awaited()
+        "direction": "INBOUND", "traveler_status": "一般旅客", "item_name": "香水"}
+    assert result.state.conditions == {} and result.state.clarification_count == 1 and result.state.retrieval_count == 1
+    deps["retrieve_fn"].assert_awaited_once()
 
 
 @pytest.mark.parametrize("raw", [{"direction": "OUTBOUND"}, {"travel_direction": "출국"}])

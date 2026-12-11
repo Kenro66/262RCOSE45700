@@ -35,7 +35,7 @@ def test_bilateral_facts_preserve_stored_conditions_without_false_conflict(quest
     assert comparison_policy_countries(question) == ("CN", "KR")
     assert "destination_country" not in explicit_question_scope(question)
     assert "destination_country" not in explicit_question_facts(question)
-    assert confirmed_conditions(question, raw) == raw
+    assert confirmed_conditions(question, raw) == {**raw, 'traveler_status': '一般旅客'}
     assert retrieval_policy_scope(question, raw) is None
     assert raw == before
 

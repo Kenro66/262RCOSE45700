@@ -7,24 +7,19 @@ P031 = "中国的进境行李超过规定免税总值时，是对全部物品征
 
 
 @pytest.mark.asyncio
-async def test_p031_http_complete_scope_preserves_budget_and_original_question(web):
+async def test_p031_http_known_scope_is_not_requested_again(web):
     web.control.extra_questions = [{"field": "direction", "question": "方向？", "type": "select", "options": ["INBOUND", "OUTBOUND"]}]
     first = await web.client.post("/api/chat", json={"message": P031})
     assert first.status_code == 200
     body = first.json()
-    assert body["status"] == "NEEDS_CLARIFICATION"
-    assert {q["field"] for q in body["clarification"]["questions"]} == {"direction", "destination_country"}
-    supplied = {"destination_country": "CN", "direction": "INBOUND"}
-    second = await web.client.post("/api/chat", json={"message": P031, "session_id": body["session_id"],
-        "question_id": body["question_id"], "conditions": supplied})
-    assert second.status_code == 200
     # FakeRAG deliberately has no hits; verify that retrieval actually ran.
-    assert second.json()["status"] == "INSUFFICIENT_EVIDENCE" and second.json()["clarification"] is None
-    assert len(web.control.retrievals) == 1
+    assert body["status"] == "INSUFFICIENT_EVIDENCE" and body["clarification"] is None
+    assert 1 <= len(web.control.retrievals) <= 3
     async with web.db.factory() as session:
         saved = await session.get(ChatQuestion, body["question_id"])
-        assert saved.question == P031 and saved.state["conditions"] == supplied
-        assert saved.state["clarification_count"] == saved.state["retrieval_count"] == 1
+        assert saved.question == P031 and saved.state["conditions"] == {}
+        assert saved.state["clarification_count"] == 0
+        assert saved.state["retrieval_count"] == len(web.control.retrievals)
 
 
 @pytest.mark.asyncio

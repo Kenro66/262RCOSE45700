@@ -13,6 +13,18 @@ from .state import (AnswerDecision, ConditionsDecision, ConflictDecision,
                     EvidenceDecision, RewriteDecision)
 
 
+def constrain_statement_sources(schema: dict, evidence_ids: list[str]) -> None:
+    # Native strict decoding uses a single output representation; the legacy
+    # answer string remains accepted only by the internal compatibility model.
+    schema["properties"].pop("answer", None)
+    schema["properties"]["statements"].pop("default", None)
+    schema["required"] = ["statements", "insufficient_evidence"]
+    if evidence_ids:
+        schema["$defs"]["AnswerStatement"]["properties"]["evidence_ids"]["items"]["enum"] = evidence_ids
+    else:
+        schema["properties"]["statements"]["maxItems"] = 0
+
+
 def agent_generator(config: dict[str, str], default: Callable) -> Callable:
     """Build one request-local callable without mutating process configuration."""
     try:
@@ -83,6 +95,8 @@ def agent_generator(config: dict[str, str], default: Callable) -> Callable:
                         schema["$defs"]["Conflict"]["properties"][side]["items"]["enum"] = evidence_ids
                 else:
                     schema["properties"]["conflict"] = {"type": "null"}
+            if task == "generate_answer":
+                constrain_statement_sources(schema, evidence_ids)
             response_format = {"type": "json_schema", "json_schema": {
                 "name": task, "strict": True, "schema": schema}}
         return generate_text(messages, response_format=response_format, max_tokens=max_tokens,

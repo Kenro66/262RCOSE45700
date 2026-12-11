@@ -3,7 +3,7 @@
 import logging
 
 from app.contracts import ChatResponse, ChatStatus
-from app.qa.agent.nodes import AgentError
+from app.qa.agent.nodes import AgentError, missing_declaration_comparison
 from app.qa.agent.runtime import RealRAG
 from app.qa.agent.service import agent_answer
 from app.qa.agent.state import AgentChatResponse, AgentResult, normalize_agent_state
@@ -39,6 +39,7 @@ async def execute_managed(runner, data, stop_event):
         except AgentStopped:
             await finish("CANCELLED", reliable=True)
         except Exception:
+            logger.exception("chat execution failed question=%s mode=single", qid)
             await finish("FAILED", ChatResponse(status=ChatStatus.SYSTEM_ERROR, message="系统暂时无法处理请求，请稍后重试。"), reliable=True)
         return
 
@@ -82,6 +83,11 @@ async def execute_managed(runner, data, stop_event):
                 if result is None:
                     raise
         await guard.check()
+        if (result.response.status == ChatStatus.ANSWERED
+                and missing_declaration_comparison(data["question"], result.response.answer or "")):
+            result = AgentResult(response=AgentChatResponse(status=ChatStatus.INSUFFICIENT_EVIDENCE,
+                question_id=qid, message="现有回答未覆盖所问的进境和出境申报情形，不能用共同表单或办理期限代替。"),
+                state=result.state)
         if result.response.citations:
             cited = {item.evidence_id for item in result.response.citations}
             ids = list({item.hit.document_id for item in result.state.evidence if item.evidence_id in cited})
@@ -103,7 +109,7 @@ async def execute_managed(runner, data, stop_event):
             await checkpoint(candidate)
         except Exception:
             reliable = False
-        logger.warning("chat execution failed question=%s mode=agent stopped=%s reliable=%s",
+        logger.exception("chat execution failed question=%s mode=agent stopped=%s reliable=%s",
                        qid, guard.reason, reliable)
         if guard.reason == "CANCELLED":
             await finish("CANCELLED", reliable=reliable)

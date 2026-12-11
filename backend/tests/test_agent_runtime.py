@@ -179,7 +179,9 @@ def test_agent_native_schema_uses_trusted_identifiers(monkeypatch, task):
         assert question["properties"]["field"]["pattern"] == r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
         assert "enum" not in question["properties"]["field"]  # Dynamic fields remain open.
     elif task == "generate_answer":
-        assert set(schema["properties"]) == {"answer", "insufficient_evidence"}
+        assert set(schema["properties"]) == {"statements", "insufficient_evidence"}
+        assert set(schema["required"]) == {"statements", "insufficient_evidence"}
+        assert schema["$defs"]["AnswerStatement"]["properties"]["evidence_ids"]["items"]["enum"] == ["E1", "E2"]
 
 
 @pytest.mark.parametrize("task", ["check_evidence", "check_conflict"])
