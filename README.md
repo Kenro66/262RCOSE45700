@@ -73,7 +73,7 @@ agent 模式执行出错时，会自动退回单次 RAG 回答（受控 Fallback
 | 后端 | Python 3.12、FastAPI、Uvicorn、SQLAlchemy（async） |
 | 数据库 | PostgreSQL 18 + pgvector（向量 1024 维），Docker 运行 |
 | PDF 解析 | PyMuPDF；语言识别 lingua |
-| 嵌入 | `BAAI/bge-m3`，FlagEmbedding 在本地 CPU 运行 |
+| 嵌入 | BGE-M3（1024 维）：默认本地 CPU（`BAAI/bge-m3`），可显式启用 Furiosa NPU 优先及 CPU 自动备用 |
 | 生成 | OpenAI 兼容的 Chat Completions 接口。`GENERATION_PROFILE` 二选一：`furiosa_gemma`（FuriosaAI NPU 上的 `furiosa-ai/gemma-4-31B-it-FP8-block`）或 `legacy`（自行填写的模型地址，如学校 LLM 网关）。部署后的网站目前用 `furiosa_gemma` |
 | Agent | LangGraph |
 | 检索 | 向量检索 Top-5；可选证据补全（年龄定义、跨页的列举条款） |
@@ -187,7 +187,11 @@ if (!(Test-Path backend/.env)) {
 - 真实的 `.env` 和 `.secrets/` 不提交 Git。Key 只通过私下渠道传，不写进仓库、截图或群聊
 - 用户名固定 `rag`、库名 `p4rag`、本机端口 5432。密码里有 URL 保留字符（如 `@`、`/`）时要编码
 - 数据库已经建过以后，再改 `POSTGRES_PASSWORD` 不会自动改掉数据库里的密码。连不上时先找后端负责人，不要直接删数据卷重建
-- `EMBEDDING_BASE_URL` 必须留空：当前只支持本地 CPU 运行 BGE-M3，填了会报错
+- 嵌入配置（见 [PR #93](https://github.com/Kenro66/262RCOSE45700/pull/93)）：`EMBEDDING_BASE_URL` 保持留空，NPU 使用独立的 `FURIOSA_EMBEDDING_URL`。
+  - CPU-only（默认）：`EMBEDDING_BACKEND=cpu`，本地缓存 `BAAI/bge-m3`。
+  - NPU 优先：`EMBEDDING_BACKEND=furiosa`，配置 `FURIOSA_EMBEDDING_URL`、`FURIOSA_EMBEDDING_MODEL=furiosa-ai/bge-m3` 及授权凭据。连接失败、超时、HTTP 429/5xx 时整批在 CPU 重新计算；配置或响应校验错误不静默回退。
+  - `EMBEDDING_INDEX_PROVIDER` 必须填写现有索引的实际来源（`cpu` 或 `furiosa`）；仅在确认实际索引来源及 CPU/NPU 向量兼容性后设置 `EMBEDDING_PROVIDER_COMPATIBILITY_CONFIRMED=true`。历史兼容测试不代表所有索引均兼容。
+  - NPU 不可用时，将 `EMBEDDING_BACKEND=cpu` 并重启后端；保留实际索引来源，若原索引来自 NPU，仍须先确认兼容性。不要仅为切换计算后端而改写索引来源或重建数据库。生成模型的切换需另行配置。
 - 1024 维是模型和数据库共同的约束，不能只改维度去换别的模型
 - `RETRIEVAL_TOP_K` 默认 5（可填 1～100），正式评测时不要中途改
 - `EVIDENCE_COMPLETION_ENABLED=true` 打开证据补全（年龄定义、跨页列举条款），部署和演示都打开
@@ -525,6 +529,8 @@ PR 要经审阅人批准后才能合并。检查没通过时修代码，不靠�
 **Pilot 题上的单次 RAG 基线**（11/3，MVP 代码）：可回答题完全正确率 85.7%、综合任务成功率 87.2%、Top-5 命中至少一页标准证据 100%、覆盖全部标准证据页 97.1%、引用文件名／页码／原文匹配 100%、平均响应 8.75 秒。
 
 ## 限制与安全
+
+- Agent 对复杂政策适用范围、年龄例外及多重限制仍可能出现条件遗漏、引用语义支撑不足或误拒答；追问和检索次数上限也可能限制证据获取。历史版本边界及待复核问题见 [Issue #106](https://github.com/Kenro66/262RCOSE45700/issues/106)，不代表其中所有问题均在当前版本复现。
 
 - 只支持有文字层的 PDF，不做 OCR
 - 检索只用向量检索 Top-5，没有混合检索；Reranker 没有启用
